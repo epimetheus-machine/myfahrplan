@@ -55,12 +55,14 @@ final class HomeControllerTest extends WebTestCase
 
         $csp = (string) $client->getResponse()->headers->get('Content-Security-Policy');
         self::assertSame(1, preg_match("/'nonce-([A-Za-z0-9_-]+)'/", $csp, $matches));
+        $nonce = $matches[1] ?? null;
+        self::assertNotNull($nonce);
 
         $inlineScripts = $crawler->filter('script:not([src])');
         self::assertGreaterThan(0, $inlineScripts->count());
         foreach ($inlineScripts as $script) {
             self::assertInstanceOf(\DOMElement::class, $script);
-            self::assertSame($matches[1], $script->getAttribute('nonce'));
+            self::assertSame($nonce, $script->getAttribute('nonce'));
         }
     }
 }
