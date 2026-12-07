@@ -17,7 +17,7 @@ concept and roadmap.
 
 ## Stack
 
-PHP 8.4, Symfony 7.4, PostgreSQL, FrankenPHP, Twig, AssetMapper, Bootstrap 6 (alpha),
+PHP 8.4, Symfony 8.2, PostgreSQL, FrankenPHP, Twig, AssetMapper, Bootstrap 6 (alpha),
 htmx and Lucide icons. All frontend assets are served locally; the app loads nothing
 from CDNs and uses no web fonts.
 

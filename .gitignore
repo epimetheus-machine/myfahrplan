@@ -1,5 +1,8 @@
 
 ###> symfony/framework-bundle ###
+# Generated in debug mode on every container build
+/config/reference.php
+/config/schema.json
 /.env.local
 /.env.local.php
 /.env.*.local
