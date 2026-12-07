@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class HomeControllerTest extends WebTestCase
+{
+    public function testHomePageRenders(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Plan your conference visit');
+        self::assertSelectorExists('footer a[href="https://github.com/epimetheus-machine/myfahrplan"]');
+    }
+
+    public function testPageLoadsNoExternalResources(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/');
+
+        $urls = array_merge(
+            $crawler->filter('script[src]')->extract(['src']),
+            $crawler->filter('link[href]')->extract(['href']),
+        );
+
+        self::assertNotEmpty($urls);
+        foreach ($urls as $url) {
+            self::assertStringStartsWith('/', $url, \sprintf('"%s" is not a local resource.', $url));
+            self::assertStringStartsNotWith('//', $url, \sprintf('"%s" is not a local resource.', $url));
+        }
+    }
+
+    public function testSecurityHeadersAreSet(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/');
+
+        $response = $client->getResponse();
+        self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
+        self::assertResponseHeaderSame('X-Frame-Options', 'DENY');
+
+        $csp = (string) $response->headers->get('Content-Security-Policy');
+        self::assertStringContainsString("default-src 'self'", $csp);
+        self::assertStringContainsString("frame-ancestors 'none'", $csp);
+        self::assertMatchesRegularExpression("/script-src 'self' 'nonce-([A-Za-z0-9_-]+)'/", $csp);
+    }
+
+    public function testInlineScriptsCarryTheCspNonce(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/');
+
+        $csp = (string) $client->getResponse()->headers->get('Content-Security-Policy');
+        self::assertSame(1, preg_match("/'nonce-([A-Za-z0-9_-]+)'/", $csp, $matches));
+        $nonce = $matches[1] ?? null;
+        self::assertNotNull($nonce);
+
+        $inlineScripts = $crawler->filter('script:not([src])');
+        self::assertGreaterThan(0, $inlineScripts->count());
+        foreach ($inlineScripts as $script) {
+            self::assertInstanceOf(\DOMElement::class, $script);
+            self::assertSame($nonce, $script->getAttribute('nonce'));
+        }
+    }
+}

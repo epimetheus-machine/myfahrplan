@@ -197,7 +197,7 @@ Key fields:
 
 | Layer | Choice |
 |---|---|
-| Language / framework | PHP 8.4, Symfony 7.4 LTS |
+| Language / framework | PHP 8.4, Symfony 8 (currently 8.2; following the minor releases up to the 8.4 LTS) |
 | Web server / runtime | FrankenPHP (Caddy, automatic HTTPS, worker mode) |
 | Database | PostgreSQL, Doctrine ORM, Doctrine Migrations |
 | Background work | Symfony Messenger (Doctrine transport) and Symfony Scheduler, in a separate worker container |

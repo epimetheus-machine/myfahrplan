@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <h1 class="text-3xl">{{ 'home.title'|trans }}</h1>
+    <p class="text-lg fg-2">{{ 'home.lead'|trans }}</p>
+
+    <ul class="list-unstyled vstack gap-2 mt-4">
+        <li class="icon-text">{{ ux_icon('lucide:star') }} {{ 'home.feature.marks'|trans }}</li>
+        <li class="icon-text">{{ ux_icon('lucide:mic') }} {{ 'home.feature.speakers'|trans }}</li>
+        <li class="icon-text">{{ ux_icon('lucide:users') }} {{ 'home.feature.groups'|trans }}</li>
+        <li class="icon-text">{{ ux_icon('lucide:calendar-days') }} {{ 'home.feature.ical'|trans }}</li>
+    </ul>
+{% endblock %}

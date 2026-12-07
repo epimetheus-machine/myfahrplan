@@ -1,0 +1,42 @@
+# Development environment:
+#   docker compose -f compose.yaml -f compose.dev.yaml up --build --wait
+# or, once per shell: export COMPOSE_FILE=compose.yaml:compose.dev.yaml
+#
+# For personal changes, create compose.override.yaml (ignored by git) and add
+# it to COMPOSE_FILE, see README.md.
+services:
+  php:
+    image: ${IMAGES_PREFIX:-}myfahrplan-php-dev
+    build:
+      context: .
+      target: frankenphp_dev
+    volumes:
+      - ./:/app
+      - ./frankenphp/Caddyfile:/etc/frankenphp/Caddyfile:ro
+      - ./frankenphp/conf.d/20-app.dev.ini:/usr/local/etc/php/app.conf.d/20-app.dev.ini:ro
+      # Keep var/ off the bind mount for faster I/O on macOS and Windows.
+      - /app/var
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+      FRANKENPHP_WORKER_CONFIG: watch
+      # See https://xdebug.org/docs/all_settings#mode
+      XDEBUG_MODE: ${XDEBUG_MODE:-off}
+    extra_hosts:
+      # Ensure that host.docker.internal is correctly defined on Linux
+      - host.docker.internal:host-gateway
+    tty: true
+
+  worker:
+    image: ${IMAGES_PREFIX:-}myfahrplan-php-dev
+    build:
+      context: .
+      target: frankenphp_dev
+    volumes:
+      - ./:/app
+      - /app/var
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+
+  database:
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'

@@ -15,6 +15,109 @@ myFahrplan imports conference schedules in the formats produced by
 The project is at an early stage. See [docs/CONCEPT.md](docs/CONCEPT.md) for the
 concept and roadmap.
 
+## Stack
+
+PHP 8.4, Symfony 8.2, PostgreSQL, FrankenPHP, Twig, AssetMapper, Bootstrap 6 (alpha),
+htmx and Lucide icons. All frontend assets are served locally; the app loads nothing
+from CDNs and uses no web fonts.
+
+## Development
+
+Requirements: Docker with Docker Compose.
+
+The Compose configuration is split into `compose.yaml` (shared services),
+`compose.dev.yaml` (development) and `compose.prod.yaml` (production). Tell Compose
+once per shell which files to use, so all following `docker compose` commands use the
+dev setup:
+
+```bash
+export COMPOSE_FILE=compose.yaml:compose.dev.yaml
+```
+
+Then start the stack:
+
+```bash
+docker compose up --build --wait
+```
+
+Open <https://localhost> and accept the locally generated TLS certificate.
+
+The setup consists of three containers:
+
+| Service | Purpose |
+|---|---|
+| `php` | FrankenPHP web server (worker mode, restarts on file changes); runs the database migrations on start |
+| `worker` | Background jobs (Symfony Messenger) and scheduled tasks (Symfony Scheduler) |
+| `database` | PostgreSQL, reachable on `127.0.0.1:5432` from the host |
+
+Useful commands:
+
+```bash
+docker compose exec php bin/console
+```
+
+```bash
+docker compose exec php composer test
+```
+
+```bash
+docker compose exec php composer cs-fix
+```
+
+```bash
+docker compose exec php sh -c 'bin/console cache:warmup && composer phpstan'
+```
+
+Tests need a test database once:
+
+```bash
+docker compose exec php sh -c 'bin/console doctrine:database:create --env=test --if-not-exists && bin/console doctrine:migrations:migrate --env=test -n'
+```
+
+Xdebug is installed in the dev image and off by default; start with
+`XDEBUG_MODE=debug docker compose up --wait` to enable it.
+
+For personal changes to the setup (other ports, extra volumes, …), create a
+`compose.override.yaml`. It is ignored by git. Add it to `COMPOSE_FILE`:
+
+```bash
+export COMPOSE_FILE=compose.yaml:compose.dev.yaml:compose.override.yaml
+```
+
+## Production
+
+Put the settings into a `compose.env` file next to the compose files. It is ignored
+by git, so the secrets stay out of the repository, and the same values are used on
+every restart:
+
+```bash
+printf 'SERVER_NAME=fahrplan.example.org\nAPP_SECRET=%s\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > compose.env
+```
+
+Then build and start the stack:
+
+```bash
+docker compose --env-file compose.env -f compose.yaml -f compose.prod.yaml up --build --wait
+```
+
+Caddy obtains a TLS certificate for `SERVER_NAME` automatically.
+
+Don't put these values into `.env`: that file belongs to Symfony and is part of the
+repository.
+
+| Variable | Description |
+|---|---|
+| `SERVER_NAME` | Public host name of the instance |
+| `APP_SECRET` | Long random string, required |
+| `POSTGRES_PASSWORD` | Database password, required |
+| `APP_SOURCE_URL` | Link to the source code shown in the footer. If you run a modified version, point it to your modified source code (AGPL-3.0 §13). |
+| `TRUSTED_PROXIES` | Reverse proxies in front of the container (IPs/CIDRs or `private_ranges`) |
+
+## Third-party assets
+
+Vendored frontend libraries and their licenses are listed in
+[assets/lib/README.md](assets/lib/README.md).
+
 ## License
 
 myFahrplan is free software, licensed under the

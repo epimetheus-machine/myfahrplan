@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../schema.json
+asset_mapper:
+    # The paths to make available to the asset mapper.
+    paths:
+        - assets/
+    # Keep the metadata of "asset-map:compile" out of the public directory.
+    metadata_dir: '%kernel.project_dir%/var/assets'
+    # All current browsers support import maps natively. The default
+    # polyfill would be loaded from an external CDN, which we never do.
+    importmap_polyfill: false

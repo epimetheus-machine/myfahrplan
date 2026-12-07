@@ -1,0 +1,17 @@
+# Icons are stored locally in assets/icons/ (Lucide, see assets/icons/lucide/LICENSE).
+# Fetching icons from the Iconify API at runtime is disabled: the app makes no
+# external requests for icons.
+ux_icons:
+    iconify:
+        enabled: false
+
+    default_icon_attributes:
+        width: '1.25em'
+        height: '1.25em'
+        aria-hidden: 'true'
+
+    ignore_not_found: false
+
+when@prod:
+    ux_icons:
+        ignore_not_found: true

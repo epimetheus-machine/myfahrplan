@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../schema.json
+messenger:
+    failure_transport: failed
+
+    transports:
+        # https://symfony.com/doc/current/messenger.html#transport-configuration
+        # Messages are stored in the database; signing them protects the
+        # serialized messages against tampering.
+        async:
+            dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+            sign: true
+            retry_strategy:
+                max_retries: 3
+                multiplier: 2
+        failed:
+            dsn: 'doctrine://default?queue_name=failed'
+            sign: true
+
+    routing:
+        # Route your messages to the transports, e.g.:
+        # 'App\Message\ImportSchedule': async
+
+when@test:
+    messenger:
+        transports:
+            async: 'in-memory://'

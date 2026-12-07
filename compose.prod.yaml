@@ -1,0 +1,22 @@
+# Production environment:
+#   docker compose -f compose.yaml -f compose.prod.yaml up --build --wait
+services:
+  php:
+    image: ${IMAGES_PREFIX:-}myfahrplan-php-prod
+    build:
+      context: .
+      target: frankenphp_prod
+    environment:
+      APP_SECRET: ${APP_SECRET:?Set APP_SECRET to a long random string}
+
+  worker:
+    image: ${IMAGES_PREFIX:-}myfahrplan-php-prod
+    build:
+      context: .
+      target: frankenphp_prod
+    environment:
+      APP_SECRET: ${APP_SECRET:?Set APP_SECRET to a long random string}
+
+  database:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
