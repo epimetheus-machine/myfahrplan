@@ -7,6 +7,7 @@ use App\Entity\Talk;
 use App\Entity\TalkState;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<Talk>
@@ -41,6 +42,38 @@ class TalkRepository extends ServiceEntityRepository
         }
 
         return $indexed;
+    }
+
+    /**
+     * All talks of a conference with rooms and persons, in schedule order.
+     *
+     * @return list<Talk>
+     */
+    public function findForSchedule(Conference $conference): array
+    {
+        /** @var list<Talk> $talks */
+        $talks = $this->createQueryBuilder('t')
+            ->leftJoin('t.room', 'r')->addSelect('r')
+            ->leftJoin('t.persons', 'tp')->addSelect('tp')
+            ->leftJoin('tp.person', 'p')->addSelect('p')
+            ->where('t.conference = :conference')
+            ->setParameter('conference', $conference->getId(), 'uuid')
+            ->orderBy('t.startsAt', 'ASC')
+            ->addOrderBy('r.position', 'ASC')
+            ->addOrderBy('t.title', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $talks;
+    }
+
+    public function findOneByConferenceAndGuid(Conference $conference, string $guid): ?Talk
+    {
+        if (!Uuid::isValid($guid)) {
+            return null;
+        }
+
+        return $this->findOneBy(['conference' => $conference, 'guid' => Uuid::fromString($guid)]);
     }
 
     /**

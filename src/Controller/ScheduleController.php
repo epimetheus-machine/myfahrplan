@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\Conference;
+use App\Entity\MarkLevel;
+use App\Entity\TalkComment;
+use App\Entity\User;
+use App\Form\TalkCommentType;
+use App\Repository\TalkCommentRepository;
+use App\Repository\TalkMarkRepository;
+use App\Repository\TalkRepository;
+use App\Repository\TalkTagRepository;
+use App\Schedule\View\ScheduleFilter;
+use App\Schedule\View\ScheduleViewBuilder;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+#[IsGranted(User::ROLE_USER)]
+#[Route('/conferences/{slug}', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])]
+final class ScheduleController extends AbstractController
+{
+    #[Route('', name: 'app_schedule', methods: ['GET'])]
+    public function schedule(
+        #[MapEntity(mapping: ['slug' => 'slug'])] Conference $conference,
+        Request $request,
+        #[CurrentUser] User $user,
+        ScheduleViewBuilder $builder,
+    ): Response {
+        $filter = ScheduleFilter::fromQuery($request->query);
+
+        return $this->render('schedule/index.html.twig', [
+            'conference' => $conference,
+            'filter' => $filter,
+            'view' => $builder->build($conference, $user, $filter),
+            'levels' => MarkLevel::cases(),
+        ]);
+    }
+
+    #[Route('/talks/{guid}', name: 'app_talk', requirements: ['guid' => '[0-9a-fA-F-]{36}'], methods: ['GET'])]
+    public function talk(
+        #[MapEntity(mapping: ['slug' => 'slug'])] Conference $conference,
+        string $guid,
+        #[CurrentUser] User $user,
+        TalkRepository $talks,
+        TalkMarkRepository $marks,
+        TalkTagRepository $tags,
+        TalkCommentRepository $comments,
+    ): Response {
+        $talk = $talks->findOneByConferenceAndGuid($conference, $guid) ?? throw $this->createNotFoundException('Talk not found.');
+
+        return $this->render('talk/show.html.twig', [
+            'conference' => $conference,
+            'talk' => $talk,
+            'mark' => $marks->findOneByUserAndTalk($user, $talk),
+            'tags' => $tags->findLabelsByUserAndTalk($user, $talk),
+            'tag_suggestions' => $tags->findLabelsByUser($user),
+            'comments' => $comments->findVisibleOnTalk($user, $talk),
+            'comment_form' => $this->createForm(TalkCommentType::class, null, [
+                'action' => $this->generateUrl('app_talk_comment', ['id' => $talk->getId()]),
+            ]),
+            'levels' => MarkLevel::cases(),
+            'max_comment_length' => TalkComment::MAX_LENGTH,
+        ]);
+    }
+}

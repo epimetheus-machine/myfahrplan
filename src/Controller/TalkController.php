@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\MarkLevel;
+use App\Entity\Talk;
+use App\Entity\TalkComment;
+use App\Entity\TalkMark;
+use App\Entity\TalkTag;
+use App\Entity\User;
+use App\Form\TalkCommentType;
+use App\Repository\TalkMarkRepository;
+use App\Repository\TalkTagRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+/**
+ * What users store about talks: marks, tags and comments.
+ *
+ * The forms work without JavaScript; with htmx, marks and tags are updated in
+ * place (the response is the updated fragment instead of a redirect).
+ */
+#[IsGranted(User::ROLE_USER)]
+#[Route('/talks/{id}', requirements: ['id' => '[0-9a-f-]{36}'])]
+final class TalkController extends AbstractController
+{
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly ClockInterface $clock,
+    ) {
+    }
+
+    #[Route('/mark', name: 'app_talk_mark', methods: ['POST'])]
+    #[IsCsrfTokenValid('talk')]
+    public function mark(Talk $talk, Request $request, #[CurrentUser] User $user, TalkMarkRepository $marks): Response
+    {
+        $level = MarkLevel::tryFrom($request->getPayload()->getString('level'));
+        $mark = $marks->findOneByUserAndTalk($user, $talk);
+
+        if (null === $level) {
+            if (null !== $mark) {
+                $this->entityManager->remove($mark);
+                $mark = null;
+            }
+        } elseif (null === $mark) {
+            $mark = new TalkMark($user, $talk, $level, $this->clock->now());
+            $this->entityManager->persist($mark);
+        } else {
+            $mark->setLevel($level, $this->clock->now());
+        }
+        $this->entityManager->flush();
+
+        if ($request->headers->has('HX-Request')) {
+            return $this->render('talk/_mark.html.twig', [
+                'talk' => $talk,
+                'mark' => $mark,
+                'levels' => MarkLevel::cases(),
+                'compact' => $request->getPayload()->getBoolean('compact'),
+                'return_to' => $this->returnPath($request),
+            ]);
+        }
+
+        return $this->redirectBack($request, $talk);
+    }
+
+    #[Route('/tags', name: 'app_talk_tag_add', methods: ['POST'])]
+    #[IsCsrfTokenValid('talk')]
+    public function addTag(Talk $talk, Request $request, #[CurrentUser] User $user, TalkTagRepository $tags): Response
+    {
+        $label = TalkTag::normalize($request->getPayload()->getString('label'));
+        if ('' !== $label && !\in_array($label, $tags->findLabelsByUserAndTalk($user, $talk), true)) {
+            $this->entityManager->persist(new TalkTag($user, $talk, $label, $this->clock->now()));
+            $this->entityManager->flush();
+        }
+
+        return $this->tagsResponse($talk, $request, $user, $tags);
+    }
+
+    #[Route('/tags/delete', name: 'app_talk_tag_delete', methods: ['POST'])]
+    #[IsCsrfTokenValid('talk')]
+    public function deleteTag(Talk $talk, Request $request, #[CurrentUser] User $user, TalkTagRepository $tags): Response
+    {
+        $tag = $tags->findOneBy(['user' => $user, 'talk' => $talk, 'label' => $request->getPayload()->getString('label')]);
+        if (null !== $tag) {
+            $this->entityManager->remove($tag);
+            $this->entityManager->flush();
+        }
+
+        return $this->tagsResponse($talk, $request, $user, $tags);
+    }
+
+    #[Route('/comments', name: 'app_talk_comment', methods: ['POST'])]
+    public function comment(Talk $talk, Request $request, #[CurrentUser] User $user): Response
+    {
+        $form = $this->createForm(TalkCommentType::class);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            /** @var array{body: string} $data */
+            $data = $form->getData();
+            $comment = new TalkComment($user, $talk, $data['body'], $this->clock->now());
+            $this->entityManager->persist($comment);
+            $this->entityManager->flush();
+            $this->addFlash('success', 'talk.comment.flash.added');
+
+            return $this->redirect($this->talkUrl($talk).'#comment-'.$comment->getId());
+        }
+
+        $this->addFlash('danger', 'talk.comment.flash.invalid');
+
+        return $this->redirect($this->talkUrl($talk).'#comments');
+    }
+
+    private function tagsResponse(Talk $talk, Request $request, User $user, TalkTagRepository $tags): Response
+    {
+        if ($request->headers->has('HX-Request')) {
+            return $this->render('talk/_tags.html.twig', [
+                'talk' => $talk,
+                'tags' => $tags->findLabelsByUserAndTalk($user, $talk),
+                'tag_suggestions' => $tags->findLabelsByUser($user),
+            ]);
+        }
+
+        return $this->redirect($this->talkUrl($talk).'#tags');
+    }
+
+    private function redirectBack(Request $request, Talk $talk): Response
+    {
+        return $this->redirect($this->returnPath($request) ?? $this->talkUrl($talk));
+    }
+
+    /**
+     * The page to return to after a form without JavaScript; only local paths.
+     */
+    private function returnPath(Request $request): ?string
+    {
+        $path = $request->getPayload()->getString('return_to');
+
+        return 1 === preg_match('#^/(?![/\\\\])[^\s]*$#', $path) ? $path : null;
+    }
+
+    private function talkUrl(Talk $talk): string
+    {
+        return $this->generateUrl('app_talk', ['slug' => $talk->getConference()->getSlug(), 'guid' => $talk->getGuid()->toRfc4122()]);
+    }
+}

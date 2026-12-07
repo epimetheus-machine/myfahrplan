@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Schedule\View;
+
+use App\Entity\Conference;
+use App\Entity\ConferencePerson;
+use App\Entity\Room;
+use App\Entity\User;
+use App\Repository\TalkCommentRepository;
+use App\Repository\TalkMarkRepository;
+use App\Repository\TalkRepository;
+use App\Repository\TalkTagRepository;
+
+/**
+ * Builds a user's view of a conference schedule.
+ *
+ * Filtering happens in PHP: even large conferences have only a few hundred
+ * talks, all of which are needed for the filter options anyway.
+ */
+final class ScheduleViewBuilder
+{
+    public function __construct(
+        private readonly TalkRepository $talks,
+        private readonly TalkMarkRepository $marks,
+        private readonly TalkTagRepository $tags,
+        private readonly TalkCommentRepository $comments,
+    ) {
+    }
+
+    public function build(Conference $conference, User $user, ScheduleFilter $filter): ScheduleView
+    {
+        $marks = $this->marks->findByUserAndConference($user, $conference);
+        $tags = $this->tags->findLabelsByUserAndConference($user, $conference);
+        $comments = $this->comments->countByUserAndConference($user, $conference);
+
+        $rows = [];
+        $days = [];
+        $rooms = [];
+        $tracks = [];
+        foreach ($this->talks->findForSchedule($conference) as $talk) {
+            $id = $talk->getId()->toRfc4122();
+            $row = new ScheduleRow($talk, $marks[$id] ?? null, $tags[$id] ?? [], $comments[$id] ?? 0);
+
+            // Cancelled talks only matter to users who stored something about them.
+            if ($talk->isCancelled() && !$row->hasUserData()) {
+                continue;
+            }
+
+            $rows[] = $row;
+            $days[$talk->getDay()->format('Y-m-d')] = $talk->getDay();
+            if (null !== $room = $talk->getRoom()) {
+                $rooms[$room->getId()->toRfc4122()] = $room;
+            }
+            if (null !== $track = $talk->getTrack()) {
+                $tracks[$track] = $track;
+            }
+        }
+
+        $byDay = [];
+        $shown = 0;
+        foreach ($rows as $row) {
+            if ($this->matches($row, $filter)) {
+                $byDay[$row->talk->getDay()->format('Y-m-d')][] = $row;
+                ++$shown;
+            }
+        }
+
+        ksort($byDay);
+        ksort($days);
+        usort($rooms, static fn (Room $a, Room $b): int => [$a->getPosition(), $a->getName()] <=> [$b->getPosition(), $b->getName()]);
+        natcasesort($tracks);
+
+        return new ScheduleView(
+            days: array_map(static fn (string $day, array $dayRows): ScheduleDay => new ScheduleDay($days[$day], $dayRows), array_keys($byDay), array_values($byDay)),
+            shownCount: $shown,
+            totalCount: \count($rows),
+            allDays: array_values($days),
+            rooms: $rooms,
+            tracks: array_values($tracks),
+            tags: $this->tags->findLabelsByUser($user, $conference),
+        );
+    }
+
+    private function matches(ScheduleRow $row, ScheduleFilter $filter): bool
+    {
+        $talk = $row->talk;
+
+        if (null !== $filter->day && $talk->getDay()->format('Y-m-d') !== $filter->day) {
+            return false;
+        }
+        if (null !== $filter->room && $talk->getRoom()?->getId()->toRfc4122() !== $filter->room) {
+            return false;
+        }
+        if (null !== $filter->track && $talk->getTrack() !== $filter->track) {
+            return false;
+        }
+        if (null !== $filter->tag && !\in_array($filter->tag, $row->tags, true)) {
+            return false;
+        }
+
+        $match = match ($filter->mark) {
+            null => true,
+            ScheduleFilter::MARKED => null !== $row->mark,
+            ScheduleFilter::UNMARKED => null === $row->mark,
+            default => $row->mark?->getLevel()->value === $filter->mark,
+        };
+        if (!$match) {
+            return false;
+        }
+
+        if (null !== $filter->query) {
+            $haystack = implode("\n", [
+                $talk->getTitle(),
+                $talk->getSubtitle() ?? '',
+                $talk->getTrack() ?? '',
+                ...array_map(static fn (ConferencePerson $person): string => $person->getName(), $talk->getPersons()),
+            ]);
+
+            return false !== mb_stripos($haystack, $filter->query);
+        }
+
+        return true;
+    }
+}

@@ -67,6 +67,15 @@ docker compose exec php bin/console app:schedule:import
 Schedules are only downloaded from public addresses: URLs that point to localhost
 or a private network are refused.
 
+### Planning
+
+Logged-in users see the imported conferences on the start page. The schedule of a
+conference can be filtered by day, room, track, your marks and tags, or searched
+by title and speaker. On each talk you can set a mark (*attending*, *maybe* or
+*watch later*), add tags and write notes. Notes are plain text and, for now, only
+visible to you; sharing with groups follows later. Cancelled talks only stay in
+your schedule if you marked, tagged or noted them.
+
 The setup consists of three containers:
 
 | Service | Purpose |

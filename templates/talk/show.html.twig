@@ -1,0 +1,94 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ talk.title }} – {{ conference.title }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <p class="mb-3">
+        <a class="icon-text" href="{{ path('app_schedule', {slug: conference.slug}) }}">{{ ux_icon('lucide:arrow-left') }} {{ conference.title }}</a>
+    </p>
+
+    <article class="talk-detail">
+        <header class="mb-4">
+            <h1 class="text-3xl mb-1">{{ talk.title }}</h1>
+            {% if talk.subtitle %}<p class="text-lg fg-2 mb-2">{{ talk.subtitle }}</p>{% endif %}
+            {% if talk.persons is not empty %}
+                <p class="text-lg mb-0">{{ talk.persons|map(p => p.name)|join(', ') }}</p>
+            {% endif %}
+        </header>
+
+        {% if talk.cancelled %}
+            <div class="alert theme-danger mb-4" role="status">{{ 'talk.cancelled_text'|trans }}</div>
+        {% endif %}
+
+        <dl class="conference-facts mb-4">
+            <dt>{{ 'talk.when'|trans }}</dt>
+            <dd>
+                <time datetime="{{ talk.startsAt|date('c') }}">{{ talk.day|format_date('full', timezone: 'UTC') }}, {{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}–{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time>
+                <span class="fg-2">({{ 'talk.duration'|trans({minutes: talk.durationMinutes}) }})</span>
+            </dd>
+            {% if talk.room %}<dt>{{ 'talk.room'|trans }}</dt><dd>{{ talk.room.name }}</dd>{% endif %}
+            {% if talk.track %}<dt>{{ 'talk.track'|trans }}</dt><dd>{{ talk.track }}</dd>{% endif %}
+            {% if talk.type %}<dt>{{ 'talk.type'|trans }}</dt><dd>{{ talk.type }}</dd>{% endif %}
+            {% if talk.language %}<dt>{{ 'talk.language'|trans }}</dt><dd>{{ talk.language|upper }}</dd>{% endif %}
+        </dl>
+
+        <section class="mb-4" aria-labelledby="mark-heading">
+            <h2 class="visually-hidden" id="mark-heading">{{ 'talk.your_mark'|trans }}</h2>
+            {{ include('talk/_mark.html.twig', {compact: false, return_to: null}) }}
+        </section>
+
+        <section class="mb-4" id="tags" aria-labelledby="tags-heading">
+            <h2 class="text-lg mb-2" id="tags-heading">{{ 'talk.tags.title'|trans }}</h2>
+            {{ include('talk/_tags.html.twig') }}
+        </section>
+
+        {% if talk.abstract %}
+            <section class="mb-4 talk-text" aria-labelledby="abstract-heading">
+                <h2 class="text-lg mb-2" id="abstract-heading">{{ 'talk.abstract'|trans }}</h2>
+                {{ include('talk/_text.html.twig', {text: talk.abstract}) }}
+            </section>
+        {% endif %}
+
+        {% if talk.description %}
+            <section class="mb-4 talk-text" aria-labelledby="description-heading">
+                <h2 class="text-lg mb-2" id="description-heading">{{ 'talk.description'|trans }}</h2>
+                {{ include('talk/_text.html.twig', {text: talk.description}) }}
+            </section>
+        {% endif %}
+
+        {% if talk.url %}
+            <p class="mb-5">
+                <a class="icon-text" href="{{ talk.url }}" rel="noopener noreferrer">{{ ux_icon('lucide:external-link') }} {{ 'talk.original'|trans }}</a>
+            </p>
+        {% endif %}
+
+        <section id="comments" class="narrow-wide" aria-labelledby="comments-heading">
+            <h2 class="text-xl mb-1" id="comments-heading">{{ 'talk.comment.title'|trans }}</h2>
+            <p class="fg-2 text-sm">{{ 'talk.comment.private_note'|trans }}</p>
+
+            {% for comment in comments %}
+                <article class="card mb-3" id="comment-{{ comment.id }}">
+                    <div class="card-body">
+                        {{ include('talk/_text.html.twig', {text: comment.body}) }}
+                        <footer class="hstack gap-3 fg-2 text-sm">
+                            <span>
+                                {{ comment.createdAt|format_datetime('medium', 'short') }}
+                                {% if comment.edited %}· {{ 'talk.comment.edited'|trans }}{% endif %}
+                            </span>
+                            <a class="icon-text ms-auto" href="{{ path('app_comment_edit', {id: comment.id}) }}">{{ ux_icon('lucide:pencil') }} {{ 'talk.comment.edit'|trans }}</a>
+                            <form method="post" action="{{ path('app_comment_delete', {id: comment.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('comment') }}">
+                                <button class="btn-reset fg-danger icon-text" type="submit">{{ ux_icon('lucide:trash-2') }} {{ 'talk.comment.delete'|trans }}</button>
+                            </form>
+                        </footer>
+                    </div>
+                </article>
+            {% endfor %}
+
+            {{ form_start(comment_form) }}
+                {{ form_widget(comment_form) }}
+                <button class="btn btn-solid theme-primary" type="submit">{{ 'talk.comment.add'|trans }}</button>
+            {{ form_end(comment_form) }}
+        </section>
+    </article>
+{% endblock %}

@@ -1,0 +1,33 @@
+{# The user's tags on a talk. Variables: talk, tags, tag_suggestions. #}
+<div id="talk-tags" class="talk-tags">
+    {% if tags is not empty %}
+        <ul class="list-unstyled hstack flex-wrap gap-2 mb-2">
+            {% for tag in tags %}
+                <li>
+                    <form class="tag-chip" method="post" action="{{ path('app_talk_tag_delete', {id: talk.id}) }}"
+                          hx-post="{{ path('app_talk_tag_delete', {id: talk.id}) }}" hx-target="#talk-tags" hx-swap="outerHTML">
+                        <input type="hidden" name="_token" value="{{ csrf_token('talk') }}">
+                        <input type="hidden" name="label" value="{{ tag }}">
+                        <span class="badge badge-subtle theme-primary icon-text">
+                            {{ ux_icon('lucide:tag') }} {{ tag }}
+                            <button type="submit" class="btn-reset tag-remove" title="{{ 'talk.tags.remove'|trans({tag: tag}) }}">
+                                {{ ux_icon('lucide:x') }}<span class="visually-hidden">{{ 'talk.tags.remove'|trans({tag: tag}) }}</span>
+                            </button>
+                        </span>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <form class="hstack gap-2" method="post" action="{{ path('app_talk_tag_add', {id: talk.id}) }}"
+          hx-post="{{ path('app_talk_tag_add', {id: talk.id}) }}" hx-target="#talk-tags" hx-swap="outerHTML">
+        <input type="hidden" name="_token" value="{{ csrf_token('talk') }}">
+        <label class="visually-hidden" for="tag-label">{{ 'talk.tags.new'|trans }}</label>
+        <input class="form-control form-control-sm tag-input" id="tag-label" type="text" name="label" maxlength="50" required
+               list="tag-suggestions" placeholder="{{ 'talk.tags.new'|trans }}" autocomplete="off">
+        <datalist id="tag-suggestions">
+            {% for suggestion in tag_suggestions|filter(s => s not in tags) %}<option value="{{ suggestion }}">{% endfor %}
+        </datalist>
+        <button class="btn btn-sm btn-outline theme-primary" type="submit">{{ 'talk.tags.add'|trans }}</button>
+    </form>
+</div>

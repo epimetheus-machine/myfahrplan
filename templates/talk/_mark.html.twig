@@ -1,0 +1,25 @@
+{#
+ # The mark buttons of a talk. Clicking the active level removes the mark.
+ # Variables: talk, mark (or null), levels, compact (icons only), return_to.
+ #}
+{% set current = mark ? mark.level : null %}
+{% set icons = {attending: 'circle-check', maybe: 'circle-help', watch_later: 'video'} %}
+{% set themes = {attending: 'success', maybe: 'warning', watch_later: 'info'} %}
+<form class="mark-form" method="post" action="{{ path('app_talk_mark', {id: talk.id}) }}"
+      hx-post="{{ path('app_talk_mark', {id: talk.id}) }}" hx-target="this" hx-swap="outerHTML">
+    <input type="hidden" name="_token" value="{{ csrf_token('talk') }}">
+    <input type="hidden" name="compact" value="{{ compact ? '1' : '0' }}">
+    {% if return_to %}<input type="hidden" name="return_to" value="{{ return_to }}">{% endif %}
+    <div class="btn-group" role="group" aria-label="{{ 'mark.label'|trans({title: talk.title}) }}">
+        {% for level in levels %}
+            {% set active = current == level %}
+            <button type="submit" name="level" value="{{ active ? 'none' : level.value }}"
+                    class="btn btn-sm icon-text {{ active ? 'btn-solid theme-' ~ themes[level.value] : 'btn-outline theme-secondary' }}"
+                    aria-pressed="{{ active ? 'true' : 'false' }}"
+                    title="{{ ('mark.' ~ level.value)|trans }}">
+                {{ ux_icon('lucide:' ~ icons[level.value]) }}
+                <span{% if compact %} class="visually-hidden"{% endif %}>{{ ('mark.' ~ level.value)|trans }}</span>
+            </button>
+        {% endfor %}
+    </div>
+</form>

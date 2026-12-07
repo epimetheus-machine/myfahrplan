@@ -1,0 +1,6 @@
+{# Room, track and language of a talk, as a line of text. Variable: talk. #}
+{%- set parts = [] -%}
+{%- if talk.room %}{% set parts = parts|merge([talk.room.name]) %}{% endif -%}
+{%- if talk.track %}{% set parts = parts|merge([talk.track]) %}{% endif -%}
+{%- if talk.language %}{% set parts = parts|merge([talk.language|upper]) %}{% endif -%}
+{{- parts|join(' · ') -}}

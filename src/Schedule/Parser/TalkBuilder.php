@@ -71,6 +71,7 @@ final class TalkBuilder
             language: Values::text($fields['language'] ?? null, 20),
             url: Values::url(Values::text($fields['url'] ?? null)),
             persons: $parsedPersons,
+            day: Values::date($dayDate),
         );
     }
 }
