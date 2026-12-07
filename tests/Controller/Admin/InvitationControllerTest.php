@@ -57,7 +57,10 @@ final class InvitationControllerTest extends WebTestCase
         self::assertSelectorTextContains('tbody', 'For Grace');
         self::assertSelectorTextContains('tbody', 'Open');
 
-        $invitation = self::getContainer()->get(InvitationManager::class)->findUsable($matches[1]);
+        $token = $matches[1] ?? null;
+        self::assertNotNull($token);
+
+        $invitation = self::getContainer()->get(InvitationManager::class)->findUsable($token);
         self::assertNotNull($invitation);
         self::assertEqualsWithDelta((new \DateTimeImmutable('+30 days'))->getTimestamp(), $invitation->getExpiresAt()->getTimestamp(), 60);
 
