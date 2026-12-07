@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'invitation.invalid.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <div class="narrow">
+        <h1 class="text-3xl mb-2">{{ 'invitation.invalid.title'|trans }}</h1>
+        <p>{{ 'invitation.invalid.text'|trans }}</p>
+    </div>
+{% endblock %}

@@ -5,3 +5,9 @@ cache:
 
     # The "app" cache stores to the filesystem by default.
     # The data in this cache should persist between deploys.
+
+when@test:
+    cache:
+        # Keep state such as the login rate limiter out of the filesystem, so
+        # test runs do not influence each other.
+        app: cache.adapter.array

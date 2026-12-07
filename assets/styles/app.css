@@ -25,6 +25,11 @@
         flex: 1 0 auto;
     }
 
+    /* Forms and short texts read better with a limited line length. */
+    .narrow {
+        max-width: 32rem;
+    }
+
     .icon-text {
         display: inline-flex;
         align-items: center;

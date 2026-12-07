@@ -1,0 +1,72 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'admin.invitation.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <h1 class="text-3xl mb-4">{{ 'admin.title'|trans }}</h1>
+    {{ include('admin/_nav.html.twig') }}
+
+    {% if not registration_mode.allowsInvitations() %}
+        <div class="alert theme-warning mb-4" role="status">{{ 'admin.invitation.disabled'|trans({mode: registration_mode.value}) }}</div>
+    {% endif %}
+
+    {% if new_invitation_url %}
+        <div class="alert theme-success mb-4" role="status">
+            <div class="vstack gap-2 w-100">
+                <p class="mb-0">{{ 'admin.invitation.created'|trans }}</p>
+                <input class="form-control font-monospace user-select-all" type="text" value="{{ new_invitation_url }}" readonly aria-label="{{ 'admin.invitation.link'|trans }}">
+            </div>
+        </div>
+    {% endif %}
+
+    <section class="mb-5 narrow" aria-labelledby="new-invitation-heading">
+        <h2 class="text-xl mb-3" id="new-invitation-heading">{{ 'admin.invitation.new'|trans }}</h2>
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <button class="btn btn-solid theme-primary" type="submit">{{ 'admin.invitation.create'|trans }}</button>
+        {{ form_end(form) }}
+    </section>
+
+    <section aria-labelledby="invitations-heading">
+        <h2 class="text-xl mb-3" id="invitations-heading">{{ 'admin.invitation.list'|trans }}</h2>
+        {% if invitations is empty %}
+            <p class="fg-2">{{ 'admin.invitation.none'|trans }}</p>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'admin.invitation.note'|trans }}</th>
+                            <th scope="col">{{ 'admin.invitation.created_at'|trans }}</th>
+                            <th scope="col">{{ 'admin.invitation.expires_at'|trans }}</th>
+                            <th scope="col">{{ 'admin.invitation.status'|trans }}</th>
+                            <th scope="col"><span class="visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for invitation in invitations %}
+                            {% set status = invitation.status(now) %}
+                            <tr>
+                                <td>{{ invitation.note ?? '–' }}</td>
+                                <td>{{ invitation.createdAt|date('Y-m-d H:i') }}</td>
+                                <td>{{ invitation.expiresAt|date('Y-m-d H:i') }}</td>
+                                <td>
+                                    <span class="badge badge-subtle theme-{{ {open: 'primary', used: 'success', expired: 'secondary', revoked: 'danger'}[status.value] }}">{{ ('admin.invitation.status_' ~ status.value)|trans }}</span>
+                                    {% if invitation.usedBy %}<span class="fg-2">{{ invitation.usedBy.displayName }}</span>{% endif %}
+                                </td>
+                                <td class="text-end">
+                                    {% if status.value == 'open' %}
+                                        <form method="post" action="{{ path('app_admin_invitation_revoke', {id: invitation.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('revoke-invitation') }}">
+                                            <button class="btn btn-sm btn-outline theme-danger" type="submit">{{ 'admin.invitation.revoke'|trans }}</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

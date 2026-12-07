@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'registration.already.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <div class="narrow">
+        <h1 class="text-3xl mb-2">{{ 'registration.already.title'|trans }}</h1>
+        <p>{{ 'registration.already.text'|trans({name: app.user.displayName}) }}</p>
+        <p><a href="{{ path('app_home') }}">{{ 'registration.already.home'|trans }}</a></p>
+    </div>
+{% endblock %}

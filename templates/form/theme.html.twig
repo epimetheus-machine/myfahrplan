@@ -1,0 +1,90 @@
+{#
+ # Form theme for Bootstrap 6: every row is a .form-field grid, inputs get
+ # .form-control (or .check for checkboxes and radios), and errors are shown
+ # as .invalid-feedback below the field.
+ #}
+{% use 'form_div_layout.html.twig' %}
+
+{%- block form_row -%}
+    {%- set widget_attr = {} -%}
+    {%- if help is not empty -%}
+        {%- set widget_attr = {attr: {'aria-describedby': id ~ '_help'}} -%}
+    {%- endif -%}
+    <div{% with {attr: row_attr|merge({class: ('form-field mb-3 ' ~ row_attr.class|default(''))|trim})} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_label(form) -}}
+        {{- form_widget(form, widget_attr) -}}
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock form_row -%}
+
+{%- block checkbox_row -%}
+    <div{% with {attr: row_attr|merge({class: ('form-field mb-3 ' ~ row_attr.class|default(''))|trim})} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_widget(form) -}}
+        {{- form_label(form) -}}
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock checkbox_row -%}
+
+{%- block radio_row -%}
+    {{- block('checkbox_row') -}}
+{%- endblock radio_row -%}
+
+{%- block form_widget_simple -%}
+    {%- if type is not defined or type not in ['checkbox', 'radio', 'hidden', 'range', 'color'] -%}
+        {%- set attr = attr|merge({class: ('form-control ' ~ attr.class|default(''))|trim}) -%}
+    {%- endif -%}
+    {%- if errors|length > 0 -%}
+        {%- set attr = attr|merge({class: (attr.class|default('') ~ ' is-invalid')|trim, 'aria-invalid': 'true'}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock form_widget_simple -%}
+
+{%- block textarea_widget -%}
+    {%- set attr = attr|merge({class: ('form-control ' ~ attr.class|default('') ~ (errors|length > 0 ? ' is-invalid' : ''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock textarea_widget -%}
+
+{%- block choice_widget_collapsed -%}
+    {%- set attr = attr|merge({class: ('form-control form-control-caret ' ~ attr.class|default('') ~ (errors|length > 0 ? ' is-invalid' : ''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock choice_widget_collapsed -%}
+
+{%- block checkbox_widget -%}
+    {%- set attr = attr|merge({class: ('check ' ~ attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock checkbox_widget -%}
+
+{%- block radio_widget -%}
+    {%- set attr = attr|merge({class: ('check ' ~ attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock radio_widget -%}
+
+{%- block form_label -%}
+    {%- if label is not same as(false) -%}
+        {%- set label_attr = label_attr|merge({class: ('form-label ' ~ label_attr.class|default(''))|trim}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock form_label -%}
+
+{%- block form_help -%}
+    {%- if help is not empty -%}
+        {%- set help_attr = help_attr|merge({class: ('form-text ' ~ help_attr.class|default(''))|trim}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock form_help -%}
+
+{%- block form_errors -%}
+    {%- if errors|length > 0 -%}
+        {%- if form is not rootform -%}
+            <div class="invalid-feedback d-block" id="{{ id }}_error">
+                {%- for error in errors %}<div>{{ error.message }}</div>{% endfor -%}
+            </div>
+        {%- else -%}
+            <div class="alert theme-danger" role="alert">
+                {%- for error in errors %}<div>{{ error.message }}</div>{% endfor -%}
+            </div>
+        {%- endif -%}
+    {%- endif -%}
+{%- endblock form_errors -%}
