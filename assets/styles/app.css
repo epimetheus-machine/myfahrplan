@@ -30,6 +30,16 @@
         max-width: 32rem;
     }
 
+    .conference-facts {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 0.25rem 1.5rem;
+    }
+
+    .conference-facts dd {
+        margin: 0;
+    }
+
     .icon-text {
         display: inline-flex;
         align-items: center;

@@ -19,5 +19,18 @@ services:
     App\:
         resource: '../src/'
 
+    # HTTP client for downloading schedules. It refuses private and local
+    # addresses, so a schedule URL cannot be used to reach internal services.
+    app.schedule_http_client:
+        class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
+        arguments: ['@http_client']
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+when@test:
+    services:
+        # Tests answer schedule downloads with prepared responses.
+        app.schedule_http_client:
+            class: Symfony\Component\HttpClient\MockHttpClient
+            arguments: [['App\Tests\Schedule\ScheduleServer', 'handle']]

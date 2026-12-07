@@ -1,0 +1,83 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ conference.title }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <h1 class="text-3xl mb-4">{{ 'admin.title'|trans }}</h1>
+    {{ include('admin/_nav.html.twig') }}
+
+    <h2 class="text-2xl mb-3">{{ conference.title }}</h2>
+
+    <dl class="conference-facts mb-4">
+        <dt>{{ 'admin.conference.acronym'|trans }}</dt>
+        <dd>{{ conference.acronym ?? '–' }}</dd>
+        <dt>{{ 'admin.conference.dates'|trans }}</dt>
+        <dd>{{ include('admin/conferences/_dates.html.twig') }}</dd>
+        <dt>{{ 'admin.conference.time_zone'|trans }}</dt>
+        <dd>{{ conference.timeZone }}</dd>
+        <dt>{{ 'admin.conference.talks'|trans }}</dt>
+        <dd>{{ talk_count }}</dd>
+        <dt>{{ 'admin.conference.schedule_version'|trans }}</dt>
+        <dd>{{ conference.scheduleVersion ?? '–' }}</dd>
+        <dt>{{ 'admin.conference.last_successful_import'|trans }}</dt>
+        <dd>{{ conference.lastSuccessfulImportAt ? conference.lastSuccessfulImportAt|date('Y-m-d H:i') : '–' }}</dd>
+    </dl>
+
+    <form class="mb-5" method="post" action="{{ path('app_admin_conference_import', {id: conference.id}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('import-conference') }}">
+        <button class="btn btn-outline theme-primary icon-text" type="submit">{{ ux_icon('lucide:download') }} {{ 'admin.conference.import_now'|trans }}</button>
+    </form>
+
+    <section class="mb-5 narrow" aria-labelledby="settings-heading">
+        <h3 class="text-xl mb-3" id="settings-heading">{{ 'admin.conference.settings'|trans }}</h3>
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <button class="btn btn-solid theme-primary" type="submit">{{ 'admin.conference.save'|trans }}</button>
+        {{ form_end(form) }}
+    </section>
+
+    <section aria-labelledby="imports-heading">
+        <h3 class="text-xl mb-3" id="imports-heading">{{ 'admin.import.title'|trans }}</h3>
+        {% if imports is empty %}
+            <p class="fg-2">{{ 'admin.import.none'|trans }}</p>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'admin.import.started_at'|trans }}</th>
+                            <th scope="col">{{ 'admin.import.trigger'|trans }}</th>
+                            <th scope="col">{{ 'admin.import.status_label'|trans }}</th>
+                            <th scope="col">{{ 'admin.import.result'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for import in imports %}
+                            <tr>
+                                <td>{{ import.startedAt|date('Y-m-d H:i:s') }}</td>
+                                <td>{{ ('admin.import.trigger_' ~ import.trigger.value)|trans }}</td>
+                                <td>{{ include('admin/conferences/_import_status.html.twig') }}</td>
+                                <td>
+                                    {% if import.status.value == 'failed' %}
+                                        <span class="fg-danger">{{ import.error }}</span>
+                                    {% elseif import.status.value == 'succeeded' %}
+                                        {{ 'admin.import.stats'|trans(import.stats) }}
+                                        {% if import.format %}<span class="fg-2">· {{ import.format.value }}</span>{% endif %}
+                                        {% if import.warnings is not empty %}
+                                            <details class="mt-1">
+                                                <summary>{{ 'admin.import.warnings'|trans({count: import.warnings|length}) }}</summary>
+                                                <ul class="mb-0">
+                                                    {% for warning in import.warnings %}<li>{{ warning }}</li>{% endfor %}
+                                                </ul>
+                                            </details>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

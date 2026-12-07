@@ -35,32 +35,47 @@ final class Registrar
      */
     public function register(RegistrationData $data, ?Invitation $invitation = null, bool $admin = false): User
     {
-        return $this->entityManager->wrapInTransaction(function () use ($data, $invitation, $admin): User {
-            $now = $this->clock->now();
+        // Not wrapInTransaction(): it closes the entity manager on any
+        // exception, including the expected ones below.
+        $this->entityManager->beginTransaction();
+        try {
+            $user = $this->createUser($data, $invitation, $admin);
+            $this->entityManager->commit();
+        } catch (\Throwable $e) {
+            $this->entityManager->rollback();
 
-            if (null !== $invitation) {
-                // Lock the invitation, so it cannot be used twice concurrently.
-                $this->entityManager->lock($invitation, LockMode::PESSIMISTIC_WRITE);
-                $this->entityManager->refresh($invitation);
-                if (!$invitation->isUsable($now)) {
-                    throw new InvitationNotUsableException();
-                }
+            throw $e;
+        }
+
+        return $user;
+    }
+
+    private function createUser(RegistrationData $data, ?Invitation $invitation, bool $admin): User
+    {
+        $now = $this->clock->now();
+
+        if (null !== $invitation) {
+            // Lock the invitation, so it cannot be used twice concurrently.
+            $this->entityManager->lock($invitation, LockMode::PESSIMISTIC_WRITE);
+            $this->entityManager->refresh($invitation);
+            if (!$invitation->isUsable($now)) {
+                throw new InvitationNotUsableException();
             }
+        }
 
-            if ($this->isEmailTaken($data->email)) {
-                throw new EmailAlreadyTakenException();
-            }
+        if ($this->isEmailTaken($data->email)) {
+            throw new EmailAlreadyTakenException();
+        }
 
-            $user = new User($data->email, $data->displayName, $now);
-            $user->setPassword($this->passwordHasher->hashPassword($user, $data->plainPassword));
-            $user->setAdmin($admin);
-            $this->entityManager->persist($user);
+        $user = new User($data->email, $data->displayName, $now);
+        $user->setPassword($this->passwordHasher->hashPassword($user, $data->plainPassword));
+        $user->setAdmin($admin);
+        $this->entityManager->persist($user);
 
-            $invitation?->markUsed($user, $now);
+        $invitation?->markUsed($user, $now);
 
-            $this->entityManager->flush();
+        $this->entityManager->flush();
 
-            return $user;
-        });
+        return $user;
     }
 }

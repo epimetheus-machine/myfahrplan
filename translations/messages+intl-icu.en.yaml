@@ -72,6 +72,7 @@ admin:
     actions: Actions
     nav:
         label: Administration
+        conferences: Conferences
         invitations: Invitations
         users: Users
     invitation:
@@ -106,3 +107,58 @@ admin:
         registered: Registered
         last_login: Last login
         admin: Admin
+    conference:
+        title: Conferences
+        none: No conferences yet.
+        add: Add conference
+        add_lead: Enter the URL of the conference's schedule.xml or schedule.json, as exported by frab or pretalx. The schedule is imported right away.
+        create: Add and import
+        save: Save settings
+        settings: Settings
+        inactive: Inactive
+        dates: Dates
+        talks: Talks
+        acronym: Acronym
+        time_zone: Time zone
+        schedule_version: Schedule version
+        last_import: Last import
+        last_successful_import: Last successful import
+        import_now: Import now
+        import_failed: 'The schedule could not be imported: {error}'
+        field:
+            title: Title
+            title_help_new: Leave empty to use the title from the schedule.
+            slug: Short name
+            slug_help: Used in URLs. Lowercase letters, digits and hyphens.
+            slug_help_new: Used in URLs. Leave empty to create one from the acronym in the schedule.
+            schedule_url: Schedule URL
+            schedule_url_help: A schedule.xml or schedule.json, e.g. https://pretalx.example.org/conf/schedule/export/schedule.json
+            refresh_interval: Import automatically
+            active: Active
+            active_help: Inactive conferences are not imported automatically.
+        refresh:
+            never: Never
+            '15': Every 15 minutes
+            '60': Every hour
+            '360': Every 6 hours
+            '1440': Once a day
+        flash:
+            created: The conference has been added and its schedule imported.
+            saved: The settings have been saved.
+            imported: 'The schedule has been imported: {created} new, {updated} changed, {cancelled} cancelled and {reactivated} reactivated talks.'
+    import:
+        title: Imports
+        none: No imports yet.
+        started_at: Started
+        trigger: Started by
+        trigger_manual: Admin
+        trigger_scheduled: Schedule
+        status_label: Status
+        result: Result
+        stats: '{created} new, {updated} changed, {cancelled} cancelled, {reactivated} reactivated, {unchanged} unchanged'
+        warnings: '{count, plural, one {# warning} other {# warnings}}'
+        status:
+            running: Running
+            succeeded: Imported
+            unchanged: Unchanged
+            failed: Failed

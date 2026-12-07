@@ -1,0 +1,2 @@
+{# Badge for the status of a schedule import; expects "import". #}
+<span class="badge badge-subtle theme-{{ {running: 'info', succeeded: 'success', unchanged: 'secondary', failed: 'danger'}[import.status.value] }}">{{ ('admin.import.status.' ~ import.status.value)|trans }}</span>

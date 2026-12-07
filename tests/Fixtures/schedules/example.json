@@ -1,0 +1,110 @@
+{
+    "$schema": "https://c3voc.de/schedule/schema.json",
+    "generator": {"name": "test", "version": "1.0"},
+    "schedule": {
+        "version": "1.0 Alpaca",
+        "base_url": "https://schedule.example.org/",
+        "conference": {
+            "acronym": "excamp26",
+            "title": "Example Camp 2026",
+            "start": "2026-08-14",
+            "end": "2026-08-15",
+            "daysCount": 2,
+            "timeslot_duration": "00:15",
+            "time_zone_name": "Europe/Berlin",
+            "rooms": [
+                {"name": "Hall A", "guid": "8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a01"},
+                {"name": "Hall B", "guid": "8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a02"}
+            ],
+            "days": [
+                {
+                    "index": 1,
+                    "date": "2026-08-14",
+                    "day_start": "2026-08-14T09:00:00+02:00",
+                    "day_end": "2026-08-15T03:00:00+02:00",
+                    "rooms": {
+                        "Hall A": [
+                            {
+                                "guid": "5f3c1e2a-7b8d-4c9e-a0f1-000000000101",
+                                "id": 101,
+                                "date": "2026-08-14T10:00:00+02:00",
+                                "start": "10:00",
+                                "duration": "00:30",
+                                "room": "Hall A",
+                                "slug": "excamp26-101-opening-ceremony",
+                                "url": "https://schedule.example.org/talk/101",
+                                "title": "Opening Ceremony",
+                                "subtitle": "",
+                                "track": "Community",
+                                "type": "lecture",
+                                "language": "en",
+                                "abstract": "Welcome to Example Camp.",
+                                "description": "What to expect in the next two days.",
+                                "do_not_record": false,
+                                "persons": [
+                                    {"id": 1, "guid": "c2f1d6e8-4a3b-4c5d-8e9f-0000000000a1", "public_name": "Alice Example"}
+                                ],
+                                "links": []
+                            }
+                        ],
+                        "Hall B": [
+                            {
+                                "guid": "5f3c1e2a-7b8d-4c9e-a0f1-000000000102",
+                                "id": 102,
+                                "date": "2026-08-14T11:00:00+02:00",
+                                "start": "11:00",
+                                "duration": "01:00",
+                                "room": "Hall B",
+                                "slug": "excamp26-102-mapping-the-rails",
+                                "url": "https://schedule.example.org/talk/102",
+                                "title": "Mapping the Rails",
+                                "subtitle": "Open data for railway nerds",
+                                "track": "Science",
+                                "type": "lecture",
+                                "language": "de",
+                                "abstract": "How we mapped every track in the region.",
+                                "description": null,
+                                "persons": [
+                                    {"id": 2, "name": "Bob Builder"},
+                                    {"id": 3, "name": "Carol Example"}
+                                ],
+                                "links": []
+                            }
+                        ]
+                    }
+                },
+                {
+                    "index": 2,
+                    "date": "2026-08-15",
+                    "day_start": "2026-08-15T09:00:00+02:00",
+                    "day_end": "2026-08-16T03:00:00+02:00",
+                    "rooms": {
+                        "Hall A": [
+                            {
+                                "guid": "5f3c1e2a-7b8d-4c9e-a0f1-000000000103",
+                                "id": 103,
+                                "date": "2026-08-15T14:00:00+02:00",
+                                "start": "14:00",
+                                "duration": "01:30",
+                                "room": "Hall A",
+                                "slug": "excamp26-103-soldering-workshop",
+                                "url": "https://schedule.example.org/talk/103",
+                                "title": "Soldering Workshop",
+                                "subtitle": null,
+                                "track": "Hardware",
+                                "type": "workshop",
+                                "language": "en",
+                                "abstract": "Build a blinking badge.",
+                                "persons": [
+                                    {"id": 3, "name": "Carol Example"}
+                                ],
+                                "links": []
+                            }
+                        ],
+                        "Hall B": []
+                    }
+                }
+            ]
+        }
+    }
+}

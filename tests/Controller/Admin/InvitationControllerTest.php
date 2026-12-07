@@ -38,7 +38,7 @@ final class InvitationControllerTest extends WebTestCase
         $client->loginUser(self::createUser(admin: true));
 
         $client->request('GET', '/');
-        self::assertSelectorExists('nav a[href="/admin/invitations"]');
+        self::assertSelectorExists('nav a[href="/admin/conferences"]');
 
         $client->request('GET', '/admin/invitations');
         self::assertResponseIsSuccessful();

@@ -50,6 +50,23 @@ docker compose exec php bin/console app:user:create you@example.org "Your Name" 
 
 As an admin, you can create invitation links under *Admin → Invitations*.
 
+### Conferences
+
+Admins add conferences under *Admin → Conferences* with the URL of the
+conference's `schedule.xml` or `schedule.json`, as exported by frab or pretalx. The
+schedule is imported right away, and then again in the chosen interval by the
+`worker` container. Talks that disappear from the schedule are kept and marked as
+cancelled.
+
+To import from the command line:
+
+```bash
+docker compose exec php bin/console app:schedule:import
+```
+
+Schedules are only downloaded from public addresses: URLs that point to localhost
+or a private network are refused.
+
 The setup consists of three containers:
 
 | Service | Purpose |

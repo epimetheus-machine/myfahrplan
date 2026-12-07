@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<schedule>
+    <generator name="test" version="1.0"/>
+    <version>1.0 Alpaca</version>
+    <conference>
+        <acronym>excamp26</acronym>
+        <title>Example Camp 2026</title>
+        <start>2026-08-14</start>
+        <end>2026-08-15</end>
+        <days>2</days>
+        <timeslot_duration>00:15</timeslot_duration>
+        <base_url>https://schedule.example.org/</base_url>
+        <time_zone_name>Europe/Berlin</time_zone_name>
+    </conference>
+    <day index="1" date="2026-08-14" start="2026-08-14T09:00:00+02:00" end="2026-08-15T03:00:00+02:00">
+        <room name="Hall A" guid="8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a01">
+            <event guid="5f3c1e2a-7b8d-4c9e-a0f1-000000000101" id="101">
+                <room>Hall A</room>
+                <title>Opening Ceremony</title>
+                <subtitle></subtitle>
+                <type>lecture</type>
+                <date>2026-08-14T10:00:00+02:00</date>
+                <start>10:00</start>
+                <duration>00:30</duration>
+                <abstract>Welcome to Example Camp.</abstract>
+                <slug>excamp26-101-opening-ceremony</slug>
+                <track>Community</track>
+                <persons>
+                    <person id="1" guid="c2f1d6e8-4a3b-4c5d-8e9f-0000000000a1">Alice Example</person>
+                </persons>
+                <language>en</language>
+                <description>What to expect in the next two days.</description>
+                <recording><license></license><optout>false</optout></recording>
+                <links/>
+                <attachments/>
+                <url>https://schedule.example.org/talk/101</url>
+            </event>
+        </room>
+        <room name="Hall B" guid="8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a02">
+            <event guid="5f3c1e2a-7b8d-4c9e-a0f1-000000000102" id="102">
+                <room>Hall B</room>
+                <title>Mapping the Rails</title>
+                <subtitle>Open data for railway nerds</subtitle>
+                <type>lecture</type>
+                <date>2026-08-14T11:00:00+02:00</date>
+                <start>11:00</start>
+                <duration>01:00</duration>
+                <abstract>How we mapped every track in the region.</abstract>
+                <slug>excamp26-102-mapping-the-rails</slug>
+                <track>Science</track>
+                <persons>
+                    <person id="2">Bob Builder</person>
+                    <person id="3">Carol Example</person>
+                </persons>
+                <language>de</language>
+                <description></description>
+                <url>https://schedule.example.org/talk/102</url>
+            </event>
+        </room>
+    </day>
+    <day index="2" date="2026-08-15" start="2026-08-15T09:00:00+02:00" end="2026-08-16T03:00:00+02:00">
+        <room name="Hall A" guid="8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a01">
+            <event guid="5f3c1e2a-7b8d-4c9e-a0f1-000000000103" id="103">
+                <room>Hall A</room>
+                <title>Soldering Workshop</title>
+                <type>workshop</type>
+                <date>2026-08-15T14:00:00+02:00</date>
+                <start>14:00</start>
+                <duration>01:30</duration>
+                <abstract>Build a blinking badge.</abstract>
+                <slug>excamp26-103-soldering-workshop</slug>
+                <track>Hardware</track>
+                <persons>
+                    <person id="3">Carol Example</person>
+                </persons>
+                <language>en</language>
+                <url>https://schedule.example.org/talk/103</url>
+            </event>
+        </room>
+        <room name="Hall B" guid="8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a02"/>
+    </day>
+</schedule>
