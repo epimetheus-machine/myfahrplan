@@ -25,6 +25,8 @@ final readonly class ParsedTalk
         public ?string $language = null,
         public ?string $url = null,
         public array $persons = [],
+        /** The conference day the schedule lists the talk under; may differ from the start date after midnight. */
+        public ?\DateTimeImmutable $day = null,
     ) {
     }
 }

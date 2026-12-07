@@ -23,6 +23,76 @@ home:
         groups: Share your plan with your groups
         ical: Subscribe to your plan in your calendar app
 
+dashboard:
+    title: Conferences
+    none: There are no conferences yet.
+    talks: '{count, plural, one {# talk} other {# talks}}'
+    marked: '{count, plural, one {# marked by you} other {# marked by you}}'
+
+schedule:
+    count: '{shown, plural, one {# talk} other {# talks}} of {total}'
+    empty: The schedule has no talks yet.
+    no_match: No talks match the filter.
+    comments: '{count, plural, one {# note} other {# notes}}'
+    filter:
+        search: Search
+        mark: Your marks
+        day: Day
+        room: Room
+        track: Track
+        tag: Tag
+        all: All
+        submit: Filter
+        reset: Reset filters
+        more: More filters
+        mark_marked: All marked talks
+        mark_attending: Attending
+        mark_maybe: Maybe
+        mark_watch_later: Watch later
+        mark_unmarked: Not marked
+
+mark:
+    label: 'Your mark for "{title}"'
+    attending: Attending
+    maybe: Maybe
+    watch_later: Watch later
+
+talk:
+    cancelled: Cancelled
+    cancelled_text: This talk is no longer in the schedule.
+    when: When
+    duration: '{minutes, plural, one {# minute} other {# minutes}}'
+    room: Room
+    track: Track
+    type: Type
+    language: Language
+    your_mark: Your mark
+    abstract: Abstract
+    description: Description
+    original: View in the conference schedule
+    tags:
+        title: Your tags
+        new: New tag
+        add: Add tag
+        remove: 'Remove tag "{tag}"'
+    comment:
+        title: Your notes
+        private_note: Only you can see your notes.
+        body: Note
+        body_help: Plain text.
+        add: Add note
+        edit: Edit
+        edit_title: Edit note
+        save: Save note
+        cancel: Cancel
+        delete: Delete
+        edited: edited
+        flash:
+            added: Your note has been added.
+            saved: Your note has been saved.
+            deleted: Your note has been deleted.
+            invalid: The note could not be saved. Please write something first.
+
 login:
     title: Log in
     email: Email address

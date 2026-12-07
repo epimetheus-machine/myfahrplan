@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Schedule\View;
+
+use App\Entity\Room;
+
+final readonly class ScheduleView
+{
+    /**
+     * @param list<ScheduleDay>        $days    the talks that match the filter, by day
+     * @param list<\DateTimeImmutable> $allDays
+     * @param list<Room>               $rooms
+     * @param list<string>             $tracks
+     * @param list<string>             $tags    the user's tags in this conference
+     */
+    public function __construct(
+        public array $days,
+        public int $shownCount,
+        public int $totalCount,
+        public array $allDays,
+        public array $rooms,
+        public array $tracks,
+        public array $tags,
+    ) {
+    }
+}

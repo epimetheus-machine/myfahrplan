@@ -62,6 +62,10 @@ class Talk
     #[ORM\Column]
     private int $durationMinutes = 0;
 
+    /** The conference day of the talk, as listed in the schedule. */
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $day = null;
+
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?Room $room = null;
@@ -168,6 +172,15 @@ class Talk
         return $this->startsAt->modify(\sprintf('+%d minutes', $this->durationMinutes));
     }
 
+    /**
+     * The conference day the talk belongs to: the day from the schedule, else
+     * the start date in the conference's time zone.
+     */
+    public function getDay(): \DateTimeImmutable
+    {
+        return $this->day ?? \DateTimeImmutable::createFromFormat('!Y-m-d', $this->startsAt->setTimezone($this->conference->getDateTimeZone())->format('Y-m-d'), new \DateTimeZone('UTC')) ?: $this->startsAt;
+    }
+
     public function getDurationMinutes(): int
     {
         return $this->durationMinutes;
@@ -240,6 +253,10 @@ class Talk
             $this->startsAt = $parsed->start;
         }
         $this->durationMinutes = $parsed->durationMinutes;
+        // New DateTime objects would make Doctrine write the column on every import.
+        if ($parsed->day?->format('Y-m-d') !== $this->day?->format('Y-m-d')) {
+            $this->day = $parsed->day;
+        }
         $this->room = $room;
         $this->url = $parsed->url;
         $this->setPersons($persons);

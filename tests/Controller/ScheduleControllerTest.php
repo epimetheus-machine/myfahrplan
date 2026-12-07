@@ -1,0 +1,307 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\Conference;
+use App\Entity\ImportTrigger;
+use App\Entity\Room;
+use App\Entity\User;
+use App\Schedule\ScheduleImporter;
+use App\Tests\AccountFactoryTrait;
+use App\Tests\Schedule\ScheduleServer;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class ScheduleControllerTest extends WebTestCase
+{
+    use AccountFactoryTrait;
+
+    private const string SCHEDULE = '/conferences/excamp26';
+    private const string OPENING = '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000101';
+
+    protected function tearDown(): void
+    {
+        ScheduleServer::reset();
+        parent::tearDown();
+    }
+
+    public function testAnonymousUsersAreSentToLogin(): void
+    {
+        $client = self::createClient();
+
+        $client->request('GET', self::SCHEDULE);
+        self::assertResponseRedirects('http://localhost/login');
+    }
+
+    public function testDashboardListsConferences(): void
+    {
+        [$client] = $this->setUpConference();
+
+        $client->request('GET', '/');
+        self::assertSelectorTextContains('.conference-list a[href="'.self::SCHEDULE.'"]', 'Example Camp 2026');
+        self::assertSelectorTextContains('.conference-list', '3 talks');
+    }
+
+    public function testScheduleListsTalksByDay(): void
+    {
+        [$client] = $this->setUpConference();
+
+        $crawler = $client->request('GET', self::SCHEDULE);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Friday, August 14, 2026', 'Saturday, August 15, 2026'], $crawler->filter('.day-heading')->each(static fn ($node): string => $node->text()));
+        self::assertSelectorCount(3, '.talk-row');
+
+        $first = $crawler->filter('.talk-row')->first();
+        // Times are shown in the conference's time zone.
+        self::assertStringStartsWith('10:00 10:30', $first->filter('.talk-time')->text());
+        self::assertSame('Opening Ceremony', $first->filter('.talk-title a')->text());
+        self::assertStringContainsString('Alice Example', $first->text());
+        self::assertStringContainsString('Hall A · Community · EN', $first->text());
+        self::assertSelectorTextContains('[role="status"]', '3 talks of 3');
+    }
+
+    public function testTalkAfterMidnightStaysOnItsConferenceDay(): void
+    {
+        [$client] = $this->setUpConference(['<date>2026-08-14T11:00:00+02:00</date>' => '<date>2026-08-15T01:00:00+02:00</date>']);
+
+        $crawler = $client->request('GET', self::SCHEDULE);
+
+        self::assertStringContainsString('Mapping the Rails', $crawler->filter('section')->first()->text());
+    }
+
+    public function testFilters(): void
+    {
+        [$client] = $this->setUpConference();
+        $hallB = self::entityManager()->getRepository(Room::class)->findOneBy(['name' => 'Hall B']);
+        self::assertNotNull($hallB);
+
+        $this->assertTitles($client, ['room' => $hallB->getId()->toRfc4122()], ['Mapping the Rails']);
+        $this->assertTitles($client, ['day' => '2026-08-15'], ['Soldering Workshop']);
+        $this->assertTitles($client, ['track' => 'Science'], ['Mapping the Rails']);
+        $this->assertTitles($client, ['q' => 'carol'], ['Mapping the Rails', 'Soldering Workshop']);
+        $this->assertTitles($client, ['q' => 'nothing like this'], []);
+        self::assertSelectorTextContains('main', 'No talks match the filter.');
+
+        // Invalid values are ignored.
+        $this->assertTitles($client, ['room' => 'nope', 'day' => 'tomorrow', 'mark' => 'all of them'], ['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
+    }
+
+    public function testMarkTalkWithoutJavaScript(): void
+    {
+        [$client] = $this->setUpConference();
+
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
+        $client->submit($crawler->filter('.talk-row button[value="attending"]')->form());
+        self::assertResponseRedirects(self::SCHEDULE.'?q=opening');
+
+        $crawler = $client->followRedirect();
+        self::assertSelectorExists('.talk-row.mark-attending');
+        self::assertSame('true', $crawler->filter('.talk-row button[title="Attending"]')->attr('aria-pressed'));
+
+        $this->assertTitles($client, ['mark' => 'attending'], ['Opening Ceremony']);
+        $this->assertTitles($client, ['mark' => 'marked'], ['Opening Ceremony']);
+        $this->assertTitles($client, ['mark' => 'unmarked'], ['Mapping the Rails', 'Soldering Workshop']);
+
+        // Clicking the active level removes the mark.
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
+        $client->submit($crawler->filter('.talk-row button[title="Attending"]')->form());
+        $client->followRedirect();
+        self::assertSelectorNotExists('.talk-row.is-marked');
+    }
+
+    public function testChangeMarkWithHtmx(): void
+    {
+        [$client] = $this->setUpConference();
+        $crawler = $client->request('GET', self::OPENING);
+        $form = $crawler->filter('.mark-form button[value="maybe"]')->form();
+
+        $client->request('POST', $form->getUri(), $form->getPhpValues(), server: ['HTTP_HX_REQUEST' => 'true']);
+
+        self::assertResponseIsSuccessful();
+        $fragment = (string) $client->getResponse()->getContent();
+        self::assertStringStartsWith('<form class="mark-form"', trim($fragment));
+        self::assertStringNotContainsString('<html', $fragment);
+        self::assertMatchesRegularExpression('/value="none"[^>]*aria-pressed="true"[^>]*title="Maybe"/s', $fragment);
+    }
+
+    public function testMarkRequiresCsrfToken(): void
+    {
+        [$client] = $this->setUpConference();
+        $crawler = $client->request('GET', self::OPENING);
+        $action = (string) $crawler->filter('.mark-form')->attr('action');
+
+        $client->request('POST', $action, ['_token' => 'invalid', 'level' => 'maybe']);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testReturnPathMustBeLocal(): void
+    {
+        [$client] = $this->setUpConference();
+        $crawler = $client->request('GET', self::SCHEDULE);
+        $form = $crawler->filter('.talk-row button[value="maybe"]')->first()->form();
+        $client->submit($form, ['return_to' => '//evil.example/']);
+        self::assertResponseRedirects(self::OPENING);
+    }
+
+    public function testTalkPage(): void
+    {
+        [$client] = $this->setUpConference();
+
+        $client->request('GET', self::OPENING);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Opening Ceremony');
+        self::assertSelectorTextContains('.conference-facts', 'Friday, August 14, 2026, 10:00–10:30');
+        self::assertSelectorTextContains('.conference-facts', '30 minutes');
+        self::assertSelectorTextContains('main', 'Welcome to Example Camp.');
+        self::assertSelectorExists('a[href="https://schedule.example.org/talk/101"]');
+
+        $client->request('GET', '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-999999999999');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testTags(): void
+    {
+        [$client] = $this->setUpConference();
+
+        $client->request('GET', self::OPENING);
+        $client->submitForm('Add tag', ['label' => '  must   see ']);
+        self::assertResponseRedirects(self::OPENING.'#tags');
+
+        $client->followRedirect();
+        self::assertSelectorTextContains('#talk-tags .badge', 'must see');
+
+        // Adding the same tag twice keeps one.
+        $client->submitForm('Add tag', ['label' => 'must see']);
+        $crawler = $client->followRedirect();
+        self::assertCount(1, $crawler->filter('#talk-tags .badge'));
+
+        $this->assertTitles($client, ['tag' => 'must see'], ['Opening Ceremony']);
+        self::assertSelectorExists('#filter-tag option[value="must see"]');
+
+        $client->request('GET', self::OPENING);
+        $client->submitForm('Remove tag "must see"');
+        $client->followRedirect();
+        self::assertSelectorNotExists('#talk-tags .badge');
+    }
+
+    public function testTagsWithHtmx(): void
+    {
+        [$client] = $this->setUpConference();
+        $crawler = $client->request('GET', self::OPENING);
+        $form = $crawler->selectButton('Add tag')->form(['label' => 'hardware']);
+
+        $client->request('POST', $form->getUri(), $form->getPhpValues(), server: ['HTTP_HX_REQUEST' => 'true']);
+
+        $fragment = (string) $client->getResponse()->getContent();
+        self::assertStringStartsWith('<div id="talk-tags"', trim($fragment));
+        self::assertStringContainsString('hardware', $fragment);
+    }
+
+    public function testComments(): void
+    {
+        [$client] = $this->setUpConference();
+
+        $client->request('GET', self::OPENING);
+        $client->submitForm('Add note', ['talk_comment[body]' => "Sit in the front.\n\nBring <earplugs>."]);
+        $crawler = $client->followRedirect();
+        self::assertSelectorTextContains('.alert', 'Your note has been added.');
+        self::assertSelectorTextContains('#comments .card', 'Sit in the front.');
+        // Text is escaped.
+        self::assertStringContainsString('Bring &lt;earplugs&gt;.', (string) $client->getResponse()->getContent());
+
+        $client->click($crawler->filter('#comments .card')->selectLink('Edit')->link());
+        $client->submitForm('Save note', ['talk_comment[body]' => 'Sit in the back.']);
+        $client->followRedirect();
+        self::assertSelectorTextContains('#comments .card', 'Sit in the back.');
+        self::assertSelectorTextContains('#comments .card', 'edited');
+
+        $crawler = $client->request('GET', self::SCHEDULE);
+        self::assertStringContainsString('1', $crawler->filter('.talk-row')->first()->filter('[title="1 note"]')->text());
+
+        $client->request('GET', self::OPENING);
+        $client->submitForm('Delete');
+        $client->followRedirect();
+        self::assertSelectorTextContains('.alert', 'Your note has been deleted.');
+        self::assertSelectorNotExists('#comments .card');
+    }
+
+    public function testEmptyCommentIsRejected(): void
+    {
+        [$client] = $this->setUpConference();
+
+        $client->request('GET', self::OPENING);
+        $client->submitForm('Add note', ['talk_comment[body]' => '   ']);
+        $client->followRedirect();
+
+        self::assertSelectorTextContains('.alert', 'The note could not be saved.');
+        self::assertSelectorNotExists('#comments .card');
+    }
+
+    public function testCommentsArePrivate(): void
+    {
+        [$client] = $this->setUpConference();
+        $client->request('GET', self::OPENING);
+        $client->submitForm('Add note', ['talk_comment[body]' => 'My secret note']);
+        $crawler = $client->followRedirect();
+        $editUrl = (string) $crawler->filter('#comments .card')->selectLink('Edit')->link()->getUri();
+
+        $client->loginUser(self::createUser('grace@example.org', 'Grace'));
+        $client->request('GET', self::OPENING);
+        self::assertSelectorTextNotContains('main', 'My secret note');
+
+        $client->request('GET', $editUrl);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testCancelledTalksAreOnlyShownWhenMarked(): void
+    {
+        [$client] = $this->setUpConference();
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=rails');
+        $client->submit($crawler->filter('.talk-row button[value="maybe"]')->form());
+
+        // Talks 102 and 103 disappear from the schedule.
+        ScheduleServer::queueFixture('example.xml', [
+            '5f3c1e2a-7b8d-4c9e-a0f1-000000000102' => '5f3c1e2a-7b8d-4c9e-a0f1-000000000202',
+            '5f3c1e2a-7b8d-4c9e-a0f1-000000000103' => '5f3c1e2a-7b8d-4c9e-a0f1-000000000203',
+        ]);
+        // The client reboots the kernel, so load the conference from the new entity manager.
+        $conference = self::entityManager()->getRepository(Conference::class)->findOneBy(['slug' => 'excamp26']);
+        self::assertNotNull($conference);
+        self::getContainer()->get(ScheduleImporter::class)->import($conference, ImportTrigger::Manual);
+
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=rails');
+        self::assertSame(2, $crawler->filter('.talk-row')->count());
+        self::assertSelectorTextContains('.talk-row.is-cancelled', 'Cancelled');
+
+        $this->assertTitles($client, ['q' => 'soldering'], ['Soldering Workshop']);
+        self::assertSelectorNotExists('.talk-row.is-cancelled');
+    }
+
+    /**
+     * @param array<string, string> $replacements for the schedule fixture
+     *
+     * @return array{KernelBrowser, User, Conference}
+     */
+    private function setUpConference(array $replacements = []): array
+    {
+        $client = self::createClient(server: ['HTTP_ORIGIN' => 'http://localhost']);
+        $user = self::createUser();
+        $client->loginUser($user);
+
+        ScheduleServer::queueFixture('example.xml', $replacements);
+        $conference = self::getContainer()->get(ScheduleImporter::class)->createConference(ScheduleServer::URL, 60);
+
+        return [$client, $user, $conference];
+    }
+
+    /**
+     * @param array<string, string> $query
+     * @param list<string>          $titles
+     */
+    private function assertTitles(KernelBrowser $client, array $query, array $titles): void
+    {
+        $crawler = $client->request('GET', self::SCHEDULE.'?'.http_build_query($query));
+        self::assertResponseIsSuccessful();
+        self::assertSame($titles, $crawler->filter('.talk-row .talk-title a')->each(static fn ($node): string => $node->text()), http_build_query($query));
+    }
+}

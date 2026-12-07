@@ -1,0 +1,124 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ conference.title }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <header class="mb-4">
+        <h1 class="text-3xl mb-1">{{ conference.title }}</h1>
+        <p class="fg-2 mb-0">{{ include('admin/conferences/_dates.html.twig') }}</p>
+    </header>
+
+    <form class="schedule-filter card card-body mb-4" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
+        <label class="form-label" for="filter-q">{{ 'schedule.filter.search'|trans }}</label>
+        <div class="hstack gap-2">
+            <input class="form-control" id="filter-q" type="search" name="q" value="{{ filter.query }}">
+            <button class="btn btn-solid theme-primary icon-text" type="submit">{{ ux_icon('lucide:list-filter') }} {{ 'schedule.filter.submit'|trans }}</button>
+        </div>
+        {# Collapsed on small screens unless a filter is set; always open on wide ones (see app.css). #}
+        <details class="filter-more"{% if filter.active %} open{% endif %}>
+            <summary class="mt-3">{{ 'schedule.filter.more'|trans }}</summary>
+            <div class="filter-grid mt-3">
+                <div class="form-field">
+                    <label class="form-label" for="filter-mark">{{ 'schedule.filter.mark'|trans }}</label>
+                    <select class="form-control form-control-caret" id="filter-mark" name="mark">
+                        <option value="">{{ 'schedule.filter.all'|trans }}</option>
+                        {% for value in ['marked', 'attending', 'maybe', 'watch_later', 'unmarked'] %}
+                            <option value="{{ value }}"{% if filter.mark == value %} selected{% endif %}>{{ ('schedule.filter.mark_' ~ value)|trans }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="filter-day">{{ 'schedule.filter.day'|trans }}</label>
+                    <select class="form-control form-control-caret" id="filter-day" name="day">
+                        <option value="">{{ 'schedule.filter.all'|trans }}</option>
+                        {% for day in view.allDays %}
+                            <option value="{{ day|date('Y-m-d', 'UTC') }}"{% if filter.day == day|date('Y-m-d', 'UTC') %} selected{% endif %}>{{ day|format_date('medium', timezone: 'UTC') }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="filter-room">{{ 'schedule.filter.room'|trans }}</label>
+                    <select class="form-control form-control-caret" id="filter-room" name="room">
+                        <option value="">{{ 'schedule.filter.all'|trans }}</option>
+                        {% for room in view.rooms %}
+                            <option value="{{ room.id }}"{% if filter.room == room.id.toRfc4122 %} selected{% endif %}>{{ room.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% if view.tracks is not empty %}
+                    <div class="form-field">
+                        <label class="form-label" for="filter-track">{{ 'schedule.filter.track'|trans }}</label>
+                        <select class="form-control form-control-caret" id="filter-track" name="track">
+                            <option value="">{{ 'schedule.filter.all'|trans }}</option>
+                            {% for track in view.tracks %}
+                                <option value="{{ track }}"{% if filter.track == track %} selected{% endif %}>{{ track }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endif %}
+                {% if view.tags is not empty %}
+                    <div class="form-field">
+                        <label class="form-label" for="filter-tag">{{ 'schedule.filter.tag'|trans }}</label>
+                        <select class="form-control form-control-caret" id="filter-tag" name="tag">
+                            <option value="">{{ 'schedule.filter.all'|trans }}</option>
+                            {% for tag in view.tags %}
+                                <option value="{{ tag }}"{% if filter.tag == tag %} selected{% endif %}>{{ tag }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endif %}
+            </div>
+        </details>
+        <div class="hstack gap-3 mt-3">
+            {% if filter.active %}
+                <a href="{{ path('app_schedule', {slug: conference.slug}) }}">{{ 'schedule.filter.reset'|trans }}</a>
+            {% endif %}
+            <span class="fg-2 ms-auto" role="status">{{ 'schedule.count'|trans({shown: view.shownCount, total: view.totalCount}) }}</span>
+        </div>
+    </form>
+
+    {% if view.days is empty %}
+        <p class="fg-2">{{ (view.totalCount == 0 ? 'schedule.empty' : 'schedule.no_match')|trans }}</p>
+    {% endif %}
+
+    {% set return_to = app.request.requestUri %}
+    {% for day in view.days %}
+        <section class="mb-5" aria-labelledby="day-{{ loop.index }}">
+            <h2 class="mb-3 day-heading" id="day-{{ loop.index }}">{{ day.date|format_date('full', timezone: 'UTC') }}</h2>
+            <ol class="list-unstyled schedule-list">
+                {% for row in day.rows %}
+                    {% set talk = row.talk %}
+                    <li class="talk-row{{ talk.cancelled ? ' is-cancelled' }}{{ row.mark ? ' is-marked mark-' ~ row.mark.level.value }}">
+                        <div class="talk-time">
+                            <time datetime="{{ talk.startsAt|date('c') }}">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time>
+                            <span class="fg-2 text-sm">{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span>
+                        </div>
+                        <div class="talk-main">
+                            <h3 class="talk-title fw-semibold mb-0">
+                                <a href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}">{{ talk.title }}</a>
+                                {% if talk.cancelled %}<span class="badge badge-subtle theme-danger">{{ 'talk.cancelled'|trans }}</span>{% endif %}
+                            </h3>
+                            {% if talk.persons is not empty %}
+                                <p class="mb-0">{{ talk.persons|map(p => p.name)|join(', ') }}</p>
+                            {% endif %}
+                            <p class="fg-2 text-sm mb-0">
+                                {{ include('talk/_meta.html.twig') }}
+                                {% if row.commentCount %}
+                                    <span class="icon-text ms-2" title="{{ 'schedule.comments'|trans({count: row.commentCount}) }}">{{ ux_icon('lucide:message-square') }} {{ row.commentCount }}</span>
+                                {% endif %}
+                            </p>
+                            {% if row.tags is not empty %}
+                                <p class="mb-0 mt-1">
+                                    {% for tag in row.tags %}<span class="badge badge-subtle theme-primary me-1">{{ tag }}</span>{% endfor %}
+                                </p>
+                            {% endif %}
+                        </div>
+                        <div class="talk-actions">
+                            {{ include('talk/_mark.html.twig', {mark: row.mark, compact: true}) }}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ol>
+        </section>
+    {% endfor %}
+{% endblock %}
