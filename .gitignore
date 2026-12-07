@@ -28,4 +28,8 @@
 /phpstan.neon
 ###< phpstan/phpstan ###
 
-/compose.override.local.yaml
+###> docker ###
+# Personal Docker Compose overrides and production settings, see README.md
+/compose.override.yaml
+/compose.env
+###< docker ###

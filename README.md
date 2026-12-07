@@ -25,11 +25,22 @@ from CDNs and uses no web fonts.
 
 Requirements: Docker with Docker Compose.
 
+The Compose configuration is split into `compose.yaml` (shared services),
+`compose.dev.yaml` (development) and `compose.prod.yaml` (production). Tell Compose
+once per shell which files to use, so all following `docker compose` commands use the
+dev setup:
+
+```bash
+export COMPOSE_FILE=compose.yaml:compose.dev.yaml
+```
+
+Then start the stack:
+
 ```bash
 docker compose up --build --wait
 ```
 
-Then open <https://localhost> and accept the locally generated TLS certificate.
+Open <https://localhost> and accept the locally generated TLS certificate.
 
 The setup consists of three containers:
 
@@ -66,18 +77,33 @@ docker compose exec php sh -c 'bin/console doctrine:database:create --env=test -
 Xdebug is installed in the dev image and off by default; start with
 `XDEBUG_MODE=debug docker compose up --wait` to enable it.
 
-## Production
+For personal changes to the setup (other ports, extra volumes, …), create a
+`compose.override.yaml`. It is ignored by git. Add it to `COMPOSE_FILE`:
 
 ```bash
-SERVER_NAME=fahrplan.example.org \
-APP_SECRET=$(openssl rand -hex 32) \
-POSTGRES_PASSWORD=$(openssl rand -hex 32) \
-docker compose -f compose.yaml -f compose.prod.yaml up --build --wait
+export COMPOSE_FILE=compose.yaml:compose.dev.yaml:compose.override.yaml
 ```
 
-Keep the values in an `.env` file next to the compose files (not committed), so they
-stay the same across restarts. Caddy obtains a TLS certificate for `SERVER_NAME`
-automatically.
+## Production
+
+Put the settings into a `compose.env` file next to the compose files. It is ignored
+by git, so the secrets stay out of the repository, and the same values are used on
+every restart:
+
+```bash
+printf 'SERVER_NAME=fahrplan.example.org\nAPP_SECRET=%s\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > compose.env
+```
+
+Then build and start the stack:
+
+```bash
+docker compose --env-file compose.env -f compose.yaml -f compose.prod.yaml up --build --wait
+```
+
+Caddy obtains a TLS certificate for `SERVER_NAME` automatically.
+
+Don't put these values into `.env`: that file belongs to Symfony and is part of the
+repository.
 
 | Variable | Description |
 |---|---|

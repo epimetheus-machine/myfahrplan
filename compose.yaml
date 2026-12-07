@@ -1,6 +1,6 @@
-# Services shared by all environments. Use it together with
-# compose.override.yaml (development, loaded automatically) or
-# compose.prod.yaml (production), see README.md.
+# Services shared by all environments. Always use it together with
+# compose.dev.yaml (development) or compose.prod.yaml (production),
+# see README.md.
 
 x-app-environment: &app-environment
   DEFAULT_URI: ${DEFAULT_URI:-https://${SERVER_NAME:-localhost}:${HTTPS_PORT:-443}}

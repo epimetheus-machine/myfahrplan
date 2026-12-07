@@ -1,4 +1,9 @@
-# Development environment (loaded automatically by "docker compose up")
+# Development environment:
+#   docker compose -f compose.yaml -f compose.dev.yaml up --build --wait
+# or, once per shell: export COMPOSE_FILE=compose.yaml:compose.dev.yaml
+#
+# For personal changes, create compose.override.yaml (ignored by git) and add
+# it to COMPOSE_FILE, see README.md.
 services:
   php:
     image: ${IMAGES_PREFIX:-}myfahrplan-php-dev
