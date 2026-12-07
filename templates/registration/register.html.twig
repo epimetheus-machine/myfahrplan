@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'registration.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <div class="narrow">
+        <h1 class="text-3xl mb-2">{{ 'registration.title'|trans }}</h1>
+        <p class="fg-2 mb-4">{{ (invitation ? 'registration.lead_invitation' : 'registration.lead')|trans }}</p>
+
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <button class="btn btn-solid theme-primary" type="submit">{{ 'registration.submit'|trans }}</button>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

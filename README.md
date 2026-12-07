@@ -42,6 +42,14 @@ docker compose up --build --wait
 
 Open <https://localhost> and accept the locally generated TLS certificate.
 
+Create your first admin account (the command asks for the password):
+
+```bash
+docker compose exec php bin/console app:user:create you@example.org "Your Name" --admin
+```
+
+As an admin, you can create invitation links under *Admin → Invitations*.
+
 The setup consists of three containers:
 
 | Service | Purpose |
@@ -102,6 +110,12 @@ docker compose --env-file compose.env -f compose.yaml -f compose.prod.yaml up --
 
 Caddy obtains a TLS certificate for `SERVER_NAME` automatically.
 
+Create the first admin account:
+
+```bash
+docker compose --env-file compose.env -f compose.yaml -f compose.prod.yaml exec php bin/console app:user:create you@example.org "Your Name" --admin
+```
+
 Don't put these values into `.env`: that file belongs to Symfony and is part of the
 repository.
 
@@ -111,6 +125,7 @@ repository.
 | `APP_SECRET` | Long random string, required |
 | `POSTGRES_PASSWORD` | Database password, required |
 | `APP_SOURCE_URL` | Link to the source code shown in the footer. If you run a modified version, point it to your modified source code (AGPL-3.0 §13). |
+| `REGISTRATION_MODE` | Who can create an account: `invite` (default; with an invitation link created by an admin), `open` (anyone) or `closed` (only admins, with `app:user:create`) |
 | `TRUSTED_PROXIES` | Reverse proxies in front of the container (IPs/CIDRs or `private_ranges`) |
 
 ## Third-party assets

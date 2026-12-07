@@ -4,9 +4,9 @@
 # Files in the packages/ subdirectory configure your dependencies.
 # See also https://symfony.com/doc/current/service_container/import.html
 
-# Put parameters here that don't need to change on each machine where the app is deployed
-# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Who may create an account: invite (default), open or closed. See App\Account\RegistrationMode.
+    app.registration_mode: '%env(enum:App\Account\RegistrationMode:REGISTRATION_MODE)%'
 
 services:
     # default configuration for services in *this* file

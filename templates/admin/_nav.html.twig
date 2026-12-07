@@ -1,0 +1,9 @@
+<nav class="mb-4" aria-label="{{ 'admin.nav.label'|trans }}">
+    <ul class="nav nav-underline">
+        {% for route, label in {app_admin_invitations: 'admin.nav.invitations', app_admin_users: 'admin.nav.users'} %}
+            <li class="nav-item">
+                <a class="nav-link{{ app.current_route == route ? ' active' }}" href="{{ path(route) }}"{% if app.current_route == route %} aria-current="page"{% endif %}>{{ label|trans }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+</nav>

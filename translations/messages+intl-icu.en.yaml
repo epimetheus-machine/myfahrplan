@@ -5,6 +5,10 @@ app:
 
 nav:
     label: Main navigation
+    login: Log in
+    logout: Log out
+    register: Register
+    admin: Admin
 
 footer:
     source_code: Source code
@@ -18,3 +22,87 @@ home:
         speakers: Follow speakers across conferences
         groups: Share your plan with your groups
         ical: Subscribe to your plan in your calendar app
+
+login:
+    title: Log in
+    email: Email address
+    password: Password
+    submit: Log in
+    no_account: No account yet?
+
+registration:
+    title: Create your account
+    lead: Choose a name and a password to start planning.
+    lead_invitation: You have been invited. Choose a name and a password to start planning.
+    email: Email address
+    display_name: Name
+    display_name_help: Shown to other people on this instance.
+    password: Password
+    password_help: At least 10 characters.
+    password_repeat: Repeat password
+    submit: Create account
+    email_taken: An account with this email address already exists.
+    flash:
+        welcome: Welcome to myFahrplan! Your account has been created.
+    already:
+        title: You already have an account
+        text: 'You are logged in as {name}.'
+        home: Go to the start page
+
+invitation:
+    invalid:
+        title: Invitation not valid
+        text: This invitation link has expired, was already used or was withdrawn. Ask the person who invited you for a new link.
+
+account:
+    title: Your account
+    profile: Profile
+    email: 'You log in with {email}.'
+    save_profile: Save profile
+    change_password: Change password
+    current_password: Current password
+    new_password: New password
+    save_password: Change password
+    flash:
+        profile_saved: Your profile has been saved.
+        password_changed: Your password has been changed.
+
+admin:
+    title: Administration
+    actions: Actions
+    nav:
+        label: Administration
+        invitations: Invitations
+        users: Users
+    invitation:
+        title: Invitations
+        new: New invitation
+        create: Create invitation link
+        created: 'Invitation created. Copy the link now and send it to the person you invite: it is shown only once.'
+        link: Invitation link
+        list: Invitations
+        none: No invitations yet.
+        disabled: 'Invitation links do not work right now, because the registration mode is "{mode}". Set REGISTRATION_MODE to "invite" or "open" to use them.'
+        note: Note
+        note_help: Only visible to admins, e.g. who the invitation is for.
+        valid_for: Valid for
+        valid_for_1: 1 day
+        valid_for_7: 7 days
+        valid_for_30: 30 days
+        created_at: Created
+        expires_at: Expires
+        status: Status
+        status_open: Open
+        status_used: Used
+        status_expired: Expired
+        status_revoked: Revoked
+        revoke: Revoke
+        flash:
+            revoked: The invitation has been revoked.
+    user:
+        title: Users
+        name: Name
+        email: Email address
+        registered: Registered
+        last_login: Last login
+        admin: Admin

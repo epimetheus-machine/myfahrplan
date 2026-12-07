@@ -1,0 +1,8 @@
+# Validation messages of the app's own constraints and forms.
+registration:
+    password:
+        mismatch: The passwords do not match.
+
+account:
+    current_password:
+        wrong: This is not your current password.

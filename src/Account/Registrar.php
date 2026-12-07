@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Account;
+
+use App\Entity\Invitation;
+use App\Entity\User;
+use App\Form\Model\RegistrationData;
+use App\Repository\UserRepository;
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+
+/**
+ * Creates user accounts, from the registration form or the console.
+ */
+final class Registrar
+{
+    public function __construct(
+        private readonly UserRepository $users,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly UserPasswordHasherInterface $passwordHasher,
+        private readonly ClockInterface $clock,
+    ) {
+    }
+
+    public function isEmailTaken(string $email): bool
+    {
+        return null !== $this->users->findOneByEmail($email);
+    }
+
+    /**
+     * @throws EmailAlreadyTakenException
+     * @throws InvitationNotUsableException
+     */
+    public function register(RegistrationData $data, ?Invitation $invitation = null, bool $admin = false): User
+    {
+        return $this->entityManager->wrapInTransaction(function () use ($data, $invitation, $admin): User {
+            $now = $this->clock->now();
+
+            if (null !== $invitation) {
+                // Lock the invitation, so it cannot be used twice concurrently.
+                $this->entityManager->lock($invitation, LockMode::PESSIMISTIC_WRITE);
+                $this->entityManager->refresh($invitation);
+                if (!$invitation->isUsable($now)) {
+                    throw new InvitationNotUsableException();
+                }
+            }
+
+            if ($this->isEmailTaken($data->email)) {
+                throw new EmailAlreadyTakenException();
+            }
+
+            $user = new User($data->email, $data->displayName, $now);
+            $user->setPassword($this->passwordHasher->hashPassword($user, $data->plainPassword));
+            $user->setAdmin($admin);
+            $this->entityManager->persist($user);
+
+            $invitation?->markUsed($user, $now);
+
+            $this->entityManager->flush();
+
+            return $user;
+        });
+    }
+}
