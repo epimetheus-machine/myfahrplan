@@ -1,0 +1,14 @@
+framework:
+    asset_mapper:
+        # The paths to make available to the asset mapper.
+        paths:
+            - assets/
+        missing_import_mode: strict
+        # All current browsers support import maps natively. The default
+        # polyfill would be loaded from an external CDN, which we never do.
+        importmap_polyfill: false
+
+when@prod:
+    framework:
+        asset_mapper:
+            missing_import_mode: warn

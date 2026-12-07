@@ -1,0 +1,10 @@
+twig:
+    file_name_pattern: '*.twig'
+    globals:
+        # AGPL-3.0 §13: users interacting with the app over a network must be
+        # offered the source code. The link is shown in the page footer.
+        app_source_url: '%env(APP_SOURCE_URL)%'
+
+when@test:
+    twig:
+        strict_variables: true

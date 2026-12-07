@@ -1,0 +1,20 @@
+# UI strings. Every user-visible text goes through a translation key, so the UI
+# can be translated later by adding messages+intl-icu.<locale>.yaml files.
+app:
+    name: myFahrplan
+
+nav:
+    label: Main navigation
+
+footer:
+    source_code: Source code
+    license: Free software under the AGPL-3.0
+
+home:
+    title: Plan your conference visit
+    lead: myFahrplan imports conference schedules and helps you decide which talks to attend.
+    feature:
+        marks: Mark talks as maybe, attending or watch later
+        speakers: Follow speakers across conferences
+        groups: Share your plan with your groups
+        ical: Subscribe to your plan in your calendar app
