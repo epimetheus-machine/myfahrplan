@@ -17,8 +17,7 @@ messenger:
             sign: true
 
     routing:
-        # Route your messages to the transports, e.g.:
-        # 'App\Message\ImportSchedule': async
+        'App\Message\ImportSchedule': async
 
 when@test:
     messenger:

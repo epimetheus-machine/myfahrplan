@@ -26,7 +26,7 @@
                             {% if app.user %}
                                 {% if is_granted('ROLE_ADMIN') %}
                                     <li class="nav-item">
-                                        <a class="nav-link icon-text" href="{{ path('app_admin_invitations') }}">{{ ux_icon('lucide:settings') }} {{ 'nav.admin'|trans }}</a>
+                                        <a class="nav-link icon-text" href="{{ path('app_admin_conferences') }}">{{ ux_icon('lucide:settings') }} {{ 'nav.admin'|trans }}</a>
                                     </li>
                                 {% endif %}
                                 <li class="nav-item">

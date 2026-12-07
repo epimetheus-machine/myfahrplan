@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'admin.conference.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <h1 class="text-3xl mb-4">{{ 'admin.title'|trans }}</h1>
+    {{ include('admin/_nav.html.twig') }}
+
+    <p>
+        <a class="btn btn-solid theme-primary icon-text" href="{{ path('app_admin_conference_new') }}">{{ ux_icon('lucide:calendar-days') }} {{ 'admin.conference.add'|trans }}</a>
+    </p>
+
+    {% if conferences is empty %}
+        <p class="fg-2">{{ 'admin.conference.none'|trans }}</p>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'admin.conference.field.title'|trans }}</th>
+                        <th scope="col">{{ 'admin.conference.dates'|trans }}</th>
+                        <th scope="col">{{ 'admin.conference.talks'|trans }}</th>
+                        <th scope="col">{{ 'admin.conference.last_import'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for conference in conferences %}
+                        {% set import = latest_imports[conference.id.toRfc4122] ?? null %}
+                        <tr>
+                            <td>
+                                <a href="{{ path('app_admin_conference_edit', {id: conference.id}) }}">{{ conference.title }}</a>
+                                {% if not conference.active %}<span class="badge badge-subtle">{{ 'admin.conference.inactive'|trans }}</span>{% endif %}
+                            </td>
+                            <td>{{ include('admin/conferences/_dates.html.twig') }}</td>
+                            <td>{{ talk_counts[conference.id.toRfc4122] ?? 0 }}</td>
+                            <td>
+                                {% if import %}
+                                    {{ include('admin/conferences/_import_status.html.twig') }}
+                                    <span class="fg-2">{{ import.startedAt|date('Y-m-d H:i') }}</span>
+                                {% else %}
+                                    –
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,198 @@
+<?php
+
+namespace App\Tests\Schedule\Parser;
+
+use App\Schedule\InvalidScheduleException;
+use App\Schedule\Model\ParsedPerson;
+use App\Schedule\Model\ParsedSchedule;
+use App\Schedule\Model\ParsedTalk;
+use App\Schedule\Parser\JsonScheduleParser;
+use App\Schedule\Parser\ScheduleParser;
+use App\Schedule\Parser\XmlScheduleParser;
+use App\Schedule\ScheduleFormat;
+use App\Tests\Schedule\ScheduleServer;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class ScheduleParserTest extends TestCase
+{
+    private ScheduleParser $parser;
+
+    protected function setUp(): void
+    {
+        $this->parser = new ScheduleParser(new XmlScheduleParser(), new JsonScheduleParser());
+    }
+
+    /**
+     * @return iterable<string, array{string, ScheduleFormat}>
+     */
+    public static function fixtures(): iterable
+    {
+        yield 'xml' => ['example.xml', ScheduleFormat::Xml];
+        yield 'json' => ['example.json', ScheduleFormat::Json];
+    }
+
+    #[DataProvider('fixtures')]
+    public function testParsesConference(string $fixture, ScheduleFormat $format): void
+    {
+        $schedule = $this->parser->parse(ScheduleServer::fixture($fixture));
+
+        self::assertSame($format, $schedule->format);
+        self::assertSame('Example Camp 2026', $schedule->title);
+        self::assertSame('excamp26', $schedule->acronym);
+        self::assertSame('1.0 Alpaca', $schedule->version);
+        self::assertSame('Europe/Berlin', $schedule->timeZone);
+        self::assertSame('2026-08-14', $schedule->startDate?->format('Y-m-d'));
+        self::assertSame('2026-08-15', $schedule->endDate?->format('Y-m-d'));
+        self::assertSame(['Hall A', 'Hall B'], array_map(static fn ($room): string => $room->name, $schedule->rooms));
+        self::assertSame('8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a01', $schedule->rooms[0]->guid);
+        self::assertSame([], $schedule->warnings);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function fixtureFiles(): iterable
+    {
+        yield 'xml' => ['example.xml'];
+        yield 'json' => ['example.json'];
+    }
+
+    #[DataProvider('fixtureFiles')]
+    public function testParsesTalks(string $fixture): void
+    {
+        $talks = $this->parser->parse(ScheduleServer::fixture($fixture))->talks;
+        self::assertCount(3, $talks);
+
+        [$opening, $rails, $workshop] = $talks;
+        self::assertSame('5f3c1e2a-7b8d-4c9e-a0f1-000000000101', $opening->guid->toRfc4122());
+        self::assertSame('101', $opening->sourceId);
+        self::assertSame('Opening Ceremony', $opening->title);
+        self::assertNull($opening->subtitle);
+        self::assertSame('2026-08-14T08:00:00+00:00', $opening->start->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM));
+        self::assertSame(30, $opening->durationMinutes);
+        self::assertSame('Hall A', $opening->room);
+        self::assertSame('Community', $opening->track);
+        self::assertSame('lecture', $opening->type);
+        self::assertSame('en', $opening->language);
+        self::assertSame('excamp26-101-opening-ceremony', $opening->slug);
+        self::assertSame('Welcome to Example Camp.', $opening->abstract);
+        self::assertSame('What to expect in the next two days.', $opening->description);
+        self::assertSame('https://schedule.example.org/talk/101', $opening->url);
+        self::assertEquals([new ParsedPerson('guid:c2f1d6e8-4a3b-4c5d-8e9f-0000000000a1', 'Alice Example', 'c2f1d6e8-4a3b-4c5d-8e9f-0000000000a1', '1')], $opening->persons);
+
+        self::assertSame('Open data for railway nerds', $rails->subtitle);
+        self::assertNull($rails->description);
+        self::assertSame(['id:2', 'id:3'], array_map(static fn (ParsedPerson $person): string => $person->key, $rails->persons));
+
+        self::assertSame(90, $workshop->durationMinutes);
+        self::assertSame('Carol Example', $workshop->persons[0]->name);
+        self::assertSame('id:3', $workshop->persons[0]->key);
+    }
+
+    public function testXmlAndJsonGiveTheSameResult(): void
+    {
+        $xml = $this->parser->parse(ScheduleServer::fixture('example.xml'));
+        $json = $this->parser->parse(ScheduleServer::fixture('example.json'));
+
+        self::assertEquals(self::normalize($xml), self::normalize($json));
+    }
+
+    public function testIgnoresByteOrderMarkAndWhiteSpace(): void
+    {
+        $schedule = $this->parser->parse("\u{FEFF}\n  ".ScheduleServer::fixture('example.json'));
+
+        self::assertSame(ScheduleFormat::Json, $schedule->format);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function invalidSchedules(): iterable
+    {
+        yield 'neither format' => ['Hello world', 'neither a schedule.xml nor a schedule.json'];
+        yield 'broken xml' => ['<schedule><conference>', 'The XML file could not be read'];
+        yield 'other xml' => ['<html><body/></html>', 'its root element is <html>'];
+        yield 'xml without title' => ['<schedule><version>1</version><conference><acronym>x</acronym></conference></schedule>', 'no conference title'];
+        yield 'broken json' => ['{"schedule": ', 'The JSON file could not be read'];
+        yield 'other json' => ['{"talks": []}', 'it has no "schedule.conference" object'];
+        yield 'json without title' => ['{"schedule": {"conference": {"acronym": "x"}}}', 'no conference title'];
+    }
+
+    #[DataProvider('invalidSchedules')]
+    public function testRejectsInvalidSchedules(string $content, string $message): void
+    {
+        $this->expectException(InvalidScheduleException::class);
+        $this->expectExceptionMessage($message);
+
+        $this->parser->parse($content);
+    }
+
+    public function testDerivesStableGuidForTalksWithoutGuid(): void
+    {
+        $content = str_replace('guid="5f3c1e2a-7b8d-4c9e-a0f1-000000000101" ', '', ScheduleServer::fixture('example.xml'));
+
+        $first = $this->parser->parse($content)->talks[0];
+        $second = $this->parser->parse($content)->talks[0];
+
+        self::assertTrue($first->guid->equals($second->guid));
+        self::assertNotSame('5f3c1e2a-7b8d-4c9e-a0f1-000000000101', $first->guid->toRfc4122());
+        self::assertFalse($first->guid->equals($this->parser->parse($content)->talks[1]->guid));
+    }
+
+    public function testSkipsTalksWithoutStartTime(): void
+    {
+        $content = strtr(ScheduleServer::fixture('example.xml'), [
+            '<date>2026-08-14T10:00:00+02:00</date>' => '',
+            '<start>10:00</start>' => '<start>soon</start>',
+        ]);
+
+        $schedule = $this->parser->parse($content);
+
+        self::assertCount(2, $schedule->talks);
+        self::assertSame(['Skipped the talk "Opening Ceremony": it has no valid start time.'], $schedule->warnings);
+    }
+
+    public function testUsesDayAndStartTimeWithoutDate(): void
+    {
+        $content = str_replace('<date>2026-08-15T14:00:00+02:00</date>', '', ScheduleServer::fixture('example.xml'));
+
+        $workshop = $this->parser->parse($content)->talks[2];
+
+        // 14:00 in the conference's time zone (CEST).
+        self::assertSame('2026-08-15T12:00:00+00:00', $workshop->start->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM));
+    }
+
+    public function testUsesEndWithoutDuration(): void
+    {
+        $content = str_replace('"duration": "01:30",', '"end": "2026-08-15T15:45:00+02:00",', ScheduleServer::fixture('example.json'));
+
+        self::assertSame(105, $this->parser->parse($content)->talks[2]->durationMinutes);
+    }
+
+    public function testDoesNotExpandEntities(): void
+    {
+        $content = strtr(ScheduleServer::fixture('example.xml'), [
+            '<?xml version="1.0" encoding="utf-8"?>' => '<?xml version="1.0" encoding="utf-8"?><!DOCTYPE schedule [<!ENTITY secret SYSTEM "file:///etc/hostname">]>',
+            '<title>Opening Ceremony</title>' => '<title>Opening &secret;</title>',
+        ]);
+
+        // The entity is dropped, not replaced with the file's content.
+        self::assertSame('Opening', $this->parser->parse($content)->talks[0]->title);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function normalize(ParsedSchedule $schedule): array
+    {
+        return [
+            'conference' => [$schedule->title, $schedule->acronym, $schedule->version, $schedule->timeZone, $schedule->startDate, $schedule->endDate],
+            'rooms' => $schedule->rooms,
+            'talks' => array_map(static fn (ParsedTalk $talk): array => [
+                'guid' => $talk->guid->toRfc4122(),
+                'start' => $talk->start->getTimestamp(),
+            ] + array_diff_key(get_object_vars($talk), ['guid' => 0, 'start' => 0]), $schedule->talks),
+        ];
+    }
+}

@@ -6,3 +6,8 @@ registration:
 account:
     current_password:
         wrong: This is not your current password.
+
+conference:
+    slug:
+        invalid: Use only lowercase letters, digits and single hyphens.
+        taken: Another conference already uses this short name.

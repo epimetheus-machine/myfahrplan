@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Schedule\Model;
+
+use Symfony\Component\Uid\Uuid;
+
+final readonly class ParsedTalk
+{
+    /**
+     * @param list<ParsedPerson> $persons
+     */
+    public function __construct(
+        public Uuid $guid,
+        public string $title,
+        public \DateTimeImmutable $start,
+        public int $durationMinutes,
+        public ?string $room = null,
+        public ?string $sourceId = null,
+        public ?string $slug = null,
+        public ?string $subtitle = null,
+        public ?string $abstract = null,
+        public ?string $description = null,
+        public ?string $track = null,
+        public ?string $type = null,
+        public ?string $language = null,
+        public ?string $url = null,
+        public array $persons = [],
+    ) {
+    }
+}

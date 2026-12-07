@@ -1,0 +1,5 @@
+{%- if conference.startDate -%}
+    {{ conference.startDate|date('Y-m-d') }}{% if conference.endDate and conference.endDate != conference.startDate %} – {{ conference.endDate|date('Y-m-d') }}{% endif %}
+{%- else -%}
+    –
+{%- endif -%}

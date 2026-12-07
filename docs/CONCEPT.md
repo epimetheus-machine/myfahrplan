@@ -39,9 +39,14 @@ imports and never interact with the tool.
 - **Only the instance admin adds conferences.** A conference is global state shared by
   all users of the instance.
 - **One conference has exactly one schedule URL.**
-- Supported formats:
-  - frab `schedule.xml` (validated against the c3voc `schedule.xml.xsd`)
-  - c3voc `schedule.json` (validated against the c3voc JSON schema)
+- Supported formats, detected from the content:
+  - frab `schedule.xml` (structure of the c3voc `schedule.xml.xsd`)
+  - c3voc `schedule.json` (structure of the c3voc JSON schema)
+
+  Real exports often deviate a little from the schemas, so they are read leniently
+  rather than validated: a talk that cannot be read (no title, no start time) is
+  skipped with a warning in the import log; a talk without a `guid` gets one derived
+  from the conference acronym and its id.
 - The schedule is **re-imported periodically** (interval per conference) and can be
   re-imported manually by the admin. HTTP `ETag`/`Last-Modified` are honoured, so an
   unchanged schedule costs one conditional request.
@@ -64,6 +69,10 @@ Each import is compared against the current state, talk by talk:
 - **Talk missing from the schedule** → kept, marked `cancelled` (never deleted, so marks,
   comments and calendar entries stay consistent).
 - **Cancelled talk reappears** → reactivated.
+- **Schedule without any talks** → the import fails and nothing is cancelled: that is
+  almost always a broken export.
+
+Change records are not written for the first import of a conference.
 
 Changes to talks that a user has marked produce a notification (section 6) and update
 the user's iCal feed.
@@ -174,7 +183,7 @@ User ──< GroupMembership >── Group
 Conference ──< ScheduleImport (status, etag, version, hash, changes json, error)
  ├──< Room
  ├──< ConferencePerson ──> SpeakerIdentity (nullable)
- └──< Talk (guid unique, room, start, duration, state, sequence, content_hash)
+ └──< Talk (guid unique per conference, room, start, duration, state, sequence)
         ├──< TalkPerson >── ConferencePerson   (role: speaker, moderator, …)
         └──< TalkChange (import, fields json)
 
@@ -188,8 +197,8 @@ Key fields:
 - **Conference**: slug, title, acronym, schedule URL, format, time zone, start/end date,
   refresh interval, active flag, last import.
 - **Talk**: guid, source id, slug, title, subtitle, abstract, description, track, type,
-  language, start, duration, room, URL, state (`scheduled`/`cancelled`), sequence,
-  content hash (for change detection).
+  language, start, duration, room, URL, state (`scheduled`/`cancelled`), sequence.
+  Changes are detected by comparing the talk's fields before and after an import.
 
 ---
 

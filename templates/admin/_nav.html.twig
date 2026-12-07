@@ -1,8 +1,14 @@
+{% set sections = [
+    {route: 'app_admin_conferences', prefix: 'app_admin_conference', label: 'admin.nav.conferences'},
+    {route: 'app_admin_invitations', prefix: 'app_admin_invitation', label: 'admin.nav.invitations'},
+    {route: 'app_admin_users', prefix: 'app_admin_user', label: 'admin.nav.users'},
+] %}
 <nav class="mb-4" aria-label="{{ 'admin.nav.label'|trans }}">
     <ul class="nav nav-underline">
-        {% for route, label in {app_admin_invitations: 'admin.nav.invitations', app_admin_users: 'admin.nav.users'} %}
+        {% for section in sections %}
+            {% set active = app.current_route starts with section.prefix %}
             <li class="nav-item">
-                <a class="nav-link{{ app.current_route == route ? ' active' }}" href="{{ path(route) }}"{% if app.current_route == route %} aria-current="page"{% endif %}>{{ label|trans }}</a>
+                <a class="nav-link{{ active ? ' active' }}" href="{{ path(section.route) }}"{% if active %} aria-current="page"{% endif %}>{{ section.label|trans }}</a>
             </li>
         {% endfor %}
     </ul>

@@ -62,7 +62,8 @@
 {%- endblock radio_widget -%}
 
 {%- block form_label -%}
-    {%- if label is not same as(false) -%}
+    {#- Next to a check, .form-label would span the whole row (Bootstrap 6 uses it for group labels). -#}
+    {%- if label is not same as(false) and 'checkbox' not in block_prefixes and 'radio' not in block_prefixes -%}
         {%- set label_attr = label_attr|merge({class: ('form-label ' ~ label_attr.class|default(''))|trim}) -%}
     {%- endif -%}
     {{- parent() -}}

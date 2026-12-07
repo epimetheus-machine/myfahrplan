@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Schedule\Parser;
+
+use App\Schedule\InvalidScheduleException;
+use App\Schedule\Model\ParsedPerson;
+use App\Schedule\Model\ParsedTalk;
+
+/**
+ * Builds a ParsedTalk from the fields that schedule.xml and schedule.json share.
+ */
+final class TalkBuilder
+{
+    /**
+     * @param array<string, mixed>                                   $fields  the talk's fields, by their name in the schedule
+     * @param list<array{name: ?string, guid: ?string, id: ?string}> $persons
+     *
+     * @throws InvalidScheduleException if the talk cannot be imported; the message says why
+     */
+    public static function build(array $fields, array $persons, ?string $defaultRoom, ?string $dayDate, ?string $acronym, \DateTimeZone $timeZone): ParsedTalk
+    {
+        $id = Values::text($fields['id'] ?? null, 50) ?? Values::text($fields['code'] ?? null, 50);
+        $title = Values::text($fields['title'] ?? null);
+        $label = null !== $title ? \sprintf('"%s"', mb_substr($title, 0, 80)) : \sprintf('with id %s', $id ?? 'unknown');
+
+        if (null === $title) {
+            throw new InvalidScheduleException(\sprintf('Skipped the talk %s: it has no title.', $label));
+        }
+
+        $guid = Values::talkGuid(Values::text($fields['guid'] ?? null), $acronym, $id);
+        if (null === $guid) {
+            throw new InvalidScheduleException(\sprintf('Skipped the talk %s: it has neither a guid nor an id.', $label));
+        }
+
+        $start = Values::dateTime(Values::text($fields['date'] ?? null), $timeZone);
+        $startTime = Values::text($fields['start'] ?? null);
+        if (null === $start && null !== $dayDate && null !== $startTime && 1 === preg_match('/^\d{1,2}:\d{2}$/', $startTime)) {
+            $start = Values::dateTime($dayDate.' '.$startTime, $timeZone);
+        }
+        if (null === $start) {
+            throw new InvalidScheduleException(\sprintf('Skipped the talk %s: it has no valid start time.', $label));
+        }
+
+        $duration = Values::duration(Values::text($fields['duration'] ?? null));
+        $end = Values::dateTime(Values::text($fields['end'] ?? null), $timeZone);
+        if (null === $duration && null !== $end && $end >= $start) {
+            $duration = intdiv($end->getTimestamp() - $start->getTimestamp(), 60);
+        }
+
+        $parsedPersons = [];
+        foreach ($persons as $person) {
+            if (null === $person['name']) {
+                continue;
+            }
+            $parsedPersons[] = ParsedPerson::create($person['name'], Values::uuid($person['guid'])?->toRfc4122(), $person['id']);
+        }
+
+        return new ParsedTalk(
+            guid: $guid,
+            title: $title,
+            start: $start,
+            durationMinutes: $duration ?? 0,
+            room: Values::text($fields['room'] ?? null, 255) ?? $defaultRoom,
+            sourceId: $id,
+            slug: Values::text($fields['slug'] ?? null, 255),
+            subtitle: Values::text($fields['subtitle'] ?? null),
+            abstract: Values::text($fields['abstract'] ?? null),
+            description: Values::text($fields['description'] ?? null),
+            track: Values::text($fields['track'] ?? null, 255),
+            type: Values::text($fields['type'] ?? null, 100),
+            language: Values::text($fields['language'] ?? null, 20),
+            url: Values::url(Values::text($fields['url'] ?? null)),
+            persons: $parsedPersons,
+        );
+    }
+}
