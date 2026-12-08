@@ -1,0 +1,85 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'notification.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% macro change_value(field, value, time_zone) %}
+    {%- if value is null or value is same as('') -%}
+        <span class="fg-2">{{ 'notification.talk.none'|trans }}</span>
+    {%- elseif field == 'start' -%}
+        <time datetime="{{ value }}">{{ value|format_date('medium', timezone: time_zone) }}, {{ value|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}</time>
+    {%- elseif field == 'duration' -%}
+        {{ 'notification.talk.minutes'|trans({minutes: value}) }}
+    {%- elseif value is iterable -%}
+        {{ value|join(', ') }}
+    {%- else -%}
+        {{ value }}
+    {%- endif -%}
+{% endmacro %}
+
+{% block body %}
+    <h1 class="text-3xl mb-4">{{ 'notification.title'|trans }}</h1>
+
+    {% if notifications is empty %}
+        <p class="fg-2">{{ 'notification.empty'|trans }}</p>
+    {% else %}
+        <ul class="list-unstyled notification-list">
+            {% for notification in notifications %}
+                {% set payload = notification.payload %}
+                {% set unread = notification.id.toRfc4122 in unread_ids %}
+                <li class="notification{% if unread %} is-unread{% endif %}">
+                    {% if notification.type.value == 'talk_changed' %}
+                        <span class="notification-icon{% if payload.change == 'cancelled' %} fg-danger{% endif %}" aria-hidden="true">{{ ux_icon(payload.change == 'cancelled' ? 'lucide:calendar-x' : 'lucide:calendar-clock') }}</span>
+                        <div class="notification-body">
+                            <p class="mb-1">
+                                {{ ('notification.talk.' ~ payload.change)|trans({
+                                    talk: '<a href="' ~ path('app_talk', {slug: payload.conference.slug, guid: payload.talk.guid})|e('html_attr') ~ '">' ~ payload.talk.title|e ~ '</a>',
+                                    conference: payload.conference.title|e,
+                                })|raw }}
+                            </p>
+                            {% if payload.fields is not empty %}
+                                <dl class="notification-changes text-sm">
+                                    {% for field, values in payload.fields %}
+                                        <dt>{{ ('notification.talk.field.' ~ field)|trans }}</dt>
+                                        <dd>
+                                            <del>{{ _self.change_value(field, values.old, payload.conference.timeZone) }}</del>
+                                            <span aria-hidden="true">→</span> <span class="visually-hidden">{{ 'notification.talk.now'|trans }}</span>
+                                            <ins>{{ _self.change_value(field, values.new, payload.conference.timeZone) }}</ins>
+                                        </dd>
+                                    {% endfor %}
+                                </dl>
+                            {% endif %}
+                        </div>
+                    {% elseif notification.type.value == 'speaker_appears' %}
+                        <span class="notification-icon fg-warning" aria-hidden="true">{{ ux_icon('lucide:star') }}</span>
+                        <div class="notification-body">
+                            <p class="mb-1">
+                                {{ 'notification.speaker.appears'|trans({
+                                    speaker: '<a href="' ~ path('app_speaker', {id: payload.speaker.id})|e('html_attr') ~ '">' ~ payload.speaker.name|e ~ '</a>',
+                                    conference: '<a href="' ~ path('app_schedule', {slug: payload.conference.slug})|e('html_attr') ~ '">' ~ payload.conference.title|e ~ '</a>',
+                                })|raw }}
+                            </p>
+                            <ul class="text-sm mb-0">
+                                {% for talk in payload.talks %}
+                                    <li><a href="{{ path('app_talk', {slug: payload.conference.slug, guid: talk.guid}) }}">{{ talk.title }}</a></li>
+                                {% endfor %}
+                                {% if payload.moreTalks > 0 %}
+                                    <li class="fg-2">{{ 'notification.speaker.more_talks'|trans({count: payload.moreTalks}) }}</li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    {% elseif notification.type.value == 'added_to_group' %}
+                        <span class="notification-icon" aria-hidden="true">{{ ux_icon('lucide:users') }}</span>
+                        <div class="notification-body">
+                            <p class="mb-1">{{ 'notification.group.added'|trans({group: payload.group.name}) }}</p>
+                            <p class="text-sm mb-0"><a href="{{ path('app_account') }}#your-groups">{{ 'notification.group.sharing'|trans }}</a></p>
+                        </div>
+                    {% endif %}
+                    <p class="notification-meta text-sm fg-2 mb-0">
+                        {% if unread %}<span class="badge badge-subtle theme-primary">{{ 'notification.new'|trans }}</span>{% endif %}
+                        <time datetime="{{ notification.createdAt|date('c') }}">{{ notification.createdAt|format_datetime('medium', 'short') }}</time>
+                    </p>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

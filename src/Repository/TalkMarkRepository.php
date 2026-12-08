@@ -163,6 +163,30 @@ class TalkMarkRepository extends ServiceEntityRepository
     }
 
     /**
+     * @param list<Talk>      $talks
+     * @param list<MarkLevel> $levels
+     *
+     * @return list<TalkMark> with their users
+     */
+    public function findByTalksAndLevels(array $talks, array $levels): array
+    {
+        if ([] === $talks) {
+            return [];
+        }
+
+        /* @var list<TalkMark> */
+        return $this->createQueryBuilder('m')
+            ->addSelect('u')
+            ->join('m.user', 'u')
+            ->where('m.talk IN (:talks)')
+            ->andWhere('m.level IN (:levels)')
+            ->setParameter('talks', array_map(static fn (Talk $talk): string => $talk->getId()->toRfc4122(), $talks))
+            ->setParameter('levels', array_map(static fn (MarkLevel $level): string => $level->value, $levels))
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * @param list<Uuid> $authors
      */
     private function sharedQuery(array $authors): QueryBuilder

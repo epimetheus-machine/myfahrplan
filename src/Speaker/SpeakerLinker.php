@@ -6,6 +6,7 @@ use App\Entity\Conference;
 use App\Entity\ConferencePerson;
 use App\Entity\SpeakerIdentity;
 use App\Entity\SpeakerMatchSuggestion;
+use App\Notification\SpeakerNotifier;
 use App\Repository\ConferencePersonRepository;
 use App\Repository\SpeakerIdentityRepository;
 use App\Repository\SpeakerMatchSuggestionRepository;
@@ -22,6 +23,9 @@ use Psr\Clock\ClockInterface;
  * Otherwise the person gets a new identity. If other identities have the same
  * name, that is only stored as a suggestion for the admin: a wrong merge is
  * worse than a missed one.
+ *
+ * Users who favorited a speaker are told when the speaker is linked to a
+ * person in another conference.
  */
 final readonly class SpeakerLinker
 {
@@ -30,6 +34,7 @@ final readonly class SpeakerLinker
         private ConferencePersonRepository $persons,
         private SpeakerIdentityRepository $identities,
         private SpeakerMatchSuggestionRepository $suggestions,
+        private SpeakerNotifier $notifier,
         private ClockInterface $clock,
     ) {
     }
@@ -73,6 +78,7 @@ final readonly class SpeakerLinker
         }
 
         $count = 0;
+        $appearances = [];
         // Oldest conference first, so later ones find the persons linked before.
         foreach ($byConference as $persons) {
             $newIdentities = [];
@@ -82,9 +88,12 @@ final readonly class SpeakerLinker
                     $identity = new SpeakerIdentity($person->getName(), $this->clock->now());
                     $this->entityManager->persist($identity);
                     $newIdentities[] = [$person, $identity];
-                } elseif ($identity->getName() !== $person->getName()) {
-                    // The most recent conference has the most current name.
-                    $identity->setName($person->getName());
+                } else {
+                    if ($identity->getName() !== $person->getName()) {
+                        // The most recent conference has the most current name.
+                        $identity->setName($person->getName());
+                    }
+                    $appearances[$identity->getId()->toRfc4122().':'.$person->getConference()->getId()->toRfc4122()] = [$identity, $person->getConference()];
                 }
                 $person->setSpeakerIdentity($identity);
                 ++$count;
@@ -96,6 +105,11 @@ final readonly class SpeakerLinker
             }
             $this->entityManager->flush();
         }
+
+        foreach ($appearances as [$identity, $conference]) {
+            $this->notifier->notify($identity, $conference);
+        }
+        $this->entityManager->flush();
 
         return $count;
     }

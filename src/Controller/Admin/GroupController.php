@@ -4,8 +4,10 @@ namespace App\Controller\Admin;
 
 use App\Entity\Group;
 use App\Entity\GroupMembership;
+use App\Entity\NotificationType;
 use App\Entity\User;
 use App\Form\GroupType;
+use App\Notification\Notifier;
 use App\Repository\GroupMembershipRepository;
 use App\Repository\GroupRepository;
 use App\Repository\UserRepository;
@@ -86,7 +88,7 @@ final class GroupController extends AbstractController
 
     #[Route('/{id}/members', name: 'app_admin_group_member_add', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['POST'])]
     #[IsCsrfTokenValid('group-members')]
-    public function addMember(Group $group, Request $request, UserRepository $users): Response
+    public function addMember(Group $group, Request $request, UserRepository $users, Notifier $notifier): Response
     {
         $userId = $request->getPayload()->getString('user');
         $user = Uuid::isValid($userId) ? $users->find(Uuid::fromString($userId)) : null;
@@ -95,6 +97,7 @@ final class GroupController extends AbstractController
             $this->addFlash('danger', 'admin.group.flash.no_user');
         } elseif (null === $this->memberships->findOneByGroupAndUser($group, $user)) {
             $this->entityManager->persist(new GroupMembership($group, $user, $this->clock->now()));
+            $notifier->send($user, NotificationType::AddedToGroup, ['group' => ['id' => $group->getId()->toRfc4122(), 'name' => $group->getName()]]);
             $this->entityManager->flush();
             $this->addFlash('success', 'admin.group.flash.member_added');
         }
