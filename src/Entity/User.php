@@ -41,6 +41,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $lastLoginAt = null;
 
+    /** Who sees new marks and comments by default. */
+    #[ORM\Column(length: 20, enumType: Visibility::class, options: ['default' => 'private'])]
+    private Visibility $defaultVisibility = Visibility::Private;
+
     /** SHA-256 of the secret token in the calendar feed URL; null while the feed is off. */
     #[ORM\Column(length: 64, unique: true, nullable: true)]
     private ?string $calendarTokenHash = null;
@@ -140,6 +144,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setLastLoginAt(\DateTimeImmutable $lastLoginAt): void
     {
         $this->lastLoginAt = $lastLoginAt;
+    }
+
+    public function getDefaultVisibility(): Visibility
+    {
+        return $this->defaultVisibility;
+    }
+
+    public function setDefaultVisibility(Visibility $defaultVisibility): void
+    {
+        $this->defaultVisibility = $defaultVisibility;
     }
 
     public function hasCalendarFeed(): bool

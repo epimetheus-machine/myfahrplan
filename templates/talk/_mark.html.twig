@@ -1,6 +1,7 @@
 {#
  # The mark buttons of a talk. Clicking the active level removes the mark.
- # Variables: talk, mark (or null), levels, compact (icons only), return_to.
+ # Variables: talk, mark (or null), levels, compact (icons only), return_to,
+ # in_group (whether to offer sharing the mark; not in compact mode).
  #}
 {% set current = mark ? mark.level : null %}
 {% set icons = {attending: 'circle-check', maybe: 'circle-help', watch_later: 'video'} %}
@@ -22,4 +23,12 @@
             </button>
         {% endfor %}
     </div>
+    {% if not compact and mark and (in_group|default(false) or mark.shared) %}
+        <button type="submit" name="visibility" value="{{ mark.shared ? 'private' : 'groups' }}"
+                class="btn-reset icon-text text-sm mark-visibility" aria-pressed="{{ mark.shared ? 'true' : 'false' }}">
+            {{ ux_icon(mark.shared ? 'lucide:users' : 'lucide:lock') }}
+            {{ (mark.shared ? 'mark.shared' : 'mark.private')|trans }}
+            <span class="fg-2">· {{ (mark.shared ? 'mark.make_private' : 'mark.share')|trans }}</span>
+        </button>
+    {% endif %}
 </form>

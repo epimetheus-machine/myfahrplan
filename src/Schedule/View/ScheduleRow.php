@@ -11,13 +11,15 @@ use App\Entity\TalkMark;
 final readonly class ScheduleRow
 {
     /**
-     * @param list<string> $tags
+     * @param list<string>   $tags
+     * @param list<TalkMark> $groupMarks marks that fellow group members shared
      */
     public function __construct(
         public Talk $talk,
         public ?TalkMark $mark,
         public array $tags,
         public int $commentCount,
+        public array $groupMarks = [],
     ) {
     }
 

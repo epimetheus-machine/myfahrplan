@@ -3,7 +3,9 @@
 namespace App\Form;
 
 use App\Entity\User;
+use App\Entity\Visibility;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -23,6 +25,14 @@ final class ProfileType extends AbstractType
             'empty_data' => '',
             'constraints' => [new Assert\NotBlank(), new Assert\Length(max: 100)],
             'attr' => ['autocomplete' => 'nickname'],
+        ]);
+
+        $builder->add('defaultVisibility', EnumType::class, [
+            'label' => 'account.default_visibility',
+            'help' => 'account.default_visibility_help',
+            'class' => Visibility::class,
+            'expanded' => true,
+            'choice_label' => static fn (Visibility $visibility): string => 'account.visibility.'.$visibility->value,
         ]);
     }
 

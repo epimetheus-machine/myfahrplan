@@ -6,7 +6,9 @@ use App\Entity\Conference;
 use App\Entity\MarkLevel;
 use App\Entity\TalkComment;
 use App\Entity\User;
+use App\Entity\Visibility;
 use App\Form\TalkCommentType;
+use App\Repository\GroupMembershipRepository;
 use App\Repository\TalkCommentRepository;
 use App\Repository\TalkMarkRepository;
 use App\Repository\TalkRepository;
@@ -51,8 +53,11 @@ final class ScheduleController extends AbstractController
         TalkMarkRepository $marks,
         TalkTagRepository $tags,
         TalkCommentRepository $comments,
+        GroupMembershipRepository $memberships,
     ): Response {
         $talk = $talks->findOneByConferenceAndGuid($conference, $guid) ?? throw $this->createNotFoundException('Talk not found.');
+        $fellows = $memberships->findFellowMemberIds($user);
+        $inGroup = $memberships->isInAnyGroup($user);
 
         return $this->render('talk/show.html.twig', [
             'conference' => $conference,
@@ -60,9 +65,12 @@ final class ScheduleController extends AbstractController
             'mark' => $marks->findOneByUserAndTalk($user, $talk),
             'tags' => $tags->findLabelsByUserAndTalk($user, $talk),
             'tag_suggestions' => $tags->findLabelsByUser($user),
-            'comments' => $comments->findVisibleOnTalk($user, $talk),
-            'comment_form' => $this->createForm(TalkCommentType::class, null, [
+            'comments' => $comments->findVisibleOnTalk($user, $talk, $fellows),
+            'group_marks' => $marks->findSharedOnTalk($fellows, $talk),
+            'in_group' => $inGroup,
+            'comment_form' => $this->createForm(TalkCommentType::class, ['body' => '', 'shared' => Visibility::Groups === $user->getDefaultVisibility()], [
                 'action' => $this->generateUrl('app_talk_comment', ['id' => $talk->getId()]),
+                'can_share' => $inGroup,
             ]),
             'levels' => MarkLevel::cases(),
             'max_comment_length' => TalkComment::MAX_LENGTH,

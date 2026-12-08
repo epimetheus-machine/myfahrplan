@@ -47,6 +47,21 @@
     }
 
     /* Buttons that look like plain text, e.g. inside badges or footers. */
+    .mark-form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1rem;
+    }
+
+    .group-mark-list li + li {
+        margin-top: 0.25rem;
+    }
+
+    .is-shared-comment {
+        border-inline-start: 3px solid var(--bs-primary-fg);
+    }
+
     .btn-reset {
         appearance: none;
         background: none;

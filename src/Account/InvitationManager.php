@@ -2,6 +2,7 @@
 
 namespace App\Account;
 
+use App\Entity\Group;
 use App\Entity\Invitation;
 use App\Entity\User;
 use App\Repository\InvitationRepository;
@@ -21,9 +22,11 @@ final class InvitationManager
      * Creates an invitation and returns it with its token. The token is not
      * stored and cannot be retrieved later.
      *
+     * @param iterable<Group> $groups the new user joins these groups
+     *
      * @return array{Invitation, string}
      */
-    public function create(?User $createdBy, int $validForDays, ?string $note = null): array
+    public function create(?User $createdBy, int $validForDays, ?string $note = null, iterable $groups = []): array
     {
         if ($validForDays < 1) {
             throw new \InvalidArgumentException('An invitation must be valid for at least one day.');
@@ -31,7 +34,7 @@ final class InvitationManager
 
         $token = self::generateToken();
         $now = $this->clock->now();
-        $invitation = new Invitation(self::hashToken($token), $createdBy, $now, $now->modify(\sprintf('+%d days', $validForDays)), $note);
+        $invitation = new Invitation(self::hashToken($token), $createdBy, $now, $now->modify(\sprintf('+%d days', $validForDays)), $note, $groups);
 
         $this->entityManager->persist($invitation);
         $this->entityManager->flush();

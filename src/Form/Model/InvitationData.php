@@ -2,6 +2,7 @@
 
 namespace App\Form\Model;
 
+use App\Entity\Group;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final class InvitationData
@@ -11,4 +12,7 @@ final class InvitationData
 
     #[Assert\Choice(choices: [1, 7, 30])]
     public int $validForDays = 7;
+
+    /** @var list<Group> */
+    public array $groups = [];
 }

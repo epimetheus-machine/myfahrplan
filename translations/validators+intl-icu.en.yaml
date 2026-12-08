@@ -7,6 +7,9 @@ account:
     current_password:
         wrong: This is not your current password.
 
+group:
+    name_taken: Another group already has this name.
+
 conference:
     slug:
         invalid: Use only lowercase letters, digits and single hyphens.

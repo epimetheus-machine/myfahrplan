@@ -39,8 +39,9 @@ class TalkComment
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $editedAt = null;
 
-    public function __construct(User $user, Talk $talk, string $body, \DateTimeImmutable $createdAt)
+    public function __construct(User $user, Talk $talk, string $body, \DateTimeImmutable $createdAt, Visibility $visibility = Visibility::Private)
     {
+        $this->visibility = $visibility;
         $this->id = Uuid::v7();
         $this->user = $user;
         $this->talk = $talk;
@@ -80,6 +81,17 @@ class TalkComment
     public function getVisibility(): Visibility
     {
         return $this->visibility;
+    }
+
+    /** Changing who sees a comment does not mark it as edited. */
+    public function setVisibility(Visibility $visibility): void
+    {
+        $this->visibility = $visibility;
+    }
+
+    public function isShared(): bool
+    {
+        return Visibility::Groups === $this->visibility;
     }
 
     public function getCreatedAt(): \DateTimeImmutable

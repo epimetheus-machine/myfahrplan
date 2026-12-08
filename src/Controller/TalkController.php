@@ -8,7 +8,9 @@ use App\Entity\TalkComment;
 use App\Entity\TalkMark;
 use App\Entity\TalkTag;
 use App\Entity\User;
+use App\Entity\Visibility;
 use App\Form\TalkCommentType;
+use App\Repository\GroupMembershipRepository;
 use App\Repository\TalkMarkRepository;
 use App\Repository\TalkTagRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -34,6 +36,7 @@ final class TalkController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly ClockInterface $clock,
+        private readonly GroupMembershipRepository $memberships,
     ) {
     }
 
@@ -41,16 +44,24 @@ final class TalkController extends AbstractController
     #[IsCsrfTokenValid('talk')]
     public function mark(Talk $talk, Request $request, #[CurrentUser] User $user, TalkMarkRepository $marks): Response
     {
-        $level = MarkLevel::tryFrom($request->getPayload()->getString('level'));
+        $payload = $request->getPayload();
+        $level = MarkLevel::tryFrom($payload->getString('level'));
         $mark = $marks->findOneByUserAndTalk($user, $talk);
+        $inGroup = $this->memberships->isInAnyGroup($user);
 
-        if (null === $level) {
+        if ($payload->has('visibility')) {
+            // Share or unshare the mark; without a mark there is nothing to do.
+            $visibility = Visibility::tryFrom($payload->getString('visibility'));
+            if (null !== $mark && null !== $visibility && ($inGroup || Visibility::Private === $visibility)) {
+                $mark->setVisibility($visibility, $this->clock->now());
+            }
+        } elseif (null === $level) {
             if (null !== $mark) {
                 $this->entityManager->remove($mark);
                 $mark = null;
             }
         } elseif (null === $mark) {
-            $mark = new TalkMark($user, $talk, $level, $this->clock->now());
+            $mark = new TalkMark($user, $talk, $level, $this->clock->now(), $user->getDefaultVisibility());
             $this->entityManager->persist($mark);
         } else {
             $mark->setLevel($level, $this->clock->now());
@@ -62,8 +73,9 @@ final class TalkController extends AbstractController
                 'talk' => $talk,
                 'mark' => $mark,
                 'levels' => MarkLevel::cases(),
-                'compact' => $request->getPayload()->getBoolean('compact'),
+                'compact' => $payload->getBoolean('compact'),
                 'return_to' => $this->returnPath($request),
+                'in_group' => $inGroup,
             ]);
         }
 
@@ -99,13 +111,14 @@ final class TalkController extends AbstractController
     #[Route('/comments', name: 'app_talk_comment', methods: ['POST'])]
     public function comment(Talk $talk, Request $request, #[CurrentUser] User $user): Response
     {
-        $form = $this->createForm(TalkCommentType::class);
+        $form = $this->createForm(TalkCommentType::class, null, ['can_share' => $this->memberships->isInAnyGroup($user)]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            /** @var array{body: string} $data */
+            /** @var array{body: string, shared?: bool} $data */
             $data = $form->getData();
-            $comment = new TalkComment($user, $talk, $data['body'], $this->clock->now());
+            $visibility = ($data['shared'] ?? false) ? Visibility::Groups : Visibility::Private;
+            $comment = new TalkComment($user, $talk, $data['body'], $this->clock->now(), $visibility);
             $this->entityManager->persist($comment);
             $this->entityManager->flush();
             $this->addFlash('success', 'talk.comment.flash.added');

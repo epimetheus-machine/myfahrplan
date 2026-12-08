@@ -35,12 +35,13 @@ class TalkMark
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
 
-    public function __construct(User $user, Talk $talk, MarkLevel $level, \DateTimeImmutable $createdAt)
+    public function __construct(User $user, Talk $talk, MarkLevel $level, \DateTimeImmutable $createdAt, Visibility $visibility = Visibility::Private)
     {
         $this->id = Uuid::v7();
         $this->user = $user;
         $this->talk = $talk;
         $this->level = $level;
+        $this->visibility = $visibility;
         $this->createdAt = $createdAt;
         $this->updatedAt = $createdAt;
     }
@@ -76,6 +77,19 @@ class TalkMark
     public function getVisibility(): Visibility
     {
         return $this->visibility;
+    }
+
+    public function setVisibility(Visibility $visibility, \DateTimeImmutable $now): void
+    {
+        if ($visibility !== $this->visibility) {
+            $this->visibility = $visibility;
+            $this->updatedAt = $now;
+        }
+    }
+
+    public function isShared(): bool
+    {
+        return Visibility::Groups === $this->visibility;
     }
 
     public function getCreatedAt(): \DateTimeImmutable
