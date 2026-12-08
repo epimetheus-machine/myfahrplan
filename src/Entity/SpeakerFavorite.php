@@ -47,6 +47,11 @@ class SpeakerFavorite
         return $this->speakerIdentity;
     }
 
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
     public function moveTo(SpeakerIdentity $speakerIdentity): void
     {
         $this->speakerIdentity = $speakerIdentity;
