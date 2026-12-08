@@ -10,6 +10,32 @@ nav:
     register: Register
     admin: Admin
     speakers: Speakers
+    notifications: Notifications
+    notifications_unread: unread
+
+notification:
+    title: Notifications
+    empty: No notifications yet. You are notified here when talks you marked as attending or maybe change, when a favorite speaker appears at a conference, and when you are added to a group.
+    new: New
+    talk:
+        updated: '{talk} at {conference} changed.'
+        cancelled: '{talk} at {conference} was cancelled.'
+        reactivated: '{talk} at {conference} is back in the schedule.'
+        now: now
+        none: none
+        minutes: '{minutes} min'
+        field:
+            title: Title
+            start: Time
+            duration: Duration
+            room: Room
+            persons: Speakers
+    speaker:
+        appears: '{speaker} speaks at {conference}.'
+        more_talks: '{count, plural, one {and # more talk} other {and # more talks}}'
+    group:
+        added: 'You were added to the group "{group}".'
+        sharing: Who sees your shared marks and notes
 
 speaker:
     title: Speakers

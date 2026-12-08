@@ -2,9 +2,12 @@
 
 namespace App\Speaker;
 
+use App\Entity\Conference;
 use App\Entity\SpeakerIdentity;
 use App\Entity\SpeakerMatchSuggestion;
 use App\Entity\SuggestionStatus;
+use App\Entity\User;
+use App\Notification\SpeakerNotifier;
 use App\Repository\ConferencePersonRepository;
 use App\Repository\SpeakerFavoriteRepository;
 use App\Repository\SpeakerMatchSuggestionRepository;
@@ -21,6 +24,7 @@ final readonly class SpeakerMerger
         private ConferencePersonRepository $persons,
         private SpeakerFavoriteRepository $favorites,
         private SpeakerMatchSuggestionRepository $suggestions,
+        private SpeakerNotifier $notifier,
         private ClockInterface $clock,
     ) {
     }
@@ -35,7 +39,13 @@ final readonly class SpeakerMerger
 
         $suggestion->decide(SuggestionStatus::Accepted, $this->clock->now());
         if (null === $source) {
-            $suggestion->getConferencePerson()->setSpeakerIdentity($target);
+            $person = $suggestion->getConferencePerson();
+            $known = $this->notifier->conferences($target);
+            $person->setSpeakerIdentity($target);
+            $this->entityManager->flush();
+            if (!isset($known[$person->getConference()->getId()->toRfc4122()])) {
+                $this->notifier->notify($target, $person->getConference());
+            }
         } elseif (!$source->getId()->equals($target->getId())) {
             $this->merge($source, $target);
         }
@@ -49,10 +59,17 @@ final readonly class SpeakerMerger
     }
 
     /**
-     * Moves the persons and favorites of one identity to another and removes it.
+     * Moves the persons and favorites of one identity to another and removes
+     * it. The users who favorited either are told about the conferences they
+     * did not know the speaker from.
      */
     public function merge(SpeakerIdentity $source, SpeakerIdentity $target): void
     {
+        $sourceConferences = $this->notifier->conferences($source);
+        $targetConferences = $this->notifier->conferences($target);
+        $sourceFans = array_map(static fn ($favorite): User => $favorite->getUser(), $this->favorites->findBySpeakerIdentity($source));
+        $targetFans = array_map(static fn ($favorite): User => $favorite->getUser(), $this->favorites->findBySpeakerIdentity($target));
+
         foreach ($this->persons->findBySpeakerIdentity($source) as $person) {
             $person->setSpeakerIdentity($target);
         }
@@ -82,5 +99,23 @@ final readonly class SpeakerMerger
         $this->entityManager->flush();
         $this->entityManager->remove($source);
         $this->entityManager->flush();
+
+        $this->notifyNewConferences(array_diff_key($sourceConferences, $targetConferences), $target, $targetFans);
+        $this->notifyNewConferences(array_diff_key($targetConferences, $sourceConferences), $target, $sourceFans);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * @param array<string, Conference> $conferences
+     * @param list<User>                $users
+     */
+    private function notifyNewConferences(array $conferences, SpeakerIdentity $speaker, array $users): void
+    {
+        if ([] === $users) {
+            return;
+        }
+        foreach ($conferences as $conference) {
+            $this->notifier->notify($speaker, $conference, $users);
+        }
     }
 }

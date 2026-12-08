@@ -5,6 +5,7 @@ namespace App\Schedule;
 use App\Entity\Conference;
 use App\Entity\ImportTrigger;
 use App\Entity\ScheduleImport;
+use App\Notification\TalkChangeNotifier;
 use App\Repository\ConferenceRepository;
 use App\Schedule\Model\ParsedSchedule;
 use App\Schedule\Parser\ScheduleParser;
@@ -24,6 +25,7 @@ final class ScheduleImporter
         private readonly ScheduleParser $parser,
         private readonly ScheduleSynchronizer $synchronizer,
         private readonly SpeakerLinker $speakerLinker,
+        private readonly TalkChangeNotifier $talkChangeNotifier,
         private readonly ConferenceRepository $conferences,
         private readonly EntityManagerInterface $entityManager,
         private readonly SluggerInterface $slugger,
@@ -141,6 +143,7 @@ final class ScheduleImporter
     {
         $now = $this->clock->now();
         $this->synchronizer->synchronize($conference, $schedule, $import, $now);
+        $this->talkChangeNotifier->notify($import);
         $this->speakerLinker->link($conference);
         $import->succeed($schedule->format, $schedule->version, $schedule->warnings, $this->clock->now());
         $conference->recordSuccessfulImport($now, $result->etag, $result->lastModified, $contentHash);

@@ -101,6 +101,22 @@ Persons imported before this feature existed are linked on the next import, or w
 docker compose exec php bin/console app:speakers:link
 ```
 
+### Notifications
+
+The bell in the navigation shows how many unread notifications you have. You are
+notified when
+
+- a talk you marked as *attending* or *maybe* changes its title, time, duration, room
+  or speakers, is cancelled or comes back (only until the talk is over; further changes
+  while the notification is unread are combined into it),
+- a favorite speaker appears at a conference, through an import or an admin's merge,
+  while they still have an upcoming talk there,
+- an admin adds you to a group.
+
+Opening the notifications page marks them as read. Read notifications are deleted after
+90 days by the `worker` container. Notifications are in-app only for now; e-mail and
+ntfy will follow.
+
 ### Calendar feed
 
 Under *Account → Calendar feed* you can create a secret URL to subscribe to your
