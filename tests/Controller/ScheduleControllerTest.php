@@ -277,6 +277,35 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorNotExists('.talk-row.is-cancelled');
     }
 
+    public function testTimelineView(): void
+    {
+        [$client] = $this->setUpConference();
+
+        $crawler = $client->request('GET', '/conferences/excamp26?mark=&q=');
+        $crawler = $client->click($crawler->selectLink('Timeline')->link());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.view-switch a[aria-current="page"]:contains("Timeline")');
+        self::assertSame(['Hall A', 'Hall B'], $crawler->filter('#timeline-1 .timeline-room')->each(static fn ($node): string => $node->text()));
+        self::assertSame(['Opening Ceremony', 'Mapping the Rails'], $crawler->filter('#timeline-1 .timeline-title')->each(static fn ($node): string => $node->text()));
+
+        // Positions are set in a style element that the CSP allows by nonce.
+        $style = $crawler->filter('style');
+        self::assertCount(1, $style);
+        $nonce = (string) $style->attr('nonce');
+        self::assertNotSame('', $nonce);
+        self::assertStringContainsString("style-src 'self' 'nonce-".$nonce."'", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
+        self::assertStringContainsString('grid-area: 2 / 2 / 8 / span 1;', $style->text());
+
+        // Filtering keeps the view.
+        // A GET form: submitForm() would send POST.
+        $crawler = $client->submit($crawler->selectButton('Filter')->form(), ['q' => 'rails']);
+        self::assertSame(['Mapping the Rails'], $crawler->filter('.timeline-title')->each(static fn ($node): string => $node->text()));
+        $client->click($crawler->selectLink('List')->link());
+        self::assertSelectorNotExists('.timeline');
+        self::assertSelectorTextContains('.talk-title', 'Mapping the Rails');
+    }
+
     /**
      * @param array<string, string> $replacements for the schedule fixture
      *

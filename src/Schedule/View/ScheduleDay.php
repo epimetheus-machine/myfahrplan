@@ -5,7 +5,7 @@ namespace App\Schedule\View;
 final readonly class ScheduleDay
 {
     /**
-     * @param list<ScheduleRow> $rows
+     * @param non-empty-list<ScheduleRow> $rows
      */
     public function __construct(
         public \DateTimeImmutable $date,

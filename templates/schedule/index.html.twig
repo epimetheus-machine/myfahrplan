@@ -8,7 +8,8 @@
         <p class="fg-2 mb-0">{{ include('admin/conferences/_dates.html.twig') }}</p>
     </header>
 
-    <form class="schedule-filter card card-body mb-4" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
+    <form class="schedule-filter card card-body mb-3" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
+        {% if timeline is not null %}<input type="hidden" name="view" value="timeline">{% endif %}
         <label class="form-label" for="filter-q">{{ 'schedule.filter.search'|trans }}</label>
         <div class="hstack gap-2">
             <input class="form-control" id="filter-q" type="search" name="q" value="{{ filter.query }}">
@@ -71,58 +72,68 @@
         </details>
         <div class="hstack gap-3 mt-3">
             {% if filter.active %}
-                <a href="{{ path('app_schedule', {slug: conference.slug}) }}">{{ 'schedule.filter.reset'|trans }}</a>
+                <a href="{{ path('app_schedule', {slug: conference.slug}|merge(timeline is not null ? {view: 'timeline'} : {})) }}">{{ 'schedule.filter.reset'|trans }}</a>
             {% endif %}
             <span class="fg-2 ms-auto" role="status">{{ 'schedule.count'|trans({shown: view.shownCount, total: view.totalCount}) }}</span>
         </div>
     </form>
+
+    {% set list_url = path('app_schedule', filter.toQuery|merge({slug: conference.slug})) %}
+    <nav class="view-switch hstack gap-2 mb-4" aria-label="{{ 'schedule.view.label'|trans }}">
+        <a class="btn btn-sm {{ timeline is null ? 'btn-solid' : 'btn-outline' }} theme-primary icon-text" href="{{ list_url }}"{% if timeline is null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:list') }} {{ 'schedule.view.list'|trans }}</a>
+        <a class="btn btn-sm {{ timeline is not null ? 'btn-solid' : 'btn-outline' }} theme-primary icon-text" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'timeline'})) }}"{% if timeline is not null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:columns-3') }} {{ 'schedule.view.timeline'|trans }}</a>
+    </nav>
 
     {% if view.days is empty %}
         <p class="fg-2">{{ (view.totalCount == 0 ? 'schedule.empty' : 'schedule.no_match')|trans }}</p>
     {% endif %}
 
     {% set return_to = app.request.requestUri %}
-    {% for day in view.days %}
-        <section class="mb-5" aria-labelledby="day-{{ loop.index }}">
-            <h2 class="mb-3 day-heading" id="day-{{ loop.index }}">{{ day.date|format_date('full', timezone: 'UTC') }}</h2>
-            <ol class="list-unstyled schedule-list">
-                {% for row in day.rows %}
-                    {% set talk = row.talk %}
-                    <li class="talk-row{{ talk.cancelled ? ' is-cancelled' }}{{ row.favoriteSpeaker ? ' has-favorite-speaker' }}{{ row.mark ? ' is-marked mark-' ~ row.mark.level.value }}">
-                        <div class="talk-time">
-                            <time datetime="{{ talk.startsAt|date('c') }}">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time>
-                            <span class="fg-2 text-sm">{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span>
-                        </div>
-                        <div class="talk-main">
-                            <h3 class="talk-title fw-semibold mb-0">
-                                <a href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}">{{ talk.title }}</a>
-                                {% if talk.cancelled %}<span class="badge badge-subtle theme-danger">{{ 'talk.cancelled'|trans }}</span>{% endif %}
-                            </h3>
-                            {% if talk.persons is not empty %}
-                                <p class="mb-0">{{ include('talk/_persons.html.twig', {favorite_ids: view.favoriteSpeakerIds}) }}</p>
-                            {% endif %}
-                            <p class="fg-2 text-sm mb-0">
-                                {{ include('talk/_meta.html.twig') }}
-                                {% if row.commentCount %}
-                                    <span class="icon-text ms-2" title="{{ 'schedule.comments'|trans({count: row.commentCount}) }}">{{ ux_icon('lucide:message-square') }} {{ row.commentCount }}</span>
+    {% if timeline is not null %}
+        {{ include('schedule/_timeline.html.twig') }}
+    {% else %}
+        {% for day in view.days %}
+            <section class="mb-5" aria-labelledby="day-{{ loop.index }}">
+                <h2 class="mb-3 day-heading" id="day-{{ loop.index }}">{{ day.date|format_date('full', timezone: 'UTC') }}</h2>
+                <ol class="list-unstyled schedule-list">
+                    {% for row in day.rows %}
+                        {% set talk = row.talk %}
+                        <li class="talk-row{{ talk.cancelled ? ' is-cancelled' }}{{ row.favoriteSpeaker ? ' has-favorite-speaker' }}{{ row.mark ? ' is-marked mark-' ~ row.mark.level.value }}">
+                            <div class="talk-time">
+                                <time datetime="{{ talk.startsAt|date('c') }}">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time>
+                                <span class="fg-2 text-sm">{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span>
+                            </div>
+                            <div class="talk-main">
+                                <h3 class="talk-title fw-semibold mb-0">
+                                    <a href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}">{{ talk.title }}</a>
+                                    {% if talk.cancelled %}<span class="badge badge-subtle theme-danger">{{ 'talk.cancelled'|trans }}</span>{% endif %}
+                                </h3>
+                                {% if talk.persons is not empty %}
+                                    <p class="mb-0">{{ include('talk/_persons.html.twig', {favorite_ids: view.favoriteSpeakerIds}) }}</p>
                                 {% endif %}
-                                {% if row.groupMarks is not empty %}
-                                    {% set names = row.groupMarks|map(m => m.user.displayName ~ ' (' ~ ('mark.' ~ m.level.value)|trans ~ ')')|join(', ') %}
-                                    <span class="icon-text ms-2 group-marks" title="{{ names }}">{{ ux_icon('lucide:users') }} {{ row.groupMarks|length }}<span class="visually-hidden">{{ 'schedule.group_marks'|trans({count: row.groupMarks|length}) }}: {{ names }}</span></span>
-                                {% endif %}
-                            </p>
-                            {% if row.tags is not empty %}
-                                <p class="mb-0 mt-1">
-                                    {% for tag in row.tags %}<span class="badge badge-subtle theme-primary me-1">{{ tag }}</span>{% endfor %}
+                                <p class="fg-2 text-sm mb-0">
+                                    {{ include('talk/_meta.html.twig') }}
+                                    {% if row.commentCount %}
+                                        <span class="icon-text ms-2" title="{{ 'schedule.comments'|trans({count: row.commentCount}) }}">{{ ux_icon('lucide:message-square') }} {{ row.commentCount }}</span>
+                                    {% endif %}
+                                    {% if row.groupMarks is not empty %}
+                                        {% set names = row.groupMarks|map(m => m.user.displayName ~ ' (' ~ ('mark.' ~ m.level.value)|trans ~ ')')|join(', ') %}
+                                        <span class="icon-text ms-2 group-marks" title="{{ names }}">{{ ux_icon('lucide:users') }} {{ row.groupMarks|length }}<span class="visually-hidden">{{ 'schedule.group_marks'|trans({count: row.groupMarks|length}) }}: {{ names }}</span></span>
+                                    {% endif %}
                                 </p>
-                            {% endif %}
-                        </div>
-                        <div class="talk-actions">
-                            {{ include('talk/_mark.html.twig', {mark: row.mark, compact: true}) }}
-                        </div>
-                    </li>
-                {% endfor %}
-            </ol>
-        </section>
-    {% endfor %}
+                                {% if row.tags is not empty %}
+                                    <p class="mb-0 mt-1">
+                                        {% for tag in row.tags %}<span class="badge badge-subtle theme-primary me-1">{{ tag }}</span>{% endfor %}
+                                    </p>
+                                {% endif %}
+                            </div>
+                            <div class="talk-actions">
+                                {{ include('talk/_mark.html.twig', {mark: row.mark, compact: true}) }}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ol>
+            </section>
+        {% endfor %}
+    {% endif %}
 {% endblock %}
