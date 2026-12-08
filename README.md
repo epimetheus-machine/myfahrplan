@@ -72,7 +72,9 @@ or a private network are refused.
 Logged-in users see the imported conferences on the start page. The schedule of a
 conference can be filtered by day, room, track, your marks and tags, or searched
 by title and speaker. On each talk you can set a mark (*attending*, *maybe* or
-*watch later*), add tags and write notes (plain text). Cancelled talks only stay
+*watch later*), add tags and write notes in Markdown. Notes and the abstracts and
+descriptions from schedules are rendered as a safe subset of Markdown: HTML is
+escaped, images are shown as links and nothing is loaded from other servers. Cancelled talks only stay
 in your schedule if you marked, tagged or noted them.
 
 ### Groups

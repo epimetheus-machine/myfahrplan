@@ -1,4 +1,2 @@
-{#- Plain text from schedules and users, as paragraphs. The text is escaped; Markdown is not rendered (yet). -#}
-{%- for paragraph in text|split("\n\n")|filter(p => p|trim is not empty) -%}
-    <p>{{ paragraph|trim|nl2br }}</p>
-{%- endfor -%}
+{#- Markdown from schedules and users, rendered as a restricted, safe subset (see App\Text\MarkdownRenderer). -#}
+<div class="markdown">{{ text|markdown }}</div>
