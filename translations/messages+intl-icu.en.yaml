@@ -9,6 +9,21 @@ nav:
     logout: Log out
     register: Register
     admin: Admin
+    speakers: Speakers
+
+speaker:
+    title: Speakers
+    search: Find a speaker
+    search_submit: Search
+    results: 'Speakers matching "{query}"'
+    no_results: No speakers found.
+    favorites: Your favorite speakers
+    no_favorites: You have no favorite speakers yet. Search for a speaker, or open one from a talk, and add them to your favorites.
+    favorite_on: Favorite
+    favorite_off: Add to favorites
+    favorite_help: Talks of your favorite speakers are highlighted in every conference.
+    no_talks: No talks yet.
+    with: 'with {names}'
 
 footer:
     source_code: Source code
@@ -51,6 +66,7 @@ schedule:
         mark_watch_later: Watch later
         mark_unmarked: Not marked
         mark_groups: Marked by your groups
+        mark_favorites: With your favorite speakers
     group_marks: '{count, plural, one {# person from your groups marked this talk} other {# people from your groups marked this talk}}'
 
 mark:
@@ -187,6 +203,7 @@ admin:
         invitations: Invitations
         users: Users
         groups: Groups
+        speakers: Speakers
     invitation:
         title: Invitations
         new: New invitation
@@ -222,6 +239,17 @@ admin:
         last_login: Last login
         groups: Groups
         admin: Admin
+    speaker:
+        title: Speakers
+        lead: Speakers are linked across conferences automatically when the schedules give them the same ID. If only the names match, they are listed here, as they might still be different people. Accept to treat them as the same speaker.
+        none: There are no name matches to check.
+        person: Speaker
+        candidate: Same name as
+        accept: Same speaker
+        reject: Different people
+        flash:
+            accepted: The speakers have been merged.
+            rejected: The speakers stay separate.
     group:
         title: Groups
         lead: Members of a group see each other's marks and notes that they share with their groups. A user can be in several groups.

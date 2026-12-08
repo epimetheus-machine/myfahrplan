@@ -7,6 +7,7 @@ use App\Entity\ConferencePerson;
 use App\Entity\Room;
 use App\Entity\User;
 use App\Repository\GroupMembershipRepository;
+use App\Repository\SpeakerFavoriteRepository;
 use App\Repository\TalkCommentRepository;
 use App\Repository\TalkMarkRepository;
 use App\Repository\TalkRepository;
@@ -26,6 +27,7 @@ final class ScheduleViewBuilder
         private readonly TalkTagRepository $tags,
         private readonly TalkCommentRepository $comments,
         private readonly GroupMembershipRepository $memberships,
+        private readonly SpeakerFavoriteRepository $favorites,
     ) {
     }
 
@@ -36,6 +38,7 @@ final class ScheduleViewBuilder
         $comments = $this->comments->countByUserAndConference($user, $conference);
         $fellows = $this->memberships->findFellowMemberIds($user);
         $groupMarks = $this->marks->findSharedByConference($fellows, $conference);
+        $favoriteIds = $this->favorites->findIdentityIdsByUser($user);
 
         $rows = [];
         $days = [];
@@ -43,7 +46,8 @@ final class ScheduleViewBuilder
         $tracks = [];
         foreach ($this->talks->findForSchedule($conference) as $talk) {
             $id = $talk->getId()->toRfc4122();
-            $row = new ScheduleRow($talk, $marks[$id] ?? null, $tags[$id] ?? [], $comments[$id] ?? 0, $groupMarks[$id] ?? []);
+            $favoriteSpeaker = [] !== array_filter($talk->getPersons(), static fn (ConferencePerson $person): bool => \in_array($person->getSpeakerIdentity()?->getId()->toRfc4122(), $favoriteIds, true));
+            $row = new ScheduleRow($talk, $marks[$id] ?? null, $tags[$id] ?? [], $comments[$id] ?? 0, $groupMarks[$id] ?? [], $favoriteSpeaker);
 
             // Cancelled talks only matter to users who stored something about them.
             if ($talk->isCancelled() && !$row->hasUserData()) {
@@ -83,6 +87,7 @@ final class ScheduleViewBuilder
             tracks: array_values($tracks),
             tags: $this->tags->findLabelsByUser($user, $conference),
             inGroup: [] !== $fellows,
+            favoriteSpeakerIds: $favoriteIds,
         );
     }
 
@@ -108,6 +113,7 @@ final class ScheduleViewBuilder
             ScheduleFilter::MARKED => null !== $row->mark,
             ScheduleFilter::UNMARKED => null === $row->mark,
             ScheduleFilter::GROUPS => [] !== $row->groupMarks,
+            ScheduleFilter::FAVORITES => $row->favoriteSpeaker,
             default => $row->mark?->getLevel()->value === $filter->mark,
         };
         if (!$match) {

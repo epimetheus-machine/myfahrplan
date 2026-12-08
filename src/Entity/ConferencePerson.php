@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Repository\ConferencePersonRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
@@ -12,8 +13,10 @@ use Symfony\Component\Uid\Uuid;
  * Person IDs are only meaningful within one schedule, so a person who speaks
  * at several conferences has one ConferencePerson per conference.
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: ConferencePersonRepository::class)]
 #[ORM\UniqueConstraint(columns: ['conference_id', 'source_key'])]
+#[ORM\Index(columns: ['guid'])]
+#[ORM\Index(columns: ['source_id'])]
 class ConferencePerson
 {
     #[ORM\Id]
@@ -36,6 +39,11 @@ class ConferencePerson
 
     #[ORM\Column(length: 255)]
     private string $name;
+
+    /** The person across conferences; null until linked after the import. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?SpeakerIdentity $speakerIdentity = null;
 
     public function __construct(Conference $conference, string $sourceKey, string $name)
     {
@@ -73,6 +81,16 @@ class ConferencePerson
     public function getName(): string
     {
         return $this->name;
+    }
+
+    public function getSpeakerIdentity(): ?SpeakerIdentity
+    {
+        return $this->speakerIdentity;
+    }
+
+    public function setSpeakerIdentity(?SpeakerIdentity $speakerIdentity): void
+    {
+        $this->speakerIdentity = $speakerIdentity;
     }
 
     public function update(string $name, ?string $guid, ?string $sourceId): void

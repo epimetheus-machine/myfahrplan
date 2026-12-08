@@ -1,0 +1,16 @@
+{#
+ # The persons of a talk, linked to their speaker pages; favorites are starred.
+ # Variables: talk, favorite_ids (ids of the user's favorite speakers).
+ #}
+{% for person in talk.persons -%}
+    {% set identity = person.speakerIdentity %}
+    {%- if identity -%}
+        {%- set favorite = identity.id.toRfc4122 in favorite_ids -%}
+        <a class="person-link{{ favorite ? ' is-favorite' }}" href="{{ path('app_speaker', {id: identity.id}) }}">
+            {%- if favorite %}<span class="fg-warning" title="{{ 'speaker.favorite_on'|trans }}">{{ ux_icon('lucide:star') }}</span><span class="visually-hidden">{{ 'speaker.favorite_on'|trans }}: </span>{% endif -%}
+            {{ person.name }}</a>
+    {%- else -%}
+        {{ person.name }}
+    {%- endif -%}
+    {{- not loop.last ? ', ' }}
+{%- endfor %}

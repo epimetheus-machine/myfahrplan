@@ -12,7 +12,8 @@ final readonly class ScheduleRow
 {
     /**
      * @param list<string>   $tags
-     * @param list<TalkMark> $groupMarks marks that fellow group members shared
+     * @param list<TalkMark> $groupMarks      marks that fellow group members shared
+     * @param bool           $favoriteSpeaker whether a speaker is one of the user's favorites
      */
     public function __construct(
         public Talk $talk,
@@ -20,6 +21,7 @@ final readonly class ScheduleRow
         public array $tags,
         public int $commentCount,
         public array $groupMarks = [],
+        public bool $favoriteSpeaker = false,
     ) {
     }
 
