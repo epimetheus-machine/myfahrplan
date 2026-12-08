@@ -136,6 +136,25 @@ account:
     flash:
         profile_saved: Your profile has been saved.
         password_changed: Your password has been changed.
+    calendar:
+        title: Calendar feed
+        lead: Subscribe to your plan in your calendar app. The feed contains the talks you marked as attending or maybe, across all conferences, and follows schedule changes.
+        created: 'Your new feed URL. Copy it now: it is only shown once. Anyone who knows it can see your plan.'
+        url: Calendar feed URL
+        subscribe: Open in calendar app
+        active: Your feed is on. If you lost the URL or someone else knows it, create a new one; the old URL stops working.
+        inactive: Your feed is off.
+        create: Create feed URL
+        rotate: Create new URL
+        disable: Turn off feed
+        options:
+            title: Options
+            lead: 'Add these to the URL, starting with ? and separated by &:'
+            level: 'Which marks to include. Default: attending and maybe.'
+            conference: Only talks of these conferences, by their short name in the address of the schedule page (comma-separated).
+            alarm: 'A reminder this many minutes before each talk (0 to {max}).'
+        flash:
+            disabled: Your calendar feed has been turned off.
 
 admin:
     title: Administration
@@ -232,3 +251,14 @@ admin:
             succeeded: Imported
             unchanged: Unchanged
             failed: Failed
+
+calendar:
+    name: myFahrplan
+    name_conference: '{conference} – myFahrplan'
+    speakers: 'Speakers: {speakers}'
+    mark: >-
+        Your mark: {level, select,
+            attending {attending}
+            maybe {maybe}
+            other {watch later}
+        }

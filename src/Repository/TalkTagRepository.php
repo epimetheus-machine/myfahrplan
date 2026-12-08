@@ -58,21 +58,26 @@ class TalkTagRepository extends ServiceEntityRepository
     }
 
     /**
+     * @param Conference|null $conference null for all conferences
+     *
      * @return array<string, list<string>> labels by talk id
      */
-    public function findLabelsByUserAndConference(User $user, Conference $conference): array
+    public function findLabelsByUserAndConference(User $user, ?Conference $conference): array
     {
-        /** @var list<array{talk: string, label: string}> $rows */
-        $rows = $this->createQueryBuilder('tag')
+        $queryBuilder = $this->createQueryBuilder('tag')
             ->select('IDENTITY(tag.talk) AS talk', 'tag.label')
-            ->join('tag.talk', 't')
             ->where('tag.user = :user')
-            ->andWhere('t.conference = :conference')
             ->setParameter('user', $user->getId(), 'uuid')
-            ->setParameter('conference', $conference->getId(), 'uuid')
-            ->orderBy('tag.label')
-            ->getQuery()
-            ->getArrayResult();
+            ->orderBy('tag.label');
+
+        if (null !== $conference) {
+            $queryBuilder->join('tag.talk', 't')
+                ->andWhere('t.conference = :conference')
+                ->setParameter('conference', $conference->getId(), 'uuid');
+        }
+
+        /** @var list<array{talk: string, label: string}> $rows */
+        $rows = $queryBuilder->getQuery()->getArrayResult();
 
         $labels = [];
         foreach ($rows as $row) {

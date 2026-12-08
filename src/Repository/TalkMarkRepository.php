@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Conference;
+use App\Entity\MarkLevel;
 use App\Entity\Talk;
 use App\Entity\TalkMark;
 use App\Entity\User;
@@ -70,5 +71,38 @@ class TalkMarkRepository extends ServiceEntityRepository
         }
 
         return $counts;
+    }
+
+    /**
+     * The user's marks with the given levels, with talk, room, conference and
+     * persons loaded, ordered by start time.
+     *
+     * @param list<MarkLevel> $levels
+     * @param list<string>    $conferenceSlugs empty for all conferences
+     *
+     * @return list<TalkMark>
+     */
+    public function findForCalendar(User $user, array $levels, array $conferenceSlugs = []): array
+    {
+        $queryBuilder = $this->createQueryBuilder('m')
+            ->addSelect('t', 'c', 'r', 'tp', 'p')
+            ->join('m.talk', 't')
+            ->join('t.conference', 'c')
+            ->leftJoin('t.room', 'r')
+            ->leftJoin('t.persons', 'tp')
+            ->leftJoin('tp.person', 'p')
+            ->where('m.user = :user')
+            ->andWhere('m.level IN (:levels)')
+            ->setParameter('user', $user->getId(), 'uuid')
+            ->setParameter('levels', array_map(static fn (MarkLevel $level): string => $level->value, $levels))
+            ->orderBy('t.startsAt')
+            ->addOrderBy('t.id');
+
+        if ([] !== $conferenceSlugs) {
+            $queryBuilder->andWhere('c.slug IN (:slugs)')->setParameter('slugs', $conferenceSlugs);
+        }
+
+        /* @var list<TalkMark> */
+        return $queryBuilder->getQuery()->getResult();
     }
 }
