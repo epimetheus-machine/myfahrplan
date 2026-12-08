@@ -7,9 +7,10 @@ use Symfony\Component\HttpFoundation\Request;
 /**
  * Builds the Content-Security-Policy for HTML responses.
  *
- * The policy allows only same-origin resources. Inline scripts are allowed
- * only with a per-request nonce (needed for the import map rendered by
- * AssetMapper). The nonce is stored as a request attribute, so the service
+ * The policy allows only same-origin resources. Inline scripts and style
+ * elements are allowed only with a per-request nonce (needed for the import
+ * map rendered by AssetMapper, and for the positions on the timeline). Style
+ * attributes stay forbidden. The nonce is stored as a request attribute, so the service
  * itself is stateless and safe in FrankenPHP worker mode.
  */
 final class ContentSecurityPolicy
@@ -36,14 +37,17 @@ final class ContentSecurityPolicy
     public function buildHeader(Request $request): string
     {
         $scriptSrc = ["'self'"];
+        $styleSrc = ["'self'"];
         if ($this->hasNonce($request)) {
-            $scriptSrc[] = \sprintf("'nonce-%s'", $this->getNonce($request));
+            $nonce = \sprintf("'nonce-%s'", $this->getNonce($request));
+            $scriptSrc[] = $nonce;
+            $styleSrc[] = $nonce;
         }
 
         $directives = [
             'default-src' => ["'self'"],
             'script-src' => $scriptSrc,
-            'style-src' => ["'self'"],
+            'style-src' => $styleSrc,
             'img-src' => ["'self'", 'data:'],
             'font-src' => ["'self'"],
             'connect-src' => ["'self'"],

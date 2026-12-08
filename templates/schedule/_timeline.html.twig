@@ -1,0 +1,53 @@
+{#
+ # The filtered talks as a timeline per day: a column per room, time running
+ # downwards. Positions come from App\Schedule\View\TimelineBuilder and are
+ # set in a style element with the CSP nonce (style attributes are not allowed).
+ # Variables: conference, view, timeline.
+ #}
+<style nonce="{{ csp_nonce() }}">
+    {%- for day in timeline %}
+        {%- set d = loop.index %}
+        #timeline-{{ d }} { grid-template-columns: 3.5rem repeat({{ day.columnCount - 1 }}, minmax(9rem, 1fr)); grid-template-rows: auto repeat({{ day.slotCount }}, var(--timeline-slot)); }
+        {%- for room in day.rooms %}
+        #timeline-{{ d }} > .timeline-room-{{ loop.index }} { grid-column: {{ room.column }} / span {{ room.span }}; }
+        {%- endfor %}
+        {%- for hour in day.hours %}
+        #timeline-{{ d }} > .timeline-hour-{{ loop.index }} { grid-row: {{ (loop.index0 * 12) + 2 }} / span 12; }
+        {%- endfor %}
+        {%- for item in day.items %}
+        #tl-{{ item.row.talk.id }} { grid-area: {{ item.slotStart + 2 }} / {{ item.column }} / {{ item.slotEnd + 2 }} / span {{ item.span }}; }
+        {%- endfor %}
+    {%- endfor %}
+</style>
+
+{% for day in timeline %}
+    <section class="mb-5" aria-labelledby="day-{{ loop.index }}">
+        <h2 class="mb-3 day-heading" id="day-{{ loop.index }}">{{ day.date|format_date('full', timezone: 'UTC') }}</h2>
+        <div class="timeline-scroll">
+            <div class="timeline" id="timeline-{{ loop.index }}">
+                {% for room in day.rooms %}
+                    <div class="timeline-room timeline-room-{{ loop.index }}" aria-hidden="true">{{ room.name ?? 'schedule.timeline.no_room'|trans }}</div>
+                {% endfor %}
+                {% for hour in day.hours %}
+                    <div class="timeline-hour timeline-hour-{{ loop.index }}" aria-hidden="true">{{ hour|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</div>
+                {% endfor %}
+                {% for item in day.items %}
+                    {% set row = item.row %}
+                    {% set talk = row.talk %}
+                    <article class="timeline-item{{ talk.cancelled ? ' is-cancelled' }}{{ row.favoriteSpeaker ? ' has-favorite-speaker' }}{{ row.mark ? ' is-marked mark-' ~ row.mark.level.value }}" id="tl-{{ talk.id }}" title="{{ talk.title }}">
+                        <p class="timeline-time">
+                            <time datetime="{{ talk.startsAt|date('c') }}">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time>–{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}
+                            {%- if talk.room %}<span class="visually-hidden">, {{ talk.room.name }}</span>{% endif %}
+                            {%- if row.mark %}<span class="visually-hidden">, {{ ('mark.' ~ row.mark.level.value)|trans }}</span>{% endif %}
+                            {%- if talk.cancelled %}<span class="visually-hidden">, {{ 'talk.cancelled'|trans }}</span>{% endif %}
+                        </p>
+                        <h3 class="timeline-title"><a href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}">{{ talk.title }}</a></h3>
+                        {% if talk.persons is not empty %}
+                            <p class="timeline-persons">{{ include('talk/_persons.html.twig', {favorite_ids: view.favoriteSpeakerIds}) }}</p>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+{% endfor %}
