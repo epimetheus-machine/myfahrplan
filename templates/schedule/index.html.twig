@@ -22,7 +22,7 @@
                     <label class="form-label" for="filter-mark">{{ 'schedule.filter.mark'|trans }}</label>
                     <select class="form-control form-control-caret" id="filter-mark" name="mark">
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
-                        {% for value in ['marked', 'attending', 'maybe', 'watch_later', 'unmarked'] %}
+                        {% for value in ['marked', 'attending', 'maybe', 'watch_later', 'unmarked']|merge(view.inGroup ? ['groups'] : []) %}
                             <option value="{{ value }}"{% if filter.mark == value %} selected{% endif %}>{{ ('schedule.filter.mark_' ~ value)|trans }}</option>
                         {% endfor %}
                     </select>
@@ -105,6 +105,10 @@
                                 {{ include('talk/_meta.html.twig') }}
                                 {% if row.commentCount %}
                                     <span class="icon-text ms-2" title="{{ 'schedule.comments'|trans({count: row.commentCount}) }}">{{ ux_icon('lucide:message-square') }} {{ row.commentCount }}</span>
+                                {% endif %}
+                                {% if row.groupMarks is not empty %}
+                                    {% set names = row.groupMarks|map(m => m.user.displayName ~ ' (' ~ ('mark.' ~ m.level.value)|trans ~ ')')|join(', ') %}
+                                    <span class="icon-text ms-2 group-marks" title="{{ names }}">{{ ux_icon('lucide:users') }} {{ row.groupMarks|length }}<span class="visually-hidden">{{ 'schedule.group_marks'|trans({count: row.groupMarks|length}) }}: {{ names }}</span></span>
                                 {% endif %}
                             </p>
                             {% if row.tags is not empty %}

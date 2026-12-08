@@ -1,0 +1,198 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\Group;
+use App\Entity\GroupMembership;
+use App\Entity\User;
+use App\Schedule\ScheduleImporter;
+use App\Tests\AccountFactoryTrait;
+use App\Tests\Schedule\ScheduleServer;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * Sharing marks and notes with the members of one's groups.
+ */
+final class SharingTest extends WebTestCase
+{
+    use AccountFactoryTrait;
+
+    private const string SCHEDULE = '/conferences/excamp26';
+    private const string OPENING = '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000101';
+
+    private KernelBrowser $client;
+    private User $ada;
+    private User $grace;
+    private User $bob;
+
+    protected function setUp(): void
+    {
+        $this->client = self::createClient(server: ['HTTP_ORIGIN' => 'http://localhost']);
+        $this->ada = self::createUser('ada@example.org', 'Ada');
+        $this->grace = self::createUser('grace@example.org', 'Grace');
+        $this->bob = self::createUser('bob@example.org', 'Bob');
+
+        // Ada and Grace share a group; Bob is in a group of his own.
+        $now = new \DateTimeImmutable();
+        $crew = new Group('Crew', $now);
+        $solo = new Group('Solo', $now);
+        $entityManager = self::entityManager();
+        $entityManager->persist($crew);
+        $entityManager->persist($solo);
+        $entityManager->persist(new GroupMembership($crew, $this->ada, $now));
+        $entityManager->persist(new GroupMembership($crew, $this->grace, $now));
+        $entityManager->persist(new GroupMembership($solo, $this->bob, $now));
+        $entityManager->flush();
+
+        ScheduleServer::queueFixture('example.xml');
+        self::getContainer()->get(ScheduleImporter::class)->createConference(ScheduleServer::URL, 60);
+    }
+
+    protected function tearDown(): void
+    {
+        ScheduleServer::reset();
+        parent::tearDown();
+    }
+
+    public function testMarksArePrivateUntilShared(): void
+    {
+        $this->actAs($this->ada);
+        $crawler = $this->client->request('GET', self::OPENING);
+        $this->client->submit($crawler->filter('.mark-form button[value="attending"]')->form());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.mark-visibility', 'Only you see this mark');
+
+        $this->actAs($this->grace);
+        $this->client->request('GET', self::OPENING);
+        self::assertSelectorTextContains('#groups', 'No one from your groups has shared a mark on this talk yet.');
+        $this->client->request('GET', self::SCHEDULE);
+        self::assertSelectorNotExists('.group-marks');
+
+        $this->actAs($this->ada);
+        $this->client->request('GET', self::OPENING);
+        $this->client->submitForm('Only you see this mark · Share');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.mark-visibility', 'Shared with your groups');
+
+        $this->actAs($this->grace);
+        $this->client->request('GET', self::OPENING);
+        self::assertSelectorTextContains('#groups li', 'Ada – Attending');
+
+        $crawler = $this->client->request('GET', self::SCHEDULE);
+        $row = $crawler->filter('.talk-row')->first();
+        self::assertSame('Ada (Attending)', $row->filter('.group-marks')->attr('title'));
+        self::assertStringContainsString('1 person from your groups marked this talk', $row->filter('.group-marks')->text());
+
+        $crawler = $this->client->request('GET', self::SCHEDULE.'?mark=groups');
+        self::assertSame(['Opening Ceremony'], $crawler->filter('.talk-title a')->each(static fn ($node): string => $node->text()));
+
+        // Bob is in a group, but not with Ada.
+        $this->actAs($this->bob);
+        $this->client->request('GET', self::OPENING);
+        self::assertSelectorTextNotContains('#groups', 'Ada');
+    }
+
+    public function testMakeMarkPrivateAgainWithHtmx(): void
+    {
+        $this->actAs($this->ada);
+        $this->setDefaultVisibility('groups');
+        $crawler = $this->client->request('GET', self::OPENING);
+        $this->client->submit($crawler->filter('.mark-form button[value="maybe"]')->form());
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('.mark-visibility', 'Shared with your groups');
+
+        $form = $crawler->filter('.mark-visibility')->form();
+        $this->client->request('POST', $form->getUri(), $form->getPhpValues(), server: ['HTTP_HX_REQUEST' => 'true']);
+        self::assertStringContainsString('Only you see this mark', (string) $this->client->getResponse()->getContent());
+
+        $this->actAs($this->grace);
+        $this->client->request('GET', self::OPENING);
+        self::assertSelectorNotExists('#groups li');
+    }
+
+    public function testDefaultVisibility(): void
+    {
+        $this->actAs($this->ada);
+        $this->setDefaultVisibility('groups');
+
+        $crawler = $this->client->request('GET', self::SCHEDULE);
+        $this->client->submit($crawler->filter('.talk-row button[value="watch_later"]')->first()->form());
+
+        $crawler = $this->client->request('GET', self::OPENING);
+        self::assertSelectorTextContains('.mark-visibility', 'Shared with your groups');
+        self::assertSame('checked', $crawler->filter('#talk_comment_shared')->attr('checked'));
+    }
+
+    public function testSharedNotes(): void
+    {
+        $this->actAs($this->ada);
+        $this->client->request('GET', self::OPENING);
+        $this->client->submitForm('Add note', ['talk_comment[body]' => 'Front row!', 'talk_comment[shared]' => true]);
+        $this->client->followRedirect();
+        $this->client->submitForm('Add note', ['talk_comment[body]' => 'Only for me']);
+        $crawler = $this->client->followRedirect();
+        $sharedEditUrl = (string) $crawler->filter('#comments .card')->first()->selectLink('Edit')->link()->getUri();
+        self::assertSelectorTextContains('#comments .card', 'Shared with your groups');
+
+        $this->actAs($this->grace);
+        $crawler = $this->client->request('GET', self::OPENING);
+        self::assertCount(1, $crawler->filter('#comments .card'));
+        self::assertSelectorTextContains('#comments .is-shared-comment', 'Ada');
+        self::assertSelectorTextContains('#comments .is-shared-comment', 'Front row!');
+        self::assertSelectorNotExists('#comments .card a');
+        self::assertSelectorNotExists('#comments .card form');
+
+        $this->client->request('GET', $sharedEditUrl);
+        self::assertResponseStatusCodeSame(404);
+
+        $this->actAs($this->bob);
+        $this->client->request('GET', self::OPENING);
+        self::assertSelectorNotExists('#comments .card');
+
+        // Ada makes the note private again.
+        $this->actAs($this->ada);
+        $this->client->request('GET', $sharedEditUrl);
+        $this->client->submitForm('Save note', ['talk_comment[shared]' => false]);
+        $this->client->followRedirect();
+        self::assertSelectorTextNotContains('#comments', 'edited');
+
+        $this->actAs($this->grace);
+        $this->client->request('GET', self::OPENING);
+        self::assertSelectorNotExists('#comments .card');
+    }
+
+    public function testUsersWithoutGroupCannotShare(): void
+    {
+        $loner = self::createUser('loner@example.org', 'Loner');
+        $this->actAs($loner);
+
+        $crawler = $this->client->request('GET', self::OPENING);
+        self::assertSelectorNotExists('#groups');
+        self::assertSelectorNotExists('#talk_comment_shared');
+        self::assertSelectorTextContains('#comments', 'Only you can see your notes.');
+        $this->client->submit($crawler->filter('.mark-form button[value="attending"]')->form());
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorNotExists('.mark-visibility');
+
+        $form = $crawler->filter('.mark-form');
+        $this->client->request('POST', (string) $form->attr('action'), ['_token' => $form->filter('input[name="_token"]')->attr('value'), 'visibility' => 'groups']);
+        $this->client->request('GET', self::OPENING);
+        self::assertSelectorNotExists('.mark-visibility');
+
+        $this->client->request('GET', '/account');
+        self::assertSelectorTextContains('#your-groups', 'You are not in a group yet.');
+    }
+
+    private function actAs(User $user): void
+    {
+        $this->client->loginUser($user);
+    }
+
+    private function setDefaultVisibility(string $visibility): void
+    {
+        $this->client->request('GET', '/account');
+        $this->client->submitForm('Save profile', ['profile[defaultVisibility]' => $visibility]);
+        self::assertResponseRedirects('/account');
+    }
+}

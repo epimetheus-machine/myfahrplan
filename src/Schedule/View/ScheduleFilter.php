@@ -14,6 +14,8 @@ final readonly class ScheduleFilter
 {
     public const string MARKED = 'marked';
     public const string UNMARKED = 'unmarked';
+    /** Talks that fellow group members marked and shared. */
+    public const string GROUPS = 'groups';
 
     public function __construct(
         /** Conference day, Y-m-d. */
@@ -21,7 +23,7 @@ final readonly class ScheduleFilter
         /** Room id. */
         public ?string $room = null,
         public ?string $track = null,
-        /** A MarkLevel value, MARKED or UNMARKED. */
+        /** A MarkLevel value, MARKED, UNMARKED or GROUPS. */
         public ?string $mark = null,
         public ?string $tag = null,
         /** Searched in title, subtitle, speakers and track. */
@@ -43,7 +45,7 @@ final readonly class ScheduleFilter
         $day = $value('day');
         $room = $value('room');
         $mark = $value('mark');
-        $markValues = [self::MARKED, self::UNMARKED, ...array_map(static fn (MarkLevel $level): string => $level->value, MarkLevel::cases())];
+        $markValues = [self::MARKED, self::UNMARKED, self::GROUPS, ...array_map(static fn (MarkLevel $level): string => $level->value, MarkLevel::cases())];
 
         return new self(
             day: null !== $day && 1 === preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) ? $day : null,

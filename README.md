@@ -72,9 +72,18 @@ or a private network are refused.
 Logged-in users see the imported conferences on the start page. The schedule of a
 conference can be filtered by day, room, track, your marks and tags, or searched
 by title and speaker. On each talk you can set a mark (*attending*, *maybe* or
-*watch later*), add tags and write notes. Notes are plain text and, for now, only
-visible to you; sharing with groups follows later. Cancelled talks only stay in
-your schedule if you marked, tagged or noted them.
+*watch later*), add tags and write notes (plain text). Cancelled talks only stay
+in your schedule if you marked, tagged or noted them.
+
+### Groups
+
+Admins create groups under *Admin → Groups* and add members there, or pick groups
+when creating an invitation, so the new user joins them on registration. A user can
+be in several groups. Marks and notes are private by default; each one can be shared
+with "my groups", which means the members of all groups the user belongs to. Users
+choose the default for new marks and notes on their account page. On a talk page,
+users see the marks and notes their group members shared, and the schedule shows how
+many group members marked a talk. Tags are always private.
 
 ### Calendar feed
 

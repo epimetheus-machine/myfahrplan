@@ -4,7 +4,9 @@ namespace App\Controller;
 
 use App\Entity\TalkComment;
 use App\Entity\User;
+use App\Entity\Visibility;
 use App\Form\TalkCommentType;
+use App\Repository\GroupMembershipRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -26,17 +28,22 @@ final class CommentController extends AbstractController
     }
 
     #[Route('/edit', name: 'app_comment_edit', methods: ['GET', 'POST'])]
-    public function edit(TalkComment $comment, Request $request, #[CurrentUser] User $user): Response
+    public function edit(TalkComment $comment, Request $request, #[CurrentUser] User $user, GroupMembershipRepository $memberships): Response
     {
         $this->denyUnlessOwner($comment, $user);
 
-        $form = $this->createForm(TalkCommentType::class, ['body' => $comment->getBody()]);
+        // A shared comment can always be made private again.
+        $canShare = $comment->isShared() || $memberships->isInAnyGroup($user);
+        $form = $this->createForm(TalkCommentType::class, ['body' => $comment->getBody(), 'shared' => $comment->isShared()], ['can_share' => $canShare]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            /** @var array{body: string} $data */
+            /** @var array{body: string, shared?: bool} $data */
             $data = $form->getData();
             $comment->setBody($data['body'], $this->clock->now());
+            if ($canShare) {
+                $comment->setVisibility(($data['shared'] ?? false) ? Visibility::Groups : Visibility::Private);
+            }
             $this->entityManager->flush();
             $this->addFlash('success', 'talk.comment.flash.saved');
 

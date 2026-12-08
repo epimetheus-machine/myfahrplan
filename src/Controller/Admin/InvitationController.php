@@ -40,7 +40,7 @@ final class InvitationController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            [, $token] = $invitationManager->create($admin, $data->validForDays, $data->note);
+            [, $token] = $invitationManager->create($admin, $data->validForDays, $data->note, $data->groups);
             // The link is shown once; only the hash of the token is stored.
             $request->getSession()->set('admin.new_invitation_url', $this->generateUrl('app_invitation', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL));
 

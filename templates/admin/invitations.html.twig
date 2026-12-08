@@ -37,6 +37,7 @@
                     <thead>
                         <tr>
                             <th scope="col">{{ 'admin.invitation.note'|trans }}</th>
+                            <th scope="col">{{ 'admin.invitation.groups'|trans }}</th>
                             <th scope="col">{{ 'admin.invitation.created_at'|trans }}</th>
                             <th scope="col">{{ 'admin.invitation.expires_at'|trans }}</th>
                             <th scope="col">{{ 'admin.invitation.status'|trans }}</th>
@@ -48,6 +49,7 @@
                             {% set status = invitation.status(now) %}
                             <tr>
                                 <td>{{ invitation.note ?? '–' }}</td>
+                                <td>{{ invitation.groups is empty ? '–' : invitation.groups|map(g => g.name)|join(', ') }}</td>
                                 <td>{{ invitation.createdAt|date('Y-m-d H:i') }}</td>
                                 <td>{{ invitation.expiresAt|date('Y-m-d H:i') }}</td>
                                 <td>

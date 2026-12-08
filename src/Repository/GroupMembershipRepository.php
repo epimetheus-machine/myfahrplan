@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Repository;
+
+use App\Entity\Group;
+use App\Entity\GroupMembership;
+use App\Entity\User;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * @extends ServiceEntityRepository<GroupMembership>
+ */
+class GroupMembershipRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, GroupMembership::class);
+    }
+
+    public function findOneByGroupAndUser(Group $group, User $user): ?GroupMembership
+    {
+        return $this->findOneBy(['group' => $group, 'user' => $user]);
+    }
+
+    public function isInAnyGroup(User $user): bool
+    {
+        return null !== $this->findOneBy(['user' => $user]);
+    }
+
+    /**
+     * @return list<GroupMembership> with users, ordered by name
+     */
+    public function findByGroup(Group $group): array
+    {
+        /* @var list<GroupMembership> */
+        return $this->createQueryBuilder('m')
+            ->addSelect('u')
+            ->join('m.user', 'u')
+            ->where('m.group = :group')
+            ->setParameter('group', $group->getId(), 'uuid')
+            ->orderBy('LOWER(u.displayName)')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * The other users who share at least one group with the user: they see
+     * what the user shares with "groups", and the other way round.
+     *
+     * @return list<Uuid>
+     */
+    public function findFellowMemberIds(User $user): array
+    {
+        /** @var list<Uuid|string> $ids */
+        $ids = $this->createQueryBuilder('m')
+            ->select('DISTINCT IDENTITY(other.user)')
+            ->join(GroupMembership::class, 'other', 'WITH', 'other.group = m.group')
+            ->where('m.user = :user')
+            ->andWhere('other.user != :user')
+            ->setParameter('user', $user->getId(), 'uuid')
+            ->getQuery()
+            ->getSingleColumnResult();
+
+        return array_map(static fn (Uuid|string $id): Uuid => $id instanceof Uuid ? $id : Uuid::fromString($id), $ids);
+    }
+
+    /**
+     * Group names per user id, for the admin's user list.
+     *
+     * @return array<string, list<string>>
+     */
+    public function findGroupNamesByUser(): array
+    {
+        /** @var list<array{user: string, name: string}> $rows */
+        $rows = $this->createQueryBuilder('m')
+            ->select('IDENTITY(m.user) AS user', 'g.name')
+            ->join('m.group', 'g')
+            ->orderBy('LOWER(g.name)')
+            ->getQuery()
+            ->getArrayResult();
+
+        $names = [];
+        foreach ($rows as $row) {
+            $names[(string) $row['user']][] = (string) $row['name'];
+        }
+
+        return $names;
+    }
+}

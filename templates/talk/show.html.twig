@@ -37,6 +37,24 @@
             {{ include('talk/_mark.html.twig', {compact: false, return_to: null}) }}
         </section>
 
+        {% if in_group %}
+            <section class="mb-4" id="groups" aria-labelledby="groups-heading">
+                <h2 class="text-lg mb-2" id="groups-heading">{{ 'talk.groups.title'|trans }}</h2>
+                {% if group_marks is empty %}
+                    <p class="fg-2">{{ 'talk.groups.none'|trans }}</p>
+                {% else %}
+                    <ul class="list-unstyled group-mark-list">
+                        {% for group_mark in group_marks %}
+                            <li class="icon-text">
+                                {{ ux_icon('lucide:' ~ {attending: 'circle-check', maybe: 'circle-help', watch_later: 'video'}[group_mark.level.value]) }}
+                                <span>{{ group_mark.user.displayName }} <span class="fg-2">– {{ ('mark.' ~ group_mark.level.value)|trans }}</span></span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+        {% endif %}
+
         <section class="mb-4" id="tags" aria-labelledby="tags-heading">
             <h2 class="text-lg mb-2" id="tags-heading">{{ 'talk.tags.title'|trans }}</h2>
             {{ include('talk/_tags.html.twig') }}
@@ -63,23 +81,30 @@
         {% endif %}
 
         <section id="comments" class="narrow-wide" aria-labelledby="comments-heading">
-            <h2 class="text-xl mb-1" id="comments-heading">{{ 'talk.comment.title'|trans }}</h2>
-            <p class="fg-2 text-sm">{{ 'talk.comment.private_note'|trans }}</p>
+            <h2 class="text-xl mb-1" id="comments-heading">{{ (in_group ? 'talk.comment.title_groups' : 'talk.comment.title')|trans }}</h2>
+            <p class="fg-2 text-sm">{{ (in_group ? 'talk.comment.shared_note' : 'talk.comment.private_note')|trans }}</p>
 
             {% for comment in comments %}
-                <article class="card mb-3" id="comment-{{ comment.id }}">
+                {% set own = comment.user.id.equals(app.user.id) %}
+                <article class="card mb-3{{ own ? '' : ' is-shared-comment' }}" id="comment-{{ comment.id }}">
                     <div class="card-body">
+                        {% if not own %}
+                            <p class="fw-semibold mb-1">{{ comment.user.displayName }}</p>
+                        {% endif %}
                         {{ include('talk/_text.html.twig', {text: comment.body}) }}
-                        <footer class="hstack gap-3 fg-2 text-sm">
+                        <footer class="hstack gap-3 fg-2 text-sm flex-wrap">
                             <span>
                                 {{ comment.createdAt|format_datetime('medium', 'short') }}
                                 {% if comment.edited %}· {{ 'talk.comment.edited'|trans }}{% endif %}
                             </span>
-                            <a class="icon-text ms-auto" href="{{ path('app_comment_edit', {id: comment.id}) }}">{{ ux_icon('lucide:pencil') }} {{ 'talk.comment.edit'|trans }}</a>
-                            <form method="post" action="{{ path('app_comment_delete', {id: comment.id}) }}">
-                                <input type="hidden" name="_token" value="{{ csrf_token('comment') }}">
-                                <button class="btn-reset fg-danger icon-text" type="submit">{{ ux_icon('lucide:trash-2') }} {{ 'talk.comment.delete'|trans }}</button>
-                            </form>
+                            {% if own %}
+                                <span class="icon-text">{{ ux_icon(comment.shared ? 'lucide:users' : 'lucide:lock') }} {{ (comment.shared ? 'talk.comment.is_shared' : 'talk.comment.is_private')|trans }}</span>
+                                <a class="icon-text ms-auto" href="{{ path('app_comment_edit', {id: comment.id}) }}">{{ ux_icon('lucide:pencil') }} {{ 'talk.comment.edit'|trans }}</a>
+                                <form method="post" action="{{ path('app_comment_delete', {id: comment.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('comment') }}">
+                                    <button class="btn-reset fg-danger icon-text" type="submit">{{ ux_icon('lucide:trash-2') }} {{ 'talk.comment.delete'|trans }}</button>
+                                </form>
+                            {% endif %}
                         </footer>
                     </div>
                 </article>

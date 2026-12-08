@@ -50,12 +50,18 @@ schedule:
         mark_maybe: Maybe
         mark_watch_later: Watch later
         mark_unmarked: Not marked
+        mark_groups: Marked by your groups
+    group_marks: '{count, plural, one {# person from your groups marked this talk} other {# people from your groups marked this talk}}'
 
 mark:
     label: 'Your mark for "{title}"'
     attending: Attending
     maybe: Maybe
     watch_later: Watch later
+    private: Only you see this mark
+    shared: Shared with your groups
+    share: Share
+    make_private: Make private
 
 talk:
     cancelled: Cancelled
@@ -70,6 +76,9 @@ talk:
     abstract: Abstract
     description: Description
     original: View in the conference schedule
+    groups:
+        title: Your groups
+        none: No one from your groups has shared a mark on this talk yet.
     tags:
         title: Your tags
         new: New tag
@@ -77,7 +86,12 @@ talk:
         remove: 'Remove tag "{tag}"'
     comment:
         title: Your notes
+        title_groups: Notes
         private_note: Only you can see your notes.
+        shared_note: Notes you share are visible to the members of your groups; the others only to you.
+        share: Share with my groups
+        is_shared: Shared with your groups
+        is_private: Only you
         body: Note
         body_help: Plain text.
         add: Add note
@@ -129,6 +143,14 @@ account:
     profile: Profile
     email: 'You log in with {email}.'
     save_profile: Save profile
+    default_visibility: Who sees your new marks and notes
+    default_visibility_help: You can change this for each mark and note.
+    visibility:
+        private: Only me
+        groups: The members of my groups
+    groups:
+        none: You are not in a group yet. Groups are managed by the admin.
+        list: '{count, plural, one {Your group:} other {Your groups:}} {groups}'
     change_password: Change password
     current_password: Current password
     new_password: New password
@@ -164,10 +186,13 @@ admin:
         conferences: Conferences
         invitations: Invitations
         users: Users
+        groups: Groups
     invitation:
         title: Invitations
         new: New invitation
         create: Create invitation link
+        groups: Groups
+        groups_help: The new user joins these groups.
         created: 'Invitation created. Copy the link now and send it to the person you invite: it is shown only once.'
         link: Invitation link
         list: Invitations
@@ -195,7 +220,36 @@ admin:
         email: Email address
         registered: Registered
         last_login: Last login
+        groups: Groups
         admin: Admin
+    group:
+        title: Groups
+        lead: Members of a group see each other's marks and notes that they share with their groups. A user can be in several groups.
+        list: All groups
+        none: No groups yet.
+        new: New group
+        create: Create group
+        name: Name
+        description: Description
+        description_help: Optional, shown to admins only.
+        members: Members
+        no_members: This group has no members yet.
+        add_member: Add a member
+        add: Add
+        remove: Remove
+        remove_member: 'Remove {name} from the group'
+        settings: Settings
+        save: Save group
+        delete: Delete group
+        delete_text: The members stay, and what they shared is no longer visible to the other members unless they share another group.
+        delete_confirm: 'Delete "{name}"'
+        flash:
+            created: The group has been created. Add its members now.
+            saved: The group has been saved.
+            deleted: The group has been deleted.
+            member_added: The member has been added.
+            member_removed: The member has been removed.
+            no_user: Choose a user to add.
     conference:
         title: Conferences
         none: No conferences yet.

@@ -6,8 +6,10 @@ use App\Entity\Conference;
 use App\Entity\Talk;
 use App\Entity\TalkComment;
 use App\Entity\User;
+use App\Entity\Visibility;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<TalkComment>
@@ -20,24 +22,34 @@ class TalkCommentRepository extends ServiceEntityRepository
     }
 
     /**
-     * The comments on a talk that the user can see: for now only their own.
+     * The comments on a talk that the user can see: their own, and those that
+     * their fellow group members shared with their groups.
+     *
+     * @param list<Uuid> $fellows the user's fellow group members
      *
      * @return list<TalkComment>
      */
-    public function findVisibleOnTalk(User $user, Talk $talk): array
+    public function findVisibleOnTalk(User $user, Talk $talk, array $fellows = []): array
     {
-        /** @var list<TalkComment> $comments */
-        $comments = $this->createQueryBuilder('c')
-            ->where('c.user = :user')
-            ->andWhere('c.talk = :talk')
-            ->setParameter('user', $user->getId(), 'uuid')
+        $queryBuilder = $this->createQueryBuilder('c')
+            ->addSelect('u')
+            ->join('c.user', 'u')
+            ->where('c.talk = :talk')
             ->setParameter('talk', $talk->getId(), 'uuid')
+            ->setParameter('user', $user->getId(), 'uuid')
             ->orderBy('c.createdAt', 'ASC')
-            ->addOrderBy('c.id', 'ASC')
-            ->getQuery()
-            ->getResult();
+            ->addOrderBy('c.id', 'ASC');
 
-        return $comments;
+        if ([] === $fellows) {
+            $queryBuilder->andWhere('c.user = :user');
+        } else {
+            $queryBuilder->andWhere('c.user = :user OR (c.user IN (:fellows) AND c.visibility = :visibility)')
+                ->setParameter('fellows', array_map(static fn (Uuid $id): string => $id->toRfc4122(), $fellows))
+                ->setParameter('visibility', Visibility::Groups->value);
+        }
+
+        /* @var list<TalkComment> */
+        return $queryBuilder->getQuery()->getResult();
     }
 
     /**

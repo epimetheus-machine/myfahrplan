@@ -12,6 +12,7 @@
                 <tr>
                     <th scope="col">{{ 'admin.user.name'|trans }}</th>
                     <th scope="col">{{ 'admin.user.email'|trans }}</th>
+                    <th scope="col">{{ 'admin.user.groups'|trans }}</th>
                     <th scope="col">{{ 'admin.user.registered'|trans }}</th>
                     <th scope="col">{{ 'admin.user.last_login'|trans }}</th>
                 </tr>
@@ -24,6 +25,7 @@
                             {% if user.admin %}<span class="badge badge-subtle theme-primary">{{ 'admin.user.admin'|trans }}</span>{% endif %}
                         </td>
                         <td>{{ user.email }}</td>
+                        <td>{{ (group_names[user.id.toRfc4122] ?? ['–'])|join(', ') }}</td>
                         <td>{{ user.createdAt|date('Y-m-d') }}</td>
                         <td>{{ user.lastLoginAt ? user.lastLoginAt|date('Y-m-d H:i') : '–' }}</td>
                     </tr>

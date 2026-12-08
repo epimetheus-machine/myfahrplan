@@ -9,6 +9,13 @@
         <section class="mb-5" aria-labelledby="profile-heading">
             <h2 class="text-xl mb-3" id="profile-heading">{{ 'account.profile'|trans }}</h2>
             <p class="fg-2">{{ 'account.email'|trans({email: app.user.email}) }}</p>
+            <p class="fg-2" id="your-groups">
+                {% if groups is empty %}
+                    {{ 'account.groups.none'|trans }}
+                {% else %}
+                    {{ 'account.groups.list'|trans({count: groups|length, groups: groups|map(g => g.name)|join(', ')}) }}
+                {% endif %}
+            </p>
             {{ form_start(profile_form) }}
                 {{ form_widget(profile_form) }}
                 <button class="btn btn-solid theme-primary" type="submit">{{ 'account.save_profile'|trans }}</button>

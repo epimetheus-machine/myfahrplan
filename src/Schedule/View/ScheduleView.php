@@ -12,6 +12,7 @@ final readonly class ScheduleView
      * @param list<Room>               $rooms
      * @param list<string>             $tracks
      * @param list<string>             $tags    the user's tags in this conference
+     * @param bool                     $inGroup whether the user shares a group with anyone
      */
     public function __construct(
         public array $days,
@@ -21,6 +22,7 @@ final readonly class ScheduleView
         public array $rooms,
         public array $tracks,
         public array $tags,
+        public bool $inGroup = false,
     ) {
     }
 }

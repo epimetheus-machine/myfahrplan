@@ -7,8 +7,11 @@ use App\Entity\MarkLevel;
 use App\Entity\Talk;
 use App\Entity\TalkMark;
 use App\Entity\User;
+use App\Entity\Visibility;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<TalkMark>
@@ -43,6 +46,59 @@ class TalkMarkRepository extends ServiceEntityRepository
         $indexed = [];
         foreach ($marks as $mark) {
             $indexed[$mark->getTalk()->getId()->toRfc4122()] = $mark;
+        }
+
+        return $indexed;
+    }
+
+    /**
+     * The marks on a talk that these users shared with their groups, ordered
+     * by level and name.
+     *
+     * @param list<Uuid> $authors the viewer's fellow group members
+     *
+     * @return list<TalkMark>
+     */
+    public function findSharedOnTalk(array $authors, Talk $talk): array
+    {
+        if ([] === $authors) {
+            return [];
+        }
+
+        /** @var list<TalkMark> $marks */
+        $marks = $this->sharedQuery($authors)
+            ->andWhere('m.talk = :talk')
+            ->setParameter('talk', $talk->getId(), 'uuid')
+            ->getQuery()
+            ->getResult();
+
+        return self::sortByLevelAndName($marks);
+    }
+
+    /**
+     * The marks these users shared with their groups, by talk id.
+     *
+     * @param list<Uuid> $authors the viewer's fellow group members
+     *
+     * @return array<string, list<TalkMark>>
+     */
+    public function findSharedByConference(array $authors, Conference $conference): array
+    {
+        if ([] === $authors) {
+            return [];
+        }
+
+        /** @var list<TalkMark> $marks */
+        $marks = $this->sharedQuery($authors)
+            ->join('m.talk', 't')
+            ->andWhere('t.conference = :conference')
+            ->setParameter('conference', $conference->getId(), 'uuid')
+            ->getQuery()
+            ->getResult();
+
+        $indexed = [];
+        foreach (self::sortByLevelAndName($marks) as $mark) {
+            $indexed[$mark->getTalk()->getId()->toRfc4122()][] = $mark;
         }
 
         return $indexed;
@@ -104,5 +160,32 @@ class TalkMarkRepository extends ServiceEntityRepository
 
         /* @var list<TalkMark> */
         return $queryBuilder->getQuery()->getResult();
+    }
+
+    /**
+     * @param list<Uuid> $authors
+     */
+    private function sharedQuery(array $authors): QueryBuilder
+    {
+        return $this->createQueryBuilder('m')
+            ->addSelect('u')
+            ->join('m.user', 'u')
+            ->where('m.user IN (:authors)')
+            ->andWhere('m.visibility = :visibility')
+            ->setParameter('authors', array_map(static fn (Uuid $id): string => $id->toRfc4122(), $authors))
+            ->setParameter('visibility', Visibility::Groups->value);
+    }
+
+    /**
+     * @param list<TalkMark> $marks
+     *
+     * @return list<TalkMark>
+     */
+    private static function sortByLevelAndName(array $marks): array
+    {
+        $order = array_flip(array_map(static fn (MarkLevel $level): string => $level->value, MarkLevel::cases()));
+        usort($marks, static fn (TalkMark $a, TalkMark $b): int => [$order[$a->getLevel()->value], mb_strtolower($a->getUser()->getDisplayName())] <=> [$order[$b->getLevel()->value], mb_strtolower($b->getUser()->getDisplayName())]);
+
+        return $marks;
     }
 }

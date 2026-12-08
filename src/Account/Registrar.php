@@ -2,6 +2,7 @@
 
 namespace App\Account;
 
+use App\Entity\GroupMembership;
 use App\Entity\Invitation;
 use App\Entity\User;
 use App\Form\Model\RegistrationData;
@@ -72,7 +73,12 @@ final class Registrar
         $user->setAdmin($admin);
         $this->entityManager->persist($user);
 
-        $invitation?->markUsed($user, $now);
+        if (null !== $invitation) {
+            $invitation->markUsed($user, $now);
+            foreach ($invitation->getGroups() as $group) {
+                $this->entityManager->persist(new GroupMembership($group, $user, $now));
+            }
+        }
 
         $this->entityManager->flush();
 

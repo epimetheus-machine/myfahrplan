@@ -6,6 +6,7 @@ use App\Entity\Conference;
 use App\Entity\ConferencePerson;
 use App\Entity\Room;
 use App\Entity\User;
+use App\Repository\GroupMembershipRepository;
 use App\Repository\TalkCommentRepository;
 use App\Repository\TalkMarkRepository;
 use App\Repository\TalkRepository;
@@ -24,6 +25,7 @@ final class ScheduleViewBuilder
         private readonly TalkMarkRepository $marks,
         private readonly TalkTagRepository $tags,
         private readonly TalkCommentRepository $comments,
+        private readonly GroupMembershipRepository $memberships,
     ) {
     }
 
@@ -32,6 +34,8 @@ final class ScheduleViewBuilder
         $marks = $this->marks->findByUserAndConference($user, $conference);
         $tags = $this->tags->findLabelsByUserAndConference($user, $conference);
         $comments = $this->comments->countByUserAndConference($user, $conference);
+        $fellows = $this->memberships->findFellowMemberIds($user);
+        $groupMarks = $this->marks->findSharedByConference($fellows, $conference);
 
         $rows = [];
         $days = [];
@@ -39,7 +43,7 @@ final class ScheduleViewBuilder
         $tracks = [];
         foreach ($this->talks->findForSchedule($conference) as $talk) {
             $id = $talk->getId()->toRfc4122();
-            $row = new ScheduleRow($talk, $marks[$id] ?? null, $tags[$id] ?? [], $comments[$id] ?? 0);
+            $row = new ScheduleRow($talk, $marks[$id] ?? null, $tags[$id] ?? [], $comments[$id] ?? 0, $groupMarks[$id] ?? []);
 
             // Cancelled talks only matter to users who stored something about them.
             if ($talk->isCancelled() && !$row->hasUserData()) {
@@ -78,6 +82,7 @@ final class ScheduleViewBuilder
             rooms: $rooms,
             tracks: array_values($tracks),
             tags: $this->tags->findLabelsByUser($user, $conference),
+            inGroup: [] !== $fellows,
         );
     }
 
@@ -102,6 +107,7 @@ final class ScheduleViewBuilder
             null => true,
             ScheduleFilter::MARKED => null !== $row->mark,
             ScheduleFilter::UNMARKED => null === $row->mark,
+            ScheduleFilter::GROUPS => [] !== $row->groupMarks,
             default => $row->mark?->getLevel()->value === $filter->mark,
         };
         if (!$match) {

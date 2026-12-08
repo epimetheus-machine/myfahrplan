@@ -3,6 +3,8 @@
 namespace App\Entity;
 
 use App\Repository\InvitationRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
@@ -47,9 +49,24 @@ class Invitation
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $revokedAt = null;
 
-    public function __construct(string $tokenHash, ?User $createdBy, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt, ?string $note = null)
+    /** @var Collection<int, Group> the new user joins these groups */
+    #[ORM\ManyToMany(targetEntity: Group::class)]
+    #[ORM\JoinTable(name: 'invitation_group')]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(onDelete: 'CASCADE')]
+    private Collection $groups;
+
+    /**
+     * @param iterable<Group> $groups
+     */
+    public function __construct(string $tokenHash, ?User $createdBy, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt, ?string $note = null, iterable $groups = [])
     {
         $this->id = Uuid::v7();
+        $unique = [];
+        foreach ($groups as $group) {
+            $unique[$group->getId()->toRfc4122()] = $group;
+        }
+        $this->groups = new ArrayCollection(array_values($unique));
         $this->tokenHash = $tokenHash;
         $this->createdBy = $createdBy;
         $this->createdAt = $createdAt;
@@ -91,6 +108,17 @@ class Invitation
     public function getUsedBy(): ?User
     {
         return $this->usedBy;
+    }
+
+    /**
+     * @return list<Group>
+     */
+    public function getGroups(): array
+    {
+        $groups = $this->groups->toArray();
+        usort($groups, static fn (Group $a, Group $b): int => strcasecmp($a->getName(), $b->getName()));
+
+        return $groups;
     }
 
     public function getRevokedAt(): ?\DateTimeImmutable

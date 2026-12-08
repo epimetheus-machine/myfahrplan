@@ -7,6 +7,7 @@ use App\Entity\User;
 use App\Form\ChangePasswordType;
 use App\Form\Model\ChangePasswordData;
 use App\Form\ProfileType;
+use App\Repository\GroupRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -27,6 +28,7 @@ final class AccountController extends AbstractController
         EntityManagerInterface $entityManager,
         UserPasswordHasherInterface $passwordHasher,
         Security $security,
+        GroupRepository $groups,
     ): Response {
         $profileForm = $this->container->get('form.factory')->createNamed('profile', ProfileType::class, $user);
         $profileForm->handleRequest($request);
@@ -61,6 +63,7 @@ final class AccountController extends AbstractController
             'profile_form' => $profileForm,
             'password_form' => $passwordForm,
             'max_alarm' => FeedOptions::MAX_ALARM_MINUTES,
+            'groups' => $groups->findByUser($user),
         ], new Response(status: $invalid ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 }

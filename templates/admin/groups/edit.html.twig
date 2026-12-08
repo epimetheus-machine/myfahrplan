@@ -1,0 +1,61 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ group.name }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <h1 class="text-3xl mb-4">{{ 'admin.title'|trans }}</h1>
+    {{ include('admin/_nav.html.twig') }}
+
+    <h2 class="text-2xl mb-4">{{ group.name }}</h2>
+
+    <section class="mb-5" id="members" aria-labelledby="members-heading">
+        <h3 class="text-xl mb-3" id="members-heading">{{ 'admin.group.members'|trans }}</h3>
+        {% if memberships is empty %}
+            <p class="fg-2">{{ 'admin.group.no_members'|trans }}</p>
+        {% else %}
+            <ul class="list-unstyled member-list mb-3">
+                {% for membership in memberships %}
+                    <li class="hstack gap-3">
+                        <span>{{ membership.user.displayName }} <span class="fg-2">{{ membership.user.email }}</span></span>
+                        <form class="ms-auto" method="post" action="{{ path('app_admin_group_member_remove', {id: group.id, membership: membership.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('group-members') }}">
+                            <button class="btn btn-sm btn-outline theme-danger" type="submit" aria-label="{{ 'admin.group.remove_member'|trans({name: membership.user.displayName}) }}">{{ 'admin.group.remove'|trans }}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% if candidates is not empty %}
+            <form class="narrow" method="post" action="{{ path('app_admin_group_member_add', {id: group.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('group-members') }}">
+                <label class="form-label" for="member-user">{{ 'admin.group.add_member'|trans }}</label>
+                <div class="hstack gap-2">
+                    <select class="form-control form-control-caret" id="member-user" name="user" required>
+                        {% for user in candidates %}
+                            <option value="{{ user.id }}">{{ user.displayName }} ({{ user.email }})</option>
+                        {% endfor %}
+                    </select>
+                    <button class="btn btn-outline theme-primary" type="submit">{{ 'admin.group.add'|trans }}</button>
+                </div>
+            </form>
+        {% endif %}
+    </section>
+
+    <section class="mb-5 narrow" aria-labelledby="settings-heading">
+        <h3 class="text-xl mb-3" id="settings-heading">{{ 'admin.group.settings'|trans }}</h3>
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <button class="btn btn-solid theme-primary" type="submit">{{ 'admin.group.save'|trans }}</button>
+        {{ form_end(form) }}
+    </section>
+
+    <details class="narrow">
+        <summary class="fg-danger">{{ 'admin.group.delete'|trans }}</summary>
+        <p class="mt-2">{{ 'admin.group.delete_text'|trans }}</p>
+        <form method="post" action="{{ path('app_admin_group_delete', {id: group.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete-group') }}">
+            <button class="btn btn-solid theme-danger" type="submit">{{ 'admin.group.delete_confirm'|trans({name: group.name}) }}</button>
+        </form>
+    </details>
+{% endblock %}
