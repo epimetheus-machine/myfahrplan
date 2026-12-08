@@ -202,11 +202,12 @@ final class ScheduleControllerTest extends WebTestCase
         [$client] = $this->setUpConference();
 
         $client->request('GET', self::OPENING);
-        $client->submitForm('Add note', ['talk_comment[body]' => "Sit in the front.\n\nBring <earplugs>."]);
+        $client->submitForm('Add note', ['talk_comment[body]' => "Sit in the **front**.\n\nBring <earplugs>."]);
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('.alert', 'Your note has been added.');
         self::assertSelectorTextContains('#comments .card', 'Sit in the front.');
-        // Text is escaped.
+        // Markdown is rendered, HTML is escaped.
+        self::assertSelectorTextSame('#comments .card .markdown strong', 'front');
         self::assertStringContainsString('Bring &lt;earplugs&gt;.', (string) $client->getResponse()->getContent());
 
         $client->click($crawler->filter('#comments .card')->selectLink('Edit')->link());

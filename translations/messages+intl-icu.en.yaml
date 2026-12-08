@@ -141,7 +141,7 @@ talk:
         is_shared: Shared with your groups
         is_private: Only you
         body: Note
-        body_help: Plain text.
+        body_help: "You can use Markdown: *italic*, **bold**, [links](https://example.org), lists and `code`."
         add: Add note
         edit: Edit
         edit_title: Edit note
@@ -188,6 +188,10 @@ invitation:
 
 account:
     title: Your account
+    export:
+        title: Your data
+        lead: Download everything you have stored here as a JSON file — your profile, groups, marks, notes, tags, favorite speakers and notifications.
+        download: Download your data
     profile: Profile
     email: 'You log in with {email}.'
     save_profile: Save profile
