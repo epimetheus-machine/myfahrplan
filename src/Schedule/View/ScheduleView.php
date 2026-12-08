@@ -7,12 +7,13 @@ use App\Entity\Room;
 final readonly class ScheduleView
 {
     /**
-     * @param list<ScheduleDay>        $days    the talks that match the filter, by day
+     * @param list<ScheduleDay>        $days               the talks that match the filter, by day
      * @param list<\DateTimeImmutable> $allDays
      * @param list<Room>               $rooms
      * @param list<string>             $tracks
-     * @param list<string>             $tags    the user's tags in this conference
-     * @param bool                     $inGroup whether the user shares a group with anyone
+     * @param list<string>             $tags               the user's tags in this conference
+     * @param bool                     $inGroup            whether the user shares a group with anyone
+     * @param list<string>             $favoriteSpeakerIds the user's favorite speaker identities
      */
     public function __construct(
         public array $days,
@@ -23,6 +24,7 @@ final readonly class ScheduleView
         public array $tracks,
         public array $tags,
         public bool $inGroup = false,
+        public array $favoriteSpeakerIds = [],
     ) {
     }
 }

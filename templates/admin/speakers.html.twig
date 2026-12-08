@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'admin.speaker.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% macro appearances(identity, appearances) %}
+    {% if identity %}
+        <a href="{{ path('app_speaker', {id: identity.id}) }}">{{ identity.name }}</a>
+        <span class="d-block fg-2 text-sm">
+            {{ (appearances[identity.id.toRfc4122] ?? [])|map(p => p.name ~ ' (' ~ p.conference.title ~ ')')|join(', ') }}
+        </span>
+    {% else %}
+        –
+    {% endif %}
+{% endmacro %}
+
+{% block body %}
+    <h1 class="text-3xl mb-4">{{ 'admin.title'|trans }}</h1>
+    {{ include('admin/_nav.html.twig') }}
+
+    <p class="narrow-wide">{{ 'admin.speaker.lead'|trans }}</p>
+
+    {% if suggestions is empty %}
+        <p class="fg-2">{{ 'admin.speaker.none'|trans }}</p>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'admin.speaker.person'|trans }}</th>
+                        <th scope="col">{{ 'admin.speaker.candidate'|trans }}</th>
+                        <th scope="col"><span class="visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for suggestion in suggestions %}
+                        <tr>
+                            <td>{{ _self.appearances(suggestion.conferencePerson.speakerIdentity, appearances) }}</td>
+                            <td>{{ _self.appearances(suggestion.speakerIdentity, appearances) }}</td>
+                            <td class="text-end">
+                                <div class="hstack gap-2 justify-content-end">
+                                    <form method="post" action="{{ path('app_admin_speaker_accept', {id: suggestion.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('speaker-suggestion') }}">
+                                        <button class="btn btn-sm btn-solid theme-primary" type="submit">{{ 'admin.speaker.accept'|trans }}</button>
+                                    </form>
+                                    <form method="post" action="{{ path('app_admin_speaker_reject', {id: suggestion.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('speaker-suggestion') }}">
+                                        <button class="btn btn-sm btn-outline theme-secondary" type="submit">{{ 'admin.speaker.reject'|trans }}</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

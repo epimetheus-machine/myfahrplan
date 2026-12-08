@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ speaker.name }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <p class="mb-3">
+        <a class="icon-text" href="{{ path('app_speakers') }}">{{ ux_icon('lucide:arrow-left') }} {{ 'speaker.title'|trans }}</a>
+    </p>
+
+    <header class="hstack gap-3 flex-wrap mb-4">
+        <h1 class="text-3xl mb-0">{{ speaker.name }}</h1>
+        {{ include('speaker/_favorite.html.twig', {return_to: null}) }}
+    </header>
+    <p class="fg-2">{{ 'speaker.favorite_help'|trans }}</p>
+
+    {% for item in conferences %}
+        {% set conference = item.conference %}
+        <section class="mb-4" aria-labelledby="conference-{{ loop.index }}">
+            <h2 class="text-xl mb-1" id="conference-{{ loop.index }}"><a href="{{ path('app_schedule', {slug: conference.slug}) }}">{{ conference.title }}</a></h2>
+            <p class="fg-2 text-sm mb-2">{{ include('admin/conferences/_dates.html.twig') }}</p>
+            <ul class="list-unstyled speaker-talks">
+                {% for talk in item.talks %}
+                    <li class="{{ talk.cancelled ? 'is-cancelled' }}">
+                        <a class="fw-semibold" href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}">{{ talk.title }}</a>
+                        {% if talk.cancelled %}<span class="badge badge-subtle theme-danger">{{ 'talk.cancelled'|trans }}</span>{% endif %}
+                        <span class="d-block fg-2 text-sm">
+                            {{ talk.day|format_date('medium', timezone: 'UTC') }}, {{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}
+                            {%- if talk.room %} · {{ talk.room.name }}{% endif %}
+                            {%- set others = talk.persons|filter(p => p.speakerIdentity is null or p.speakerIdentity.id != speaker.id) %}
+                            {%- if others is not empty %} · {{ 'speaker.with'|trans({names: others|map(p => p.name)|join(', ')}) }}{% endif %}
+                        </span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% else %}
+        <p class="fg-2">{{ 'speaker.no_talks'|trans }}</p>
+    {% endfor %}
+{% endblock %}

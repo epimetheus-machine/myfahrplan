@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\Entity\Visibility;
 use App\Form\TalkCommentType;
 use App\Repository\GroupMembershipRepository;
+use App\Repository\SpeakerFavoriteRepository;
 use App\Repository\TalkCommentRepository;
 use App\Repository\TalkMarkRepository;
 use App\Repository\TalkRepository;
@@ -54,6 +55,7 @@ final class ScheduleController extends AbstractController
         TalkTagRepository $tags,
         TalkCommentRepository $comments,
         GroupMembershipRepository $memberships,
+        SpeakerFavoriteRepository $favorites,
     ): Response {
         $talk = $talks->findOneByConferenceAndGuid($conference, $guid) ?? throw $this->createNotFoundException('Talk not found.');
         $fellows = $memberships->findFellowMemberIds($user);
@@ -68,6 +70,7 @@ final class ScheduleController extends AbstractController
             'comments' => $comments->findVisibleOnTalk($user, $talk, $fellows),
             'group_marks' => $marks->findSharedOnTalk($fellows, $talk),
             'in_group' => $inGroup,
+            'favorite_ids' => $favorites->findIdentityIdsByUser($user),
             'comment_form' => $this->createForm(TalkCommentType::class, ['body' => '', 'shared' => Visibility::Groups === $user->getDefaultVisibility()], [
                 'action' => $this->generateUrl('app_talk_comment', ['id' => $talk->getId()]),
                 'can_share' => $inGroup,

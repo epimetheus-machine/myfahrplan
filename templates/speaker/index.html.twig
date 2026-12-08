@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'speaker.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% macro speaker_list(speakers, favorite_ids) %}
+    <ul class="list-unstyled speaker-list">
+        {% for speaker in speakers %}
+            <li class="icon-text">
+                {% if speaker.id.toRfc4122 in favorite_ids %}<span class="fg-warning" title="{{ 'speaker.favorite_on'|trans }}">{{ ux_icon('lucide:star') }}</span>{% endif %}
+                <a href="{{ path('app_speaker', {id: speaker.id}) }}">{{ speaker.name }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+{% endmacro %}
+
+{% block body %}
+    <h1 class="text-3xl mb-4">{{ 'speaker.title'|trans }}</h1>
+
+    <form class="narrow mb-5" method="get" action="{{ path('app_speakers') }}" role="search">
+        <label class="form-label" for="speaker-q">{{ 'speaker.search'|trans }}</label>
+        <div class="hstack gap-2">
+            <input class="form-control" id="speaker-q" type="search" name="q" value="{{ query }}">
+            <button class="btn btn-solid theme-primary icon-text" type="submit">{{ ux_icon('lucide:search') }} {{ 'speaker.search_submit'|trans }}</button>
+        </div>
+    </form>
+
+    {% if query != '' %}
+        <section class="mb-5" id="results" aria-labelledby="results-heading">
+            <h2 class="text-xl mb-3" id="results-heading">{{ 'speaker.results'|trans({query: query}) }}</h2>
+            {% if results is empty %}
+                <p class="fg-2">{{ 'speaker.no_results'|trans }}</p>
+            {% else %}
+                {{ _self.speaker_list(results, favorite_ids) }}
+            {% endif %}
+        </section>
+    {% endif %}
+
+    <section id="favorites" aria-labelledby="favorites-heading">
+        <h2 class="text-xl mb-3" id="favorites-heading">{{ 'speaker.favorites'|trans }}</h2>
+        {% if favorites is empty %}
+            <p class="fg-2">{{ 'speaker.no_favorites'|trans }}</p>
+        {% else %}
+            {{ _self.speaker_list(favorites, favorite_ids) }}
+        {% endif %}
+    </section>
+{% endblock %}

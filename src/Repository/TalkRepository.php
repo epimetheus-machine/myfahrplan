@@ -3,7 +3,9 @@
 namespace App\Repository;
 
 use App\Entity\Conference;
+use App\Entity\SpeakerIdentity;
 use App\Entity\Talk;
+use App\Entity\TalkPerson;
 use App\Entity\TalkState;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -65,6 +67,31 @@ class TalkRepository extends ServiceEntityRepository
             ->getResult();
 
         return $talks;
+    }
+
+    /**
+     * The talks of a speaker across conferences, with all their persons,
+     * newest conference first.
+     *
+     * @return list<Talk>
+     */
+    public function findBySpeakerIdentity(SpeakerIdentity $identity): array
+    {
+        /* @var list<Talk> */
+        return $this->createQueryBuilder('t')
+            ->addSelect('c', 'r', 'tp', 'p')
+            ->join('t.conference', 'c')
+            ->leftJoin('t.room', 'r')
+            ->leftJoin('t.persons', 'tp')
+            ->leftJoin('tp.person', 'p')
+            // A subquery, so that the persons collections stay complete.
+            ->where('t.id IN (SELECT IDENTITY(stp.talk) FROM '.TalkPerson::class.' stp JOIN stp.person sp WHERE sp.speakerIdentity = :identity)')
+            ->setParameter('identity', $identity->getId(), 'uuid')
+            ->orderBy('c.startDate', 'DESC')
+            ->addOrderBy('c.createdAt', 'DESC')
+            ->addOrderBy('t.startsAt', 'ASC')
+            ->getQuery()
+            ->getResult();
     }
 
     public function findOneByConferenceAndGuid(Conference $conference, string $guid): ?Talk

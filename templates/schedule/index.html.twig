@@ -22,7 +22,7 @@
                     <label class="form-label" for="filter-mark">{{ 'schedule.filter.mark'|trans }}</label>
                     <select class="form-control form-control-caret" id="filter-mark" name="mark">
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
-                        {% for value in ['marked', 'attending', 'maybe', 'watch_later', 'unmarked']|merge(view.inGroup ? ['groups'] : []) %}
+                        {% for value in ['marked', 'attending', 'maybe', 'watch_later', 'unmarked']|merge(view.inGroup ? ['groups'] : [])|merge(view.favoriteSpeakerIds is not empty ? ['favorites'] : []) %}
                             <option value="{{ value }}"{% if filter.mark == value %} selected{% endif %}>{{ ('schedule.filter.mark_' ~ value)|trans }}</option>
                         {% endfor %}
                     </select>
@@ -88,7 +88,7 @@
             <ol class="list-unstyled schedule-list">
                 {% for row in day.rows %}
                     {% set talk = row.talk %}
-                    <li class="talk-row{{ talk.cancelled ? ' is-cancelled' }}{{ row.mark ? ' is-marked mark-' ~ row.mark.level.value }}">
+                    <li class="talk-row{{ talk.cancelled ? ' is-cancelled' }}{{ row.favoriteSpeaker ? ' has-favorite-speaker' }}{{ row.mark ? ' is-marked mark-' ~ row.mark.level.value }}">
                         <div class="talk-time">
                             <time datetime="{{ talk.startsAt|date('c') }}">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time>
                             <span class="fg-2 text-sm">{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span>
@@ -99,7 +99,7 @@
                                 {% if talk.cancelled %}<span class="badge badge-subtle theme-danger">{{ 'talk.cancelled'|trans }}</span>{% endif %}
                             </h3>
                             {% if talk.persons is not empty %}
-                                <p class="mb-0">{{ talk.persons|map(p => p.name)|join(', ') }}</p>
+                                <p class="mb-0">{{ include('talk/_persons.html.twig', {favorite_ids: view.favoriteSpeakerIds}) }}</p>
                             {% endif %}
                             <p class="fg-2 text-sm mb-0">
                                 {{ include('talk/_meta.html.twig') }}

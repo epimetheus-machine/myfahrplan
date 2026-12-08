@@ -85,6 +85,22 @@ choose the default for new marks and notes on their account page. On a talk page
 users see the marks and notes their group members shared, and the schedule shows how
 many group members marked a talk. Tags are always private.
 
+### Speakers
+
+Speakers are linked across conferences on every import: a person with the same
+`guid`, or with the same ID on the same schedule host, is treated as the same
+speaker. If only the name matches, an admin decides under *Admin → Speakers* whether
+it is the same person; accepting merges the two. Under *Speakers* users search
+speakers, see all their talks across conferences and mark them as favorites. Talks of
+favorite speakers are highlighted with a star in every schedule, and the *Your marks*
+filter can show only them.
+
+Persons imported before this feature existed are linked on the next import, or with:
+
+```bash
+docker compose exec php bin/console app:speakers:link
+```
+
 ### Calendar feed
 
 Under *Account → Calendar feed* you can create a secret URL to subscribe to your
