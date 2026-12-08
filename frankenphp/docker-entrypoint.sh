@@ -2,9 +2,15 @@
 set -e
 
 if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
-	# Dev: the source code is bind-mounted, install dependencies on first start
-	if [ -z "$(ls -A 'vendor/' 2>/dev/null)" ]; then
-		composer install --prefer-dist --no-progress --no-interaction
+	# Dev: the source code and vendor/ are bind-mounted from the host, so the
+	# dependencies installed in the image are not used. Install them on the first
+	# start and again whenever composer.lock changed (e.g. after a git pull).
+	if [ "${APP_ENV:-}" != 'prod' ] && [ -f composer.lock ]; then
+		LOCK_HASH=$(sha256sum composer.lock | cut -d ' ' -f 1)
+		if [ -z "$(ls -A 'vendor/' 2>/dev/null)" ] || [ "$(cat vendor/.composer-lock.sha256 2>/dev/null)" != "$LOCK_HASH" ]; then
+			composer install --prefer-dist --no-progress --no-interaction
+			echo "$LOCK_HASH" > vendor/.composer-lock.sha256
+		fi
 	fi
 
 	php bin/console -V
