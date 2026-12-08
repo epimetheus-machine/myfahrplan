@@ -41,6 +41,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $lastLoginAt = null;
 
+    /** SHA-256 of the secret token in the calendar feed URL; null while the feed is off. */
+    #[ORM\Column(length: 64, unique: true, nullable: true)]
+    private ?string $calendarTokenHash = null;
+
     public function __construct(string $email, string $displayName, \DateTimeImmutable $createdAt)
     {
         $this->id = Uuid::v7();
@@ -136,6 +140,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setLastLoginAt(\DateTimeImmutable $lastLoginAt): void
     {
         $this->lastLoginAt = $lastLoginAt;
+    }
+
+    public function hasCalendarFeed(): bool
+    {
+        return null !== $this->calendarTokenHash;
+    }
+
+    public function setCalendarTokenHash(?string $calendarTokenHash): void
+    {
+        $this->calendarTokenHash = $calendarTokenHash;
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Calendar\FeedOptions;
 use App\Entity\User;
 use App\Form\ChangePasswordType;
 use App\Form\Model\ChangePasswordData;
@@ -59,6 +60,7 @@ final class AccountController extends AbstractController
         return $this->render('account/index.html.twig', [
             'profile_form' => $profileForm,
             'password_form' => $passwordForm,
+            'max_alarm' => FeedOptions::MAX_ALARM_MINUTES,
         ], new Response(status: $invalid ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 }

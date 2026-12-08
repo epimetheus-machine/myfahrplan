@@ -76,6 +76,15 @@ by title and speaker. On each talk you can set a mark (*attending*, *maybe* or
 visible to you; sharing with groups follows later. Cancelled talks only stay in
 your schedule if you marked, tagged or noted them.
 
+### Calendar feed
+
+Under *Account → Calendar feed* you can create a secret URL to subscribe to your
+plan in a calendar app. It contains the talks you marked as *attending* or *maybe*
+and follows schedule changes; cancelled talks stay in it as cancelled. Add
+`level=attending,maybe,watch_later`, `conference=<slug>` or `alarm=<minutes>` to the
+URL to change what it contains. Only a hash of the URL's token is stored, so it is
+shown once; you can replace it with a new one or turn the feed off at any time.
+
 The setup consists of three containers:
 
 | Service | Purpose |

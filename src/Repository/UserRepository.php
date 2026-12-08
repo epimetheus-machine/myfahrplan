@@ -25,6 +25,11 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         return $this->findOneBy(['email' => User::normalizeEmail($email)]);
     }
 
+    public function findOneByCalendarTokenHash(string $tokenHash): ?User
+    {
+        return $this->findOneBy(['calendarTokenHash' => $tokenHash]);
+    }
+
     /**
      * Loads the user at login. Email addresses are compared normalized, so
      * "Ada@Example.org " logs in the same user as "ada@example.org".
