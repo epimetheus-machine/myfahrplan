@@ -66,6 +66,11 @@ class TalkTag
         return $this->talk;
     }
 
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
     public function getLabel(): string
     {
         return $this->label;

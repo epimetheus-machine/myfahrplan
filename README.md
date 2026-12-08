@@ -117,6 +117,12 @@ Opening the notifications page marks them as read. Read notifications are delete
 90 days by the `worker` container. Notifications are in-app only for now; e-mail and
 ntfy will follow.
 
+### Your data
+
+Under *Account → Your data* users download everything they stored as one JSON file:
+profile, groups, marks, notes, tags, favorite speakers and notifications. Talks are
+referenced by their `guid`, together with title, start and conference.
+
 ### Calendar feed
 
 Under *Account → Calendar feed* you can create a secret URL to subscribe to your
