@@ -11,10 +11,13 @@ use App\Tests\AccountFactoryTrait;
 use App\Tests\Schedule\ScheduleServer;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\DomCrawler\Crawler;
 
 final class ScheduleControllerTest extends WebTestCase
 {
     use AccountFactoryTrait;
+    use ClockSensitiveTrait;
 
     private const string SCHEDULE = '/conferences/excamp26';
     private const string OPENING = '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000101';
@@ -84,6 +87,42 @@ final class ScheduleControllerTest extends WebTestCase
 
         // Invalid values are ignored.
         $this->assertTitles($client, ['room' => 'nope', 'day' => 'tomorrow', 'mark' => 'all of them'], ['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
+    }
+
+    public function testDayTabs(): void
+    {
+        [$client] = $this->setUpConference();
+
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=carol&view=timeline');
+        self::assertSame(['All', 'Fri, 14 Aug', 'Sat, 15 Aug'], $crawler->filter('.day-tabs .nav-link')->each(static fn ($node): string => $node->text()));
+        // Outside the conference, all days are shown.
+        self::assertSelectorTextSame('.day-tabs .nav-link.active[aria-current="page"]', 'All');
+        // The tabs keep the other filters and the view.
+        self::assertSame(self::SCHEDULE.'?q=carol&view=timeline&day=2026-08-15', $crawler->filter('.day-tabs .nav-link')->eq(2)->attr('href'));
+        self::assertSelectorNotExists('.schedule-filter input[name="day"]');
+    }
+
+    public function testScheduleOpensOnTheCurrentConferenceDay(): void
+    {
+        [$client] = $this->setUpConference();
+        // Just after midnight in the conference's time zone (UTC+2).
+        self::mockTime('2026-08-14 22:30:00 UTC');
+
+        $crawler = $this->assertTitles($client, [], ['Soldering Workshop']);
+        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Sat, 15 Aug');
+        // The search keeps the day.
+        self::assertSame('2026-08-15', $crawler->filter('.schedule-filter input[name="day"]')->attr('value'));
+        // The day doesn't count as a filter to reset; resetting keeps it.
+        self::assertSelectorNotExists('details.filter-more[open]');
+        $this->assertTitles($client, ['q' => 'carol'], ['Soldering Workshop']);
+        self::assertSame(self::SCHEDULE.'?day=2026-08-15', $client->getCrawler()->selectLink('Reset filters')->attr('href'));
+
+        // A chosen day, or all days, wins over the current one, also when searching.
+        $this->assertTitles($client, ['day' => '2026-08-14'], ['Opening Ceremony', 'Mapping the Rails']);
+        $crawler = $this->assertTitles($client, ['day' => 'all'], ['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
+        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'All');
+        self::assertSame('all', $crawler->filter('.schedule-filter input[name="day"]')->attr('value'));
+        $this->assertTitles($client, ['day' => 'all', 'q' => 'carol'], ['Mapping the Rails', 'Soldering Workshop']);
     }
 
     public function testMarkTalkWithoutJavaScript(): void
@@ -332,10 +371,12 @@ final class ScheduleControllerTest extends WebTestCase
      * @param array<string, string> $query
      * @param list<string>          $titles
      */
-    private function assertTitles(KernelBrowser $client, array $query, array $titles): void
+    private function assertTitles(KernelBrowser $client, array $query, array $titles): Crawler
     {
         $crawler = $client->request('GET', self::SCHEDULE.'?'.http_build_query($query));
         self::assertResponseIsSuccessful();
         self::assertSame($titles, $crawler->filter('.talk-row .talk-title a')->each(static fn ($node): string => $node->text()), http_build_query($query));
+
+        return $crawler;
     }
 }

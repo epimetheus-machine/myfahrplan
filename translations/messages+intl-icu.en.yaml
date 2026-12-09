@@ -112,7 +112,6 @@ schedule:
     filter:
         search: Search
         mark: Your marks
-        day: Day
         room: Room
         track: Track
         tag: Tag
@@ -128,6 +127,9 @@ schedule:
         mark_groups: Marked by your groups
         mark_favorites: With your favorite speakers
     group_marks: '{count, plural, one {# person from your groups marked this talk} other {# people from your groups marked this talk}}'
+    days:
+        label: Conference days
+        all: All
     view:
         label: View
         list: List

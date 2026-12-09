@@ -8,8 +8,26 @@
         <p class="fg-2 mb-0">{{ include('admin/conferences/_dates.html.twig') }}</p>
     </header>
 
+    {% if view.allDays|length > 1 %}
+        {% set view_query = timeline is not null ? {view: 'timeline'} : {} %}
+        <nav class="day-tabs mb-4" aria-label="{{ 'schedule.days.label'|trans }}">
+            <ul class="nav nav-underline">
+                {% for day in [null]|merge(view.allDays) %}
+                    {% set value = day is null ? 'all' : day|date('Y-m-d', 'UTC') %}
+                    {% set active = filter.day == (day is null ? null : value) %}
+                    <li class="nav-item">
+                        <a class="nav-link{{ active ? ' active' }}" href="{{ path('app_schedule', filter.toQuery|merge(view_query)|merge({slug: conference.slug, day: value})) }}"{% if active %} aria-current="page"{% endif %}>
+                            {{- day is null ? 'schedule.days.all'|trans : day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') -}}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </nav>
+    {% endif %}
+
     <form class="schedule-filter card card-body mb-3" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
         {% if timeline is not null %}<input type="hidden" name="view" value="timeline">{% endif %}
+        {% if filter.toQuery.day is defined %}<input type="hidden" name="day" value="{{ filter.toQuery.day }}">{% endif %}
         <label class="form-label" for="filter-q">{{ 'schedule.filter.search'|trans }}</label>
         <div class="hstack gap-2">
             <input class="form-control" id="filter-q" type="search" name="q" value="{{ filter.query }}">
@@ -25,15 +43,6 @@
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
                         {% for value in ['marked', 'attending', 'maybe', 'watch_later', 'unmarked']|merge(view.inGroup ? ['groups'] : [])|merge(view.favoriteSpeakerIds is not empty ? ['favorites'] : []) %}
                             <option value="{{ value }}"{% if filter.mark == value %} selected{% endif %}>{{ ('schedule.filter.mark_' ~ value)|trans }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="filter-day">{{ 'schedule.filter.day'|trans }}</label>
-                    <select class="form-control form-control-caret" id="filter-day" name="day">
-                        <option value="">{{ 'schedule.filter.all'|trans }}</option>
-                        {% for day in view.allDays %}
-                            <option value="{{ day|date('Y-m-d', 'UTC') }}"{% if filter.day == day|date('Y-m-d', 'UTC') %} selected{% endif %}>{{ day|format_date('medium', timezone: 'UTC') }}</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -72,7 +81,7 @@
         </details>
         <div class="hstack gap-3 mt-3">
             {% if filter.active %}
-                <a href="{{ path('app_schedule', {slug: conference.slug}|merge(timeline is not null ? {view: 'timeline'} : {})) }}">{{ 'schedule.filter.reset'|trans }}</a>
+                <a href="{{ path('app_schedule', {slug: conference.slug, day: filter.toQuery.day ?? null}|merge(timeline is not null ? {view: 'timeline'} : {})) }}">{{ 'schedule.filter.reset'|trans }}</a>
             {% endif %}
             <span class="fg-2 ms-auto" role="status">{{ 'schedule.count'|trans({shown: view.shownCount, total: view.totalCount}) }}</span>
         </div>

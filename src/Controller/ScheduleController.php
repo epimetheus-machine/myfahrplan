@@ -17,6 +17,7 @@ use App\Repository\TalkTagRepository;
 use App\Schedule\View\ScheduleFilter;
 use App\Schedule\View\ScheduleViewBuilder;
 use App\Schedule\View\TimelineBuilder;
+use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -36,14 +37,16 @@ final class ScheduleController extends AbstractController
         #[CurrentUser] User $user,
         ScheduleViewBuilder $builder,
         TimelineBuilder $timelineBuilder,
+        ClockInterface $clock,
     ): Response {
-        $filter = ScheduleFilter::fromQuery($request->query);
-        $view = $builder->build($conference, $user, $filter);
+        // During the conference, the schedule opens on the current day.
+        $today = $clock->now()->setTimezone($conference->getDateTimeZone())->format('Y-m-d');
+        $view = $builder->build($conference, $user, ScheduleFilter::fromQuery($request->query), $today);
         $timeline = 'timeline' === $request->query->get('view');
 
         return $this->render('schedule/index.html.twig', [
             'conference' => $conference,
-            'filter' => $filter,
+            'filter' => $view->filter,
             'view' => $view,
             'timeline' => $timeline ? $timelineBuilder->build($view, $conference->getDateTimeZone()) : null,
             'levels' => MarkLevel::cases(),
