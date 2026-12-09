@@ -53,6 +53,11 @@
         gap: 0.5rem 1rem;
     }
 
+    /* While htmx sends the form. */
+    .mark-form.htmx-request {
+        opacity: 0.6;
+    }
+
     .group-mark-list li + li {
         margin-top: 0.25rem;
     }
@@ -202,15 +207,21 @@
         border-inline-start: 3px solid transparent;
     }
 
-    .talk-row.mark-attending {
+    /* Below the sticky day heading when the page jumps to a row. */
+    .talk-row {
+        scroll-margin-top: 4rem;
+    }
+
+    /* From the mark form, so the color follows htmx updates of the form. */
+    .talk-row:has(.mark-form[data-mark="attending"]) {
         border-inline-start-color: var(--bs-success-fg);
     }
 
-    .talk-row.mark-maybe {
+    .talk-row:has(.mark-form[data-mark="maybe"]) {
         border-inline-start-color: var(--bs-warning-fg);
     }
 
-    .talk-row.mark-watch_later {
+    .talk-row:has(.mark-form[data-mark="watch_later"]) {
         border-inline-start-color: var(--bs-info-fg);
     }
 

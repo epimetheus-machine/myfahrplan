@@ -8,12 +8,15 @@
         <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
         <title>{% block title %}{{ 'app.name'|trans }}{% endblock %}</title>
         <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
-        {% block stylesheets %}{% endblock %}
+        {% block stylesheets %}
+            <link rel="stylesheet" href="{{ asset('lib/bootstrap/bootstrap.min.css') }}">
+            <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+        {% endblock %}
         {% block javascripts %}
             {% block importmap %}{{ importmap('app', {nonce: csp_nonce()}) }}{% endblock %}
         {% endblock %}
     </head>
-    <body>
+    <body data-login-path="{{ path('app_login') }}">
         <div class="app-shell">
             <header class="border-bottom">
                 <nav class="navbar navbar-expand" aria-label="{{ 'nav.label'|trans }}">

@@ -91,11 +91,13 @@ final class ScheduleControllerTest extends WebTestCase
         [$client] = $this->setUpConference();
 
         $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
-        $client->submit($crawler->filter('.talk-row button[value="attending"]')->form());
-        self::assertResponseRedirects(self::SCHEDULE.'?q=opening');
+        $row = $crawler->filter('.talk-row');
+        $client->submit($row->filter('button[value="attending"]')->form());
+        // Back at the talk's row, not at the top of the page.
+        self::assertResponseRedirects(self::SCHEDULE.'?q=opening#'.$row->attr('id'));
 
         $crawler = $client->followRedirect();
-        self::assertSelectorExists('.talk-row.mark-attending');
+        self::assertSelectorExists('.talk-row .mark-form[data-mark="attending"]');
         self::assertSame('true', $crawler->filter('.talk-row button[title="Attending"]')->attr('aria-pressed'));
 
         $this->assertTitles($client, ['mark' => 'attending'], ['Opening Ceremony']);
@@ -106,7 +108,7 @@ final class ScheduleControllerTest extends WebTestCase
         $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
         $client->submit($crawler->filter('.talk-row button[title="Attending"]')->form());
         $client->followRedirect();
-        self::assertSelectorNotExists('.talk-row.is-marked');
+        self::assertSelectorExists('.talk-row .mark-form[data-mark="none"]');
     }
 
     public function testChangeMarkWithHtmx(): void
@@ -122,6 +124,8 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertStringStartsWith('<form class="mark-form"', trim($fragment));
         self::assertStringNotContainsString('<html', $fragment);
         self::assertMatchesRegularExpression('/value="none"[^>]*aria-pressed="true"[^>]*title="Maybe"/s', $fragment);
+        // The row of the schedule takes its color from this.
+        self::assertStringContainsString('data-mark="maybe"', $fragment);
     }
 
     public function testMarkRequiresCsrfToken(): void

@@ -144,9 +144,17 @@ final class TalkController extends AbstractController
         return $this->redirect($this->talkUrl($talk).'#tags');
     }
 
+    /**
+     * Without JavaScript: back to the page, at the talk's row of the schedule.
+     */
     private function redirectBack(Request $request, Talk $talk): Response
     {
-        return $this->redirect($this->returnPath($request) ?? $this->talkUrl($talk));
+        $path = $this->returnPath($request);
+        if (null === $path) {
+            return $this->redirect($this->talkUrl($talk));
+        }
+
+        return $this->redirect(explode('#', $path, 2)[0].'#talk-'.$talk->getId()->toRfc4122());
     }
 
     /**
