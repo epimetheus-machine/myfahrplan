@@ -33,6 +33,19 @@ final class HomeControllerTest extends WebTestCase
         }
     }
 
+    public function testImportmapNeedsNoDataUrls(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/');
+
+        // The CSP blocks data: scripts: one in the importmap (e.g. for a CSS
+        // import) would stop app.js, and with it htmx and Bootstrap, from loading.
+        $importmap = $crawler->filter('script[type="importmap"]')->text();
+        self::assertStringContainsString('"htmx.org"', $importmap);
+        self::assertStringNotContainsString('data:', $importmap);
+        self::assertSelectorExists('link[rel="stylesheet"][href^="/assets/styles/app"]');
+    }
+
     public function testSecurityHeadersAreSet(): void
     {
         $client = static::createClient();

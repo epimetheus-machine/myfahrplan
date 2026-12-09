@@ -7,7 +7,8 @@
 {% set current = mark ? mark.level : null %}
 {% set icons = {attending: 'circle-check', maybe: 'circle-help', watch_later: 'video'} %}
 {% set themes = {attending: 'success', maybe: 'warning', watch_later: 'info'} %}
-<form class="mark-form" method="post" action="{{ path('app_talk_mark', {id: talk.id}) }}"
+{#- data-mark lets the row style itself after htmx swapped the form. -#}
+<form class="mark-form" method="post" action="{{ path('app_talk_mark', {id: talk.id}) }}" data-mark="{{ current ? current.value : 'none' }}"
       hx-post="{{ path('app_talk_mark', {id: talk.id}) }}" hx-target="this" hx-swap="outerHTML">
     <input type="hidden" name="_token" value="{{ csrf_token('talk') }}">
     <input type="hidden" name="compact" value="{{ compact ? '1' : '0' }}">
@@ -15,7 +16,8 @@
     <div class="btn-group" role="group" aria-label="{{ 'mark.label'|trans({title: talk.title}) }}">
         {% for level in levels %}
             {% set active = current == level %}
-            <button type="submit" name="level" value="{{ active ? 'none' : level.value }}"
+            {#- Stable ids: htmx gives the focus back to the clicked button after the swap. -#}
+            <button type="submit" name="level" value="{{ active ? 'none' : level.value }}" id="mark-{{ talk.id }}-{{ level.value }}"
                     class="btn btn-sm icon-text {{ active ? 'btn-solid theme-' ~ themes[level.value] : 'btn-outline theme-secondary' }}"
                     aria-pressed="{{ active ? 'true' : 'false' }}"
                     title="{{ ('mark.' ~ level.value)|trans }}">
@@ -25,7 +27,7 @@
         {% endfor %}
     </div>
     {% if not compact and mark and (in_group|default(false) or mark.shared) %}
-        <button type="submit" name="visibility" value="{{ mark.shared ? 'private' : 'groups' }}"
+        <button type="submit" name="visibility" value="{{ mark.shared ? 'private' : 'groups' }}" id="mark-{{ talk.id }}-visibility"
                 class="btn-reset icon-text text-sm mark-visibility" aria-pressed="{{ mark.shared ? 'true' : 'false' }}">
             {{ ux_icon(mark.shared ? 'lucide:users' : 'lucide:lock') }}
             {{ (mark.shared ? (in_group|default(false) ? 'mark.shared' : 'mark.shared_no_group') : 'mark.private')|trans }}

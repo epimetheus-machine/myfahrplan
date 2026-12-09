@@ -98,7 +98,8 @@
                 <ol class="list-unstyled schedule-list">
                     {% for row in day.rows %}
                         {% set talk = row.talk %}
-                        <li class="talk-row{{ talk.cancelled ? ' is-cancelled' }}{{ row.favoriteSpeaker ? ' has-favorite-speaker' }}{{ row.mark ? ' is-marked mark-' ~ row.mark.level.value }}">
+                        {#- The mark color comes from the mark form (see app.css), so it follows htmx updates. -#}
+                        <li class="talk-row{{ talk.cancelled ? ' is-cancelled' }}{{ row.favoriteSpeaker ? ' has-favorite-speaker' }}" id="talk-{{ talk.id }}">
                             <div class="talk-time">
                                 <time datetime="{{ talk.startsAt|date('c') }}">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time>
                                 <span class="fg-2 text-sm">{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span>
