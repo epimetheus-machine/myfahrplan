@@ -165,22 +165,9 @@
         gap: 0.75rem 1rem;
     }
 
-    .filter-more > summary {
+    .schedule-filter > summary {
+        padding: var(--bs-card-spacer-y) var(--bs-card-spacer-x);
         cursor: pointer;
-        width: fit-content;
-    }
-
-    @supports selector(::details-content) {
-        @media (min-width: 48rem) {
-            .filter-more > summary {
-                display: none;
-            }
-
-            .filter-more::details-content {
-                content-visibility: visible;
-                block-size: auto;
-            }
-        }
     }
 
     .day-heading {

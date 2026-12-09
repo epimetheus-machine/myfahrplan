@@ -29,5 +29,21 @@ final class ScheduleFilterTest extends TestCase
 
         self::assertSame([], $filter->toQuery());
         self::assertFalse($filter->isActive());
+        self::assertSame('2026-08-15', $filter->withDefaultDay('2026-08-15')->day);
+    }
+
+    public function testChosenDayOverridesTheDefault(): void
+    {
+        foreach (['2026-08-14' => '2026-08-14', 'all' => null] as $day => $expected) {
+            $filter = ScheduleFilter::fromQuery(new Request(['day' => $day, 'q' => 'rails'])->query)->withDefaultDay('2026-08-15');
+
+            self::assertSame($expected, $filter->day);
+            self::assertSame(['day' => $day, 'q' => 'rails'], $filter->toQuery());
+            // The day has its own tabs; it isn't one of the filters to reset.
+            self::assertTrue($filter->isActive());
+        }
+
+        $filter = ScheduleFilter::fromQuery(new Request(['day' => '2026-08-14'])->query);
+        self::assertFalse($filter->isActive());
     }
 }

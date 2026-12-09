@@ -18,9 +18,11 @@ final readonly class ScheduleFilter
     public const string GROUPS = 'groups';
     /** Talks of the user's favorite speakers. */
     public const string FAVORITES = 'favorites';
+    /** The day value for all days, in place of the default day. */
+    public const string ALL_DAYS = 'all';
 
     public function __construct(
-        /** Conference day, Y-m-d. */
+        /** Conference day, Y-m-d; null for all days. */
         public ?string $day = null,
         /** Room id. */
         public ?string $room = null,
@@ -30,6 +32,8 @@ final readonly class ScheduleFilter
         public ?string $tag = null,
         /** Searched in title, subtitle, speakers and track. */
         public ?string $query = null,
+        /** Whether the query chose the day (or all days), so no default day applies. */
+        public bool $dayChosen = false,
     ) {
     }
 
@@ -49,19 +53,34 @@ final readonly class ScheduleFilter
         $mark = $value('mark');
         $markValues = [self::MARKED, self::UNMARKED, self::GROUPS, self::FAVORITES, ...array_map(static fn (MarkLevel $level): string => $level->value, MarkLevel::cases())];
 
+        $validDay = null !== $day && 1 === preg_match('/^\d{4}-\d{2}-\d{2}$/', $day);
+
         return new self(
-            day: null !== $day && 1 === preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) ? $day : null,
+            day: $validDay ? $day : null,
             room: null !== $room && Uuid::isValid($room) ? $room : null,
             track: $value('track'),
             mark: \in_array($mark, $markValues, true) ? $mark : null,
             tag: $value('tag'),
             query: $value('q'),
+            // An invalid day is ignored like any other value.
+            dayChosen: $validDay || self::ALL_DAYS === $day,
         );
     }
 
+    /**
+     * Whether a filter other than the day is set: the day has its own tabs.
+     */
     public function isActive(): bool
     {
-        return null !== $this->day || null !== $this->room || null !== $this->track || null !== $this->mark || null !== $this->tag || null !== $this->query;
+        return null !== $this->room || null !== $this->track || null !== $this->mark || null !== $this->tag || null !== $this->query;
+    }
+
+    /**
+     * The filter for the given day, unless the query chose one.
+     */
+    public function withDefaultDay(string $day): self
+    {
+        return $this->dayChosen ? $this : new self($day, $this->room, $this->track, $this->mark, $this->tag, $this->query);
     }
 
     /**
@@ -72,7 +91,7 @@ final readonly class ScheduleFilter
     public function toQuery(): array
     {
         return array_filter([
-            'day' => $this->day,
+            'day' => $this->day ?? ($this->dayChosen ? self::ALL_DAYS : null),
             'room' => $this->room,
             'track' => $this->track,
             'mark' => $this->mark,

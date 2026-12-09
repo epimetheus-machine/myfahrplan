@@ -8,16 +8,30 @@
         <p class="fg-2 mb-0">{{ include('admin/conferences/_dates.html.twig') }}</p>
     </header>
 
-    <form class="schedule-filter card card-body mb-3" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
-        {% if timeline is not null %}<input type="hidden" name="view" value="timeline">{% endif %}
-        <label class="form-label" for="filter-q">{{ 'schedule.filter.search'|trans }}</label>
-        <div class="hstack gap-2">
+    {% if view.allDays|length > 1 %}
+        {% set view_query = timeline is not null ? {view: 'timeline'} : {} %}
+        <nav class="day-tabs mb-4" aria-label="{{ 'schedule.days.label'|trans }}">
+            <ul class="nav nav-underline">
+                {% for day in [null]|merge(view.allDays) %}
+                    {% set value = day is null ? 'all' : day|date('Y-m-d', 'UTC') %}
+                    {% set active = filter.day == (day is null ? null : value) %}
+                    <li class="nav-item">
+                        <a class="nav-link{{ active ? ' active' }}" href="{{ path('app_schedule', filter.toQuery|merge(view_query)|merge({slug: conference.slug, day: value})) }}"{% if active %} aria-current="page"{% endif %}>
+                            {{- day is null ? 'schedule.days.all'|trans : day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') -}}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </nav>
+    {% endif %}
+
+    {#- Collapsed unless a filter other than the day is set: the tabs show the day. #}
+    <details class="schedule-filter card mb-3"{% if filter.active %} open{% endif %}>
+        <summary class="icon-text">{{ ux_icon('lucide:list-filter') }} {{ 'schedule.filter.label'|trans }}</summary>
+        <form class="card-body pt-0" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
+            {% if timeline is not null %}<input type="hidden" name="view" value="timeline">{% endif %}
+            <label class="form-label" for="filter-q">{{ 'schedule.filter.search'|trans }}</label>
             <input class="form-control" id="filter-q" type="search" name="q" value="{{ filter.query }}">
-            <button class="btn btn-solid theme-primary icon-text" type="submit">{{ ux_icon('lucide:list-filter') }} {{ 'schedule.filter.submit'|trans }}</button>
-        </div>
-        {# Collapsed on small screens unless a filter is set; always open on wide ones (see app.css). #}
-        <details class="filter-more"{% if filter.active %} open{% endif %}>
-            <summary class="mt-3">{{ 'schedule.filter.more'|trans }}</summary>
             <div class="filter-grid mt-3">
                 <div class="form-field">
                     <label class="form-label" for="filter-mark">{{ 'schedule.filter.mark'|trans }}</label>
@@ -31,7 +45,7 @@
                 <div class="form-field">
                     <label class="form-label" for="filter-day">{{ 'schedule.filter.day'|trans }}</label>
                     <select class="form-control form-control-caret" id="filter-day" name="day">
-                        <option value="">{{ 'schedule.filter.all'|trans }}</option>
+                        <option value="all">{{ 'schedule.filter.all'|trans }}</option>
                         {% for day in view.allDays %}
                             <option value="{{ day|date('Y-m-d', 'UTC') }}"{% if filter.day == day|date('Y-m-d', 'UTC') %} selected{% endif %}>{{ day|format_date('medium', timezone: 'UTC') }}</option>
                         {% endfor %}
@@ -69,19 +83,20 @@
                     </div>
                 {% endif %}
             </div>
-        </details>
-        <div class="hstack gap-3 mt-3">
-            {% if filter.active %}
-                <a href="{{ path('app_schedule', {slug: conference.slug}|merge(timeline is not null ? {view: 'timeline'} : {})) }}">{{ 'schedule.filter.reset'|trans }}</a>
-            {% endif %}
-            <span class="fg-2 ms-auto" role="status">{{ 'schedule.count'|trans({shown: view.shownCount, total: view.totalCount}) }}</span>
-        </div>
-    </form>
+            <div class="hstack gap-3 mt-3">
+                <button class="btn btn-solid theme-primary icon-text" type="submit">{{ ux_icon('lucide:list-filter') }} {{ 'schedule.filter.submit'|trans }}</button>
+                {% if filter.active %}
+                    <a href="{{ path('app_schedule', {slug: conference.slug, day: filter.toQuery.day ?? null}|merge(timeline is not null ? {view: 'timeline'} : {})) }}">{{ 'schedule.filter.reset'|trans }}</a>
+                {% endif %}
+            </div>
+        </form>
+    </details>
 
     {% set list_url = path('app_schedule', filter.toQuery|merge({slug: conference.slug})) %}
     <nav class="view-switch hstack gap-2 mb-4" aria-label="{{ 'schedule.view.label'|trans }}">
         <a class="btn btn-sm {{ timeline is null ? 'btn-solid' : 'btn-outline' }} theme-primary icon-text" href="{{ list_url }}"{% if timeline is null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:list') }} {{ 'schedule.view.list'|trans }}</a>
         <a class="btn btn-sm {{ timeline is not null ? 'btn-solid' : 'btn-outline' }} theme-primary icon-text" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'timeline'})) }}"{% if timeline is not null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:columns-3') }} {{ 'schedule.view.timeline'|trans }}</a>
+        <span class="fg-2 ms-auto" role="status">{{ 'schedule.count'|trans({shown: view.shownCount, total: view.totalCount}) }}</span>
     </nav>
 
     {% if view.days is empty %}

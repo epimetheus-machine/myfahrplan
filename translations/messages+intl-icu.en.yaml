@@ -110,16 +110,16 @@ schedule:
     no_match: No talks match the filter.
     comments: '{count, plural, one {# note} other {# notes}}'
     filter:
+        label: Search and filter
         search: Search
-        mark: Your marks
         day: Day
+        mark: Your marks
         room: Room
         track: Track
         tag: Tag
         all: All
         submit: Filter
         reset: Reset filters
-        more: More filters
         mark_marked: All marked talks
         mark_attending: Attending
         mark_maybe: Maybe
@@ -128,6 +128,9 @@ schedule:
         mark_groups: Marked by your groups
         mark_favorites: With your favorite speakers
     group_marks: '{count, plural, one {# person from your groups marked this talk} other {# people from your groups marked this talk}}'
+    days:
+        label: Conference days
+        all: All
     view:
         label: View
         list: List

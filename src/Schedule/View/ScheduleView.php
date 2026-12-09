@@ -16,6 +16,8 @@ final readonly class ScheduleView
      * @param list<string>             $favoriteSpeakerIds the user's favorite speaker identities
      */
     public function __construct(
+        /** The filter applied, with the default day if one applied. */
+        public ScheduleFilter $filter,
         public array $days,
         public int $shownCount,
         public int $totalCount,

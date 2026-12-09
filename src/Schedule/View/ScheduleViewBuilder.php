@@ -31,7 +31,12 @@ final class ScheduleViewBuilder
     ) {
     }
 
-    public function build(Conference $conference, User $user, ScheduleFilter $filter): ScheduleView
+    /**
+     * @param string|null $today Y-m-d in the conference's time zone: if the
+     *                           conference has talks that day, the filter
+     *                           defaults to it
+     */
+    public function build(Conference $conference, User $user, ScheduleFilter $filter, ?string $today = null): ScheduleView
     {
         $marks = $this->marks->findByUserAndConference($user, $conference);
         $tags = $this->tags->findLabelsByUserAndConference($user, $conference);
@@ -64,6 +69,10 @@ final class ScheduleViewBuilder
             }
         }
 
+        if (null !== $today && isset($days[$today])) {
+            $filter = $filter->withDefaultDay($today);
+        }
+
         $byDay = [];
         $shown = 0;
         foreach ($rows as $row) {
@@ -79,6 +88,7 @@ final class ScheduleViewBuilder
         natcasesort($tracks);
 
         return new ScheduleView(
+            filter: $filter,
             days: array_map(static fn (string $day, array $dayRows): ScheduleDay => new ScheduleDay($days[$day], $dayRows), array_keys($byDay), array_values($byDay)),
             shownCount: $shown,
             totalCount: \count($rows),
