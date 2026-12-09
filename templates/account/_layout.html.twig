@@ -1,0 +1,30 @@
+{#- The account pages: one tab each, like the admin area. -#}
+{% extends 'base.html.twig' %}
+
+{% set account_tabs = [
+    {route: 'app_account', label: 'account.nav.profile'},
+    {route: 'app_account_password', label: 'account.nav.password'},
+    {route: 'app_account_calendar_settings', label: 'account.nav.calendar'},
+    {route: 'app_account_notifications', label: 'account.nav.notifications'},
+    {route: 'app_account_data', label: 'account.nav.data'},
+] %}
+{% set current_tab = account_tabs|filter(tab => tab.route == app.current_route)|first %}
+
+{% block title %}{{ current_tab ? current_tab.label|trans ~ ' – ' }}{{ 'account.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <div class="narrow">
+        <h1 class="text-xl mb-4">{{ 'account.title'|trans }}</h1>
+        <nav class="mb-4" aria-label="{{ 'account.nav.label'|trans }}">
+            <ul class="nav nav-underline">
+                {% for tab in account_tabs %}
+                    {% set active = tab.route == app.current_route %}
+                    <li class="nav-item">
+                        <a class="nav-link{{ active ? ' active' }}" href="{{ path(tab.route) }}"{% if active %} aria-current="page"{% endif %}>{{ tab.label|trans }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </nav>
+        {% block account %}{% endblock %}
+    </div>
+{% endblock %}

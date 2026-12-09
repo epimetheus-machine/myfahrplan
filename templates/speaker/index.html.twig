@@ -14,7 +14,7 @@
 {% endmacro %}
 
 {% block body %}
-    <h1 class="text-3xl mb-4">{{ 'speaker.title'|trans }}</h1>
+    <h1 class="text-xl mb-4">{{ 'speaker.title'|trans }}</h1>
 
     <form class="narrow mb-5" method="get" action="{{ path('app_speakers') }}" role="search">
         <label class="form-label" for="speaker-q">{{ 'speaker.search'|trans }}</label>
@@ -26,7 +26,7 @@
 
     {% if query != '' %}
         <section class="mb-5" id="results" aria-labelledby="results-heading">
-            <h2 class="text-xl mb-3" id="results-heading">{{ 'speaker.results'|trans({query: query}) }}</h2>
+            <h2 class="text-lg mb-3" id="results-heading">{{ 'speaker.results'|trans({query: query}) }}</h2>
             {% if results is empty %}
                 <p class="fg-2">{{ 'speaker.no_results'|trans }}</p>
             {% else %}
@@ -36,7 +36,7 @@
     {% endif %}
 
     <section id="favorites" aria-labelledby="favorites-heading">
-        <h2 class="text-xl mb-3" id="favorites-heading">{{ 'speaker.favorites'|trans }}</h2>
+        <h2 class="text-lg mb-3" id="favorites-heading">{{ 'speaker.favorites'|trans }}</h2>
         {% if favorites is empty %}
             <p class="fg-2">{{ 'speaker.no_favorites'|trans }}</p>
         {% else %}

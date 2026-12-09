@@ -60,7 +60,7 @@ final class CalendarController extends AbstractController
         // The token is not stored, so this is the only time the URL can be shown.
         $this->addFlash('calendar_url', $this->generateUrl('app_calendar_feed', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL));
 
-        return $this->redirectToRoute('app_account', ['_fragment' => 'calendar']);
+        return $this->redirectToRoute('app_account_calendar_settings');
     }
 
     #[Route('/account/calendar/disable', name: 'app_account_calendar_disable', methods: ['POST'])]
@@ -71,6 +71,6 @@ final class CalendarController extends AbstractController
         $this->feed->disable($user);
         $this->addFlash('success', 'account.calendar.flash.disabled');
 
-        return $this->redirectToRoute('app_account', ['_fragment' => 'calendar']);
+        return $this->redirectToRoute('app_account_calendar_settings');
     }
 }

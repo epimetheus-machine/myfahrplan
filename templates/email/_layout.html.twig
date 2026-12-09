@@ -12,7 +12,7 @@
         {% block body %}{% endblock %}
         <p style="margin: 24px 0 0; padding-top: 12px; border-top: 1px solid #dee2e6; font-size: 13px; color: #6c757d;">
             {% block footer %}
-                {{- 'email.footer'|trans({settings: '<a href="' ~ url('app_account', {_fragment: 'notifications'})|e ~ '">' ~ 'email.settings'|trans|e ~ '</a>'})|raw -}}
+                {{- 'email.footer'|trans({settings: '<a href="' ~ url('app_account_notifications')|e ~ '">' ~ 'email.settings'|trans|e ~ '</a>'})|raw -}}
             {% endblock %}
         </p>
     </div>

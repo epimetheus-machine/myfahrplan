@@ -8,7 +8,7 @@
     </p>
 
     <header class="hstack gap-3 flex-wrap mb-4">
-        <h1 class="text-3xl mb-0">{{ speaker.name }}</h1>
+        <h1 class="text-xl mb-0">{{ speaker.name }}</h1>
         {{ include('speaker/_favorite.html.twig', {return_to: null}) }}
     </header>
     <p class="fg-2">{{ 'speaker.favorite_help'|trans }}</p>
@@ -16,7 +16,7 @@
     {% for item in conferences %}
         {% set conference = item.conference %}
         <section class="mb-4" aria-labelledby="conference-{{ loop.index }}">
-            <h2 class="text-xl mb-1" id="conference-{{ loop.index }}"><a href="{{ path('app_schedule', {slug: conference.slug}) }}">{{ conference.title }}</a></h2>
+            <h2 class="text-lg mb-1" id="conference-{{ loop.index }}"><a href="{{ path('app_schedule', {slug: conference.slug}) }}">{{ conference.title }}</a></h2>
             <p class="fg-2 text-sm mb-2">{{ include('admin/conferences/_dates.html.twig') }}</p>
             <ul class="list-unstyled speaker-talks">
                 {% for talk in item.talks %}

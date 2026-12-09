@@ -37,7 +37,7 @@ final class NotificationSettingsTest extends WebTestCase
 
     public function testDefaultsAreOff(): void
     {
-        $crawler = $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account/notifications');
 
         self::assertSelectorTextContains('#notifications', 'Sent to ada@example.org.');
         self::assertCount(0, $crawler->filter('#notifications input[type="checkbox"]:checked'));
@@ -55,7 +55,7 @@ final class NotificationSettingsTest extends WebTestCase
         $form['notifications[ntfyToken]'] = 'tk_secret';
         $this->client->submit($form);
 
-        self::assertResponseRedirects('/account#notifications');
+        self::assertResponseRedirects('/account/notifications');
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.alert', 'Your notification settings have been saved.');
         $settings = $this->settings();
@@ -103,7 +103,7 @@ final class NotificationSettingsTest extends WebTestCase
         $this->client->followRedirect();
 
         $this->client->submitForm('Send a test message');
-        self::assertResponseRedirects('/account#notifications');
+        self::assertResponseRedirects('/account/notifications');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.alert', 'A test message has been sent to your ntfy topic.');
         self::assertSame('Test from myFahrplan', NtfyServer::requests()[0]['body']['title']);
@@ -130,7 +130,7 @@ final class NotificationSettingsTest extends WebTestCase
 
     private function form(): Form
     {
-        $crawler = $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account/notifications');
 
         return $crawler->selectButton('Save notification settings')->form();
     }

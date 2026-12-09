@@ -1,0 +1,30 @@
+{% extends 'account/_layout.html.twig' %}
+
+{% block account %}
+    <section aria-labelledby="profile-heading">
+        <h2 class="visually-hidden" id="profile-heading">{{ 'account.profile'|trans }}</h2>
+        <p class="fg-2">{{ 'account.email'|trans({email: app.user.email}) }}</p>
+        {% if email_enabled and not app.user.emailVerified %}
+            <div class="alert theme-warning mb-3" id="verify-email" role="status">
+                <div class="vstack gap-2 align-items-start">
+                    <p class="mb-0">{{ 'account.email_unverified'|trans }}</p>
+                    <form method="post" action="{{ path('app_account_resend_verification') }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('resend-verification') }}">
+                        <button class="btn btn-outline theme-warning btn-sm" type="submit">{{ 'account.resend_verification'|trans }}</button>
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+        <p class="fg-2" id="your-groups">
+            {% if groups is empty %}
+                {{ 'account.groups.none'|trans }}
+            {% else %}
+                {{ 'account.groups.list'|trans({count: groups|length, groups: groups|map(g => g.name)|join(', ')}) }}
+            {% endif %}
+        </p>
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <button class="btn btn-solid theme-primary" type="submit">{{ 'account.save_profile'|trans }}</button>
+        {{ form_end(form) }}
+    </section>
+{% endblock %}

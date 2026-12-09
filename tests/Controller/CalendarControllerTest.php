@@ -38,11 +38,11 @@ final class CalendarControllerTest extends WebTestCase
     {
         $client = $this->createLoggedInClient();
 
-        $client->request('GET', '/account');
+        $client->request('GET', '/account/calendar');
         self::assertSelectorTextContains('#calendar', 'Your feed is off.');
 
         $client->submitForm('Create feed URL');
-        self::assertResponseRedirects('/account#calendar');
+        self::assertResponseRedirects('/account/calendar');
         $crawler = $client->followRedirect();
 
         $url = (string) $crawler->filter('#calendar-url')->attr('value');
@@ -51,7 +51,7 @@ final class CalendarControllerTest extends WebTestCase
         self::assertSelectorTextContains('#calendar', 'Your feed is on.');
 
         // The URL is only shown once, and the token itself is not stored.
-        $client->request('GET', '/account');
+        $client->request('GET', '/account/calendar');
         self::assertSelectorNotExists('#calendar-url');
         $user = self::findUser('ada@example.org');
         self::assertNotNull($user);
@@ -172,7 +172,7 @@ final class CalendarControllerTest extends WebTestCase
         $client = $this->createLoggedInClient();
         $first = $this->createFeed($client);
 
-        $client->request('GET', '/account');
+        $client->request('GET', '/account/calendar');
         $client->submitForm('Create new URL');
         $second = (string) $client->followRedirect()->filter('#calendar-url')->attr('value');
         self::assertNotSame($first, $second);
@@ -182,7 +182,7 @@ final class CalendarControllerTest extends WebTestCase
         $client->request('GET', $second);
         self::assertResponseIsSuccessful();
 
-        $client->request('GET', '/account');
+        $client->request('GET', '/account/calendar');
         $client->submitForm('Turn off feed');
         $client->followRedirect();
         self::assertSelectorTextContains('.alert', 'Your calendar feed has been turned off.');
@@ -246,7 +246,7 @@ final class CalendarControllerTest extends WebTestCase
 
     private function createFeed(KernelBrowser $client): string
     {
-        $client->request('GET', '/account');
+        $client->request('GET', '/account/calendar');
         $client->submitForm('Create feed URL');
 
         return (string) $client->followRedirect()->filter('#calendar-url')->attr('value');

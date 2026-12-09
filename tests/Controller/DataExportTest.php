@@ -66,7 +66,7 @@ final class DataExportTest extends WebTestCase
         $entityManager->persist(new TalkComment($grace, $talk, 'Grace was here.', $now));
         $entityManager->flush();
 
-        $client->request('GET', '/account');
+        $client->request('GET', '/account/data');
         $client->clickLink('Download your data');
 
         self::assertResponseIsSuccessful();

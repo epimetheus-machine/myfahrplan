@@ -3,11 +3,11 @@
 {% block title %}{{ 'admin.conference.add'|trans }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1 class="text-3xl mb-4">{{ 'admin.title'|trans }}</h1>
+    <h1 class="text-xl mb-4">{{ 'admin.title'|trans }}</h1>
     {{ include('admin/_nav.html.twig') }}
 
     <div class="narrow">
-        <h2 class="text-xl mb-2">{{ 'admin.conference.add'|trans }}</h2>
+        <h2 class="text-lg mb-2">{{ 'admin.conference.add'|trans }}</h2>
         <p class="fg-2 mb-4">{{ 'admin.conference.add_lead'|trans }}</p>
 
         {{ form_start(form) }}
