@@ -85,7 +85,9 @@ or a private network are refused.
 
 ### Planning
 
-Logged-in users see the imported conferences on the start page. The schedule of a
+Logged-in users see the imported conferences on the start page: first *your
+conferences*, where you marked a talk or that one of your groups is for, then the
+others. The schedule of a
 conference can be filtered by day, room, track, your marks and tags, or searched
 by title and speaker. It can be shown as a list or as a timeline with a column per
 room; filtered to your marks, the timeline shows your plan for each day. On each talk you can set a mark (*attending*, *maybe* or

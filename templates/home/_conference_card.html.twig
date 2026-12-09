@@ -1,0 +1,17 @@
+{#- A conference on the dashboard. Variables: conference, talk_counts, mark_counts, group_names. -#}
+{% set id = conference.id.toRfc4122 %}
+<li class="card">
+    <div class="card-body">
+        <h3 class="text-md fw-semibold mb-1"><a href="{{ path('app_schedule', {slug: conference.slug}) }}">{{ conference.title }}</a></h3>
+        <p class="fg-2 mb-0">
+            {{ include('admin/conferences/_dates.html.twig') }}
+            · {{ 'dashboard.talks'|trans({count: talk_counts[id] ?? 0}) }}
+            {% if mark_counts[id] ?? 0 %}
+                · <a href="{{ path('app_schedule', {slug: conference.slug, mark: 'marked'}) }}">{{ 'dashboard.marked'|trans({count: mark_counts[id]}) }}</a>
+            {% endif %}
+        </p>
+        {% if group_names[id] is defined %}
+            <p class="fg-2 text-sm mb-0 mt-1 icon-text">{{ ux_icon('lucide:users') }} {{ 'dashboard.groups'|trans({count: group_names[id]|length, groups: group_names[id]|join(', ')}) }}</p>
+        {% endif %}
+    </div>
+</li>
