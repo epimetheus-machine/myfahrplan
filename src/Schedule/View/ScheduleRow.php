@@ -4,6 +4,7 @@ namespace App\Schedule\View;
 
 use App\Entity\Talk;
 use App\Entity\TalkMark;
+use App\Entity\TalkWatch;
 
 /**
  * A talk in the schedule, with what the current user stored about it.
@@ -22,11 +23,12 @@ final readonly class ScheduleRow
         public int $commentCount,
         public array $groupMarks = [],
         public bool $favoriteSpeaker = false,
+        public ?TalkWatch $watch = null,
     ) {
     }
 
     public function hasUserData(): bool
     {
-        return null !== $this->mark || [] !== $this->tags || $this->commentCount > 0;
+        return null !== $this->mark || null !== $this->watch || [] !== $this->tags || $this->commentCount > 0;
     }
 }

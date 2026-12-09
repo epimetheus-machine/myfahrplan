@@ -18,6 +18,10 @@ final readonly class ScheduleFilter
     public const string GROUPS = 'groups';
     /** Talks of the user's favorite speakers. */
     public const string FAVORITES = 'favorites';
+    /** Talks the user watched, at the venue or as a recording. */
+    public const string WATCHED = 'watched';
+    /** Talks the user hasn't watched yet. */
+    public const string UNWATCHED = 'unwatched';
     /** The day value for all days, in place of the default day. */
     public const string ALL_DAYS = 'all';
 
@@ -27,7 +31,7 @@ final readonly class ScheduleFilter
         /** Room id. */
         public ?string $room = null,
         public ?string $track = null,
-        /** A MarkLevel value, MARKED, UNMARKED, GROUPS or FAVORITES. */
+        /** A MarkLevel value, MARKED, UNMARKED, WATCHED, UNWATCHED, GROUPS or FAVORITES. */
         public ?string $mark = null,
         public ?string $tag = null,
         /** Searched in title, subtitle, speakers and track. */
@@ -51,7 +55,7 @@ final readonly class ScheduleFilter
         $day = $value('day');
         $room = $value('room');
         $mark = $value('mark');
-        $markValues = [self::MARKED, self::UNMARKED, self::GROUPS, self::FAVORITES, ...array_map(static fn (MarkLevel $level): string => $level->value, MarkLevel::cases())];
+        $markValues = [self::MARKED, self::UNMARKED, self::WATCHED, self::UNWATCHED, self::GROUPS, self::FAVORITES, ...array_map(static fn (MarkLevel $level): string => $level->value, MarkLevel::cases())];
 
         $validDay = null !== $day && 1 === preg_match('/^\d{4}-\d{2}-\d{2}$/', $day);
 

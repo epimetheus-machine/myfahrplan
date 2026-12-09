@@ -43,7 +43,7 @@
                     <label class="form-label" for="filter-mark">{{ 'schedule.filter.mark'|trans }}</label>
                     <select class="form-control form-control-caret" id="filter-mark" name="mark">
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
-                        {% for value in ['marked', 'attending', 'maybe', 'watch_later', 'unmarked']|merge(view.inGroup ? ['groups'] : [])|merge(view.favoriteSpeakerIds is not empty ? ['favorites'] : []) %}
+                        {% for value in ['marked', 'attending', 'maybe', 'watch_later', 'unmarked', 'watched', 'unwatched']|merge(view.inGroup ? ['groups'] : [])|merge(view.favoriteSpeakerIds is not empty ? ['favorites'] : []) %}
                             <option value="{{ value }}"{% if filter.mark == value %} selected{% endif %}>{{ ('schedule.filter.mark_' ~ value)|trans }}</option>
                         {% endfor %}
                     </select>
@@ -154,6 +154,7 @@
                             </div>
                             <div class="talk-actions">
                                 {{ include('talk/_mark.html.twig', {mark: row.mark, compact: true}) }}
+                                {{ include('talk/_watch.html.twig', {watch: row.watch, compact: true}) }}
                             </div>
                         </li>
                     {% endfor %}

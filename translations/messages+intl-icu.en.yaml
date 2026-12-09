@@ -125,6 +125,8 @@ schedule:
         mark_maybe: Maybe
         mark_watch_later: Watch later
         mark_unmarked: Not marked
+        mark_watched: Watched
+        mark_unwatched: Not watched yet
         mark_groups: Marked by your groups
         mark_favorites: With your favorite speakers
     group_marks: '{count, plural, one {# person from your groups marked this talk} other {# people from your groups marked this talk}}'
@@ -138,6 +140,12 @@ schedule:
         timeline: Timeline
     timeline:
         no_room: No room
+
+watch:
+    title: Watched
+    label: 'Whether you watched "{title}"'
+    venue: Watched at the venue
+    recording: Watched the recording
 
 mark:
     label: 'Your mark for "{title}"'

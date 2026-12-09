@@ -5,6 +5,7 @@ namespace App\Tests\Controller;
 use App\Entity\Conference;
 use App\Entity\ImportTrigger;
 use App\Entity\Room;
+use App\Entity\TalkWatch;
 use App\Entity\User;
 use App\Schedule\ScheduleImporter;
 use App\Tests\AccountFactoryTrait;
@@ -186,6 +187,72 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertMatchesRegularExpression('/value="none"[^>]*aria-pressed="true"[^>]*title="Maybe"/s', $fragment);
         // The row of the schedule takes its color from this.
         self::assertStringContainsString('data-mark="maybe"', $fragment);
+    }
+
+    public function testWatchTalkWithoutJavaScript(): void
+    {
+        [$client] = $this->setUpConference();
+
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
+        $row = $crawler->filter('.talk-row');
+        $client->submit($row->filter('.watch-form button[name="venue"]')->form());
+        self::assertResponseRedirects(self::SCHEDULE.'?q=opening#'.$row->attr('id'));
+
+        $crawler = $client->followRedirect();
+        self::assertSame('true', $crawler->filter('.talk-row button[title="Watched at the venue"]')->attr('aria-pressed'));
+        self::assertSame('false', $crawler->filter('.talk-row button[title="Watched the recording"]')->attr('aria-pressed'));
+        // Watching is separate from the marks.
+        self::assertSelectorExists('.talk-row .mark-form[data-mark="none"]');
+
+        $this->assertTitles($client, ['mark' => 'watched'], ['Opening Ceremony']);
+        $this->assertTitles($client, ['mark' => 'unwatched'], ['Mapping the Rails', 'Soldering Workshop']);
+
+        // Both kinds are independent toggles.
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
+        $client->submit($crawler->filter('.talk-row button[title="Watched the recording"]')->form());
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
+        $client->submit($crawler->filter('.talk-row button[title="Watched at the venue"]')->form());
+        $crawler = $client->followRedirect();
+        self::assertSame('false', $crawler->filter('.talk-row button[title="Watched at the venue"]')->attr('aria-pressed'));
+        self::assertSame('true', $crawler->filter('.talk-row button[title="Watched the recording"]')->attr('aria-pressed'));
+        $this->assertTitles($client, ['mark' => 'watched'], ['Opening Ceremony']);
+
+        // Clearing the last kind removes the record.
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
+        $client->submit($crawler->filter('.talk-row button[title="Watched the recording"]')->form());
+        $this->assertTitles($client, ['mark' => 'watched'], []);
+        self::assertSame(0, self::entityManager()->getRepository(TalkWatch::class)->count());
+    }
+
+    public function testWatchWithHtmx(): void
+    {
+        [$client] = $this->setUpConference();
+        $crawler = $client->request('GET', self::OPENING);
+        $form = $crawler->filter('.watch-form button[name="recording"]')->form();
+
+        $client->request('POST', $form->getUri(), $form->getPhpValues(), server: ['HTTP_HX_REQUEST' => 'true']);
+
+        self::assertResponseIsSuccessful();
+        $fragment = (string) $client->getResponse()->getContent();
+        self::assertStringStartsWith('<form class="watch-form"', trim($fragment));
+        self::assertStringContainsString('data-watched="true"', $fragment);
+        self::assertMatchesRegularExpression('/name="recording" value="0"[^>]*aria-pressed="true"/s', $fragment);
+        self::assertMatchesRegularExpression('/name="venue" value="1"[^>]*aria-pressed="false"/s', $fragment);
+    }
+
+    public function testWatchingIsPrivate(): void
+    {
+        [$client] = $this->setUpConference();
+        $crawler = $client->request('GET', self::OPENING);
+        $client->submit($crawler->filter('.watch-form button[name="venue"]')->form());
+
+        $client->loginUser(self::createUser('grace@example.org', 'Grace'));
+        $crawler = $client->request('GET', self::OPENING);
+        self::assertSame('false', $crawler->filter('.watch-form button[name="venue"]')->attr('aria-pressed'));
+        $this->assertTitles($client, ['mark' => 'watched'], []);
+
+        $client->request('POST', (string) $crawler->filter('.watch-form')->attr('action'), ['_token' => 'invalid', 'venue' => '1']);
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testMarkRequiresCsrfToken(): void

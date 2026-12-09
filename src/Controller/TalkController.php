@@ -7,12 +7,15 @@ use App\Entity\Talk;
 use App\Entity\TalkComment;
 use App\Entity\TalkMark;
 use App\Entity\TalkTag;
+use App\Entity\TalkWatch;
 use App\Entity\User;
 use App\Entity\Visibility;
+use App\Entity\WatchKind;
 use App\Form\TalkCommentType;
 use App\Repository\GroupMembershipRepository;
 use App\Repository\TalkMarkRepository;
 use App\Repository\TalkTagRepository;
+use App\Repository\TalkWatchRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -76,6 +79,45 @@ final class TalkController extends AbstractController
                 'compact' => $payload->getBoolean('compact'),
                 'return_to' => $this->returnPath($request),
                 'in_group' => $inGroup,
+            ]);
+        }
+
+        return $this->redirectBack($request, $talk);
+    }
+
+    /**
+     * Sets or clears whether the user watched the talk, per kind: each
+     * button sends its kind with 1 or 0.
+     */
+    #[Route('/watch', name: 'app_talk_watch', methods: ['POST'])]
+    #[IsCsrfTokenValid('talk')]
+    public function watch(Talk $talk, Request $request, #[CurrentUser] User $user, TalkWatchRepository $watches): Response
+    {
+        $payload = $request->getPayload();
+        $watch = $watches->findOneByUserAndTalk($user, $talk) ?? new TalkWatch($user, $talk);
+
+        foreach (WatchKind::cases() as $kind) {
+            if ($payload->has($kind->value)) {
+                $watch->setWatched($kind, $payload->getBoolean($kind->value), $this->clock->now());
+            }
+        }
+
+        if ($watch->isEmpty()) {
+            if ($this->entityManager->contains($watch)) {
+                $this->entityManager->remove($watch);
+            }
+            $watch = null;
+        } else {
+            $this->entityManager->persist($watch);
+        }
+        $this->entityManager->flush();
+
+        if ($request->headers->has('HX-Request')) {
+            return $this->render('talk/_watch.html.twig', [
+                'talk' => $talk,
+                'watch' => $watch,
+                'compact' => $payload->getBoolean('compact'),
+                'return_to' => $this->returnPath($request),
             ]);
         }
 
