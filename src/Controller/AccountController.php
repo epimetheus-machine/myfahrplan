@@ -22,6 +22,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,72 +40,101 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class AccountController extends AbstractController
 {
     #[Route('/account', name: 'app_account', methods: ['GET', 'POST'])]
-    public function index(
+    public function profile(
         Request $request,
         #[CurrentUser] User $user,
         EntityManagerInterface $entityManager,
-        UserPasswordHasherInterface $passwordHasher,
-        Security $security,
         GroupRepository $groups,
-        NotificationSettingsRepository $notificationSettings,
         MailerStatus $mailerStatus,
     ): Response {
-        $profileForm = $this->container->get('form.factory')->createNamed('profile', ProfileType::class, $user);
-        $profileForm->handleRequest($request);
-        if ($profileForm->isSubmitted() && $profileForm->isValid()) {
+        $form = $this->container->get('form.factory')->createNamed('profile', ProfileType::class, $user);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->flush();
             $this->addFlash('success', 'account.flash.profile_saved');
 
             return $this->redirectToRoute('app_account');
         }
 
-        $passwordData = new ChangePasswordData();
-        $passwordForm = $this->container->get('form.factory')->createNamed('password', ChangePasswordType::class, $passwordData);
-        $passwordForm->handleRequest($request);
-        if ($passwordForm->isSubmitted() && $passwordForm->isValid()) {
-            $user->setPassword($passwordHasher->hashPassword($user, $passwordData->newPassword));
+        if ($form->isSubmitted()) {
+            // Do not show invalid profile changes in the navigation.
+            $entityManager->refresh($user);
+        }
+
+        return $this->render('account/profile.html.twig', [
+            'form' => $form,
+            'email_enabled' => $mailerStatus->isEnabled(),
+            'groups' => $groups->findByUser($user),
+        ], $this->statusFor($form));
+    }
+
+    #[Route('/account/password', name: 'app_account_password', methods: ['GET', 'POST'])]
+    public function password(
+        Request $request,
+        #[CurrentUser] User $user,
+        EntityManagerInterface $entityManager,
+        UserPasswordHasherInterface $passwordHasher,
+        Security $security,
+    ): Response {
+        $data = new ChangePasswordData();
+        $form = $this->container->get('form.factory')->createNamed('password', ChangePasswordType::class, $data);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $user->setPassword($passwordHasher->hashPassword($user, $data->newPassword));
             $entityManager->flush();
             // Keep the current session valid with the new password hash.
             $security->login($user, 'form_login', 'main');
             $this->addFlash('success', 'account.flash.password_changed');
 
-            return $this->redirectToRoute('app_account');
+            return $this->redirectToRoute('app_account_password');
         }
 
+        return $this->render('account/password.html.twig', ['form' => $form], $this->statusFor($form));
+    }
+
+    #[Route('/account/calendar', name: 'app_account_calendar_settings', methods: ['GET'])]
+    public function calendar(): Response
+    {
+        return $this->render('account/calendar.html.twig', [
+            'max_alarm' => FeedOptions::MAX_ALARM_MINUTES,
+        ]);
+    }
+
+    #[Route('/account/notifications', name: 'app_account_notifications', methods: ['GET', 'POST'])]
+    public function notifications(
+        Request $request,
+        #[CurrentUser] User $user,
+        EntityManagerInterface $entityManager,
+        NotificationSettingsRepository $notificationSettings,
+        MailerStatus $mailerStatus,
+    ): Response {
         $settings = $notificationSettings->findForUser($user);
-        $settingsData = NotificationSettingsData::fromSettings($settings);
-        $notificationForm = $this->container->get('form.factory')->createNamed('notifications', NotificationSettingsType::class, $settingsData);
-        $notificationForm->handleRequest($request);
-        if ($notificationForm->isSubmitted() && $notificationForm->isValid()) {
-            $settingsData->applyTo($settings);
+        $data = NotificationSettingsData::fromSettings($settings);
+        $form = $this->container->get('form.factory')->createNamed('notifications', NotificationSettingsType::class, $data);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $data->applyTo($settings);
             $entityManager->persist($settings);
             $entityManager->flush();
             $this->addFlash('success', 'account.flash.notifications_saved');
 
-            return $this->redirectToRoute('app_account', ['_fragment' => 'notifications']);
-        }
-
-        if ($profileForm->isSubmitted()) {
-            // Do not show invalid profile changes in the navigation.
-            $entityManager->refresh($user);
+            return $this->redirectToRoute('app_account_notifications');
         }
 
         $emailEnabled = $mailerStatus->isEnabled();
-        $invalid = false;
-        foreach ([$profileForm, $passwordForm, $notificationForm] as $form) {
-            $invalid = $invalid || ($form->isSubmitted() && !$form->isValid());
-        }
 
-        return $this->render('account/index.html.twig', [
-            'profile_form' => $profileForm,
-            'password_form' => $passwordForm,
-            'notification_form' => $notificationForm,
+        return $this->render('account/notifications.html.twig', [
+            'form' => $form,
             'notification_settings' => $settings,
             'email_enabled' => $emailEnabled,
             'can_test_email' => $emailEnabled && $user->isEmailVerified() && [] !== $settings->getTypes(NotificationChannel::Email),
-            'max_alarm' => FeedOptions::MAX_ALARM_MINUTES,
-            'groups' => $groups->findByUser($user),
-        ], new Response(status: $invalid ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+        ], $this->statusFor($form));
+    }
+
+    #[Route('/account/data', name: 'app_account_data', methods: ['GET'])]
+    public function data(): Response
+    {
+        return $this->render('account/data.html.twig');
     }
 
     /**
@@ -180,6 +210,14 @@ final class AccountController extends AbstractController
             }
         }
 
-        return $this->redirectToRoute('app_account', ['_fragment' => 'notifications']);
+        return $this->redirectToRoute('app_account_notifications');
+    }
+
+    /**
+     * @param FormInterface<mixed> $form
+     */
+    private function statusFor(FormInterface $form): Response
+    {
+        return new Response(status: $form->isSubmitted() && !$form->isValid() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
     }
 }

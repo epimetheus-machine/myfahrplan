@@ -18,6 +18,29 @@ final class AccountControllerTest extends WebTestCase
         self::assertResponseRedirects('http://localhost/login');
     }
 
+    public function testTabs(): void
+    {
+        $client = self::createClient();
+        $client->loginUser(self::createUser());
+
+        $pages = [
+            '/account' => 'Profile',
+            '/account/password' => 'Password',
+            '/account/calendar' => 'Calendar',
+            '/account/notifications' => 'Notifications',
+            '/account/data' => 'Your data',
+        ];
+        foreach ($pages as $path => $tab) {
+            $crawler = $client->request('GET', $path);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('h1', 'Your account');
+            self::assertCount(5, $crawler->filter('main .nav-underline .nav-link'));
+            self::assertSelectorTextSame('main .nav-underline a[aria-current="page"]', $tab);
+            self::assertSelectorExists('main .nav-underline a.active[href="'.$path.'"]');
+            self::assertPageTitleContains($tab.' – Your account');
+        }
+    }
+
     public function testChangeDisplayName(): void
     {
         $client = self::createClient(server: ['HTTP_ORIGIN' => 'http://localhost']);
@@ -51,13 +74,13 @@ final class AccountControllerTest extends WebTestCase
         $client = self::createClient(server: ['HTTP_ORIGIN' => 'http://localhost']);
         $client->loginUser(self::createUser());
 
-        $client->request('GET', '/account');
+        $client->request('GET', '/account/password');
         $client->submitForm('Change password', [
             'password[currentPassword]' => self::PASSWORD,
             'password[newPassword][first]' => 'a much better password',
             'password[newPassword][second]' => 'a much better password',
         ]);
-        self::assertResponseRedirects('/account');
+        self::assertResponseRedirects('/account/password');
 
         // The user stays logged in with the new password hash.
         $client->followRedirect();
@@ -74,7 +97,7 @@ final class AccountControllerTest extends WebTestCase
         $client = self::createClient(server: ['HTTP_ORIGIN' => 'http://localhost']);
         $client->loginUser(self::createUser());
 
-        $client->request('GET', '/account');
+        $client->request('GET', '/account/password');
         $client->submitForm('Change password', [
             'password[currentPassword]' => 'not my password',
             'password[newPassword][first]' => 'a much better password',

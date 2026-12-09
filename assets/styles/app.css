@@ -179,7 +179,8 @@
     }
 
     .day-heading {
-        font-size: clamp(1.25rem, 3vw + 0.5rem, 1.75rem);
+        /* One step below the page heading (.text-xl). */
+        font-size: clamp(1.125rem, 1rem + 0.625vw, 1.25rem);
         position: sticky;
         top: 0;
         z-index: 1;

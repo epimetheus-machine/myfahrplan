@@ -3,7 +3,7 @@
 {% block title %}{{ 'admin.invitation.title'|trans }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1 class="text-3xl mb-4">{{ 'admin.title'|trans }}</h1>
+    <h1 class="text-xl mb-4">{{ 'admin.title'|trans }}</h1>
     {{ include('admin/_nav.html.twig') }}
 
     {% if not registration_mode.allowsInvitations() %}
@@ -20,7 +20,7 @@
     {% endif %}
 
     <section class="mb-5 narrow" aria-labelledby="new-invitation-heading">
-        <h2 class="text-xl mb-3" id="new-invitation-heading">{{ 'admin.invitation.new'|trans }}</h2>
+        <h2 class="text-lg mb-3" id="new-invitation-heading">{{ 'admin.invitation.new'|trans }}</h2>
         {{ form_start(form) }}
             {{ form_widget(form) }}
             <button class="btn btn-solid theme-primary" type="submit">{{ 'admin.invitation.create'|trans }}</button>
@@ -28,7 +28,7 @@
     </section>
 
     <section aria-labelledby="invitations-heading">
-        <h2 class="text-xl mb-3" id="invitations-heading">{{ 'admin.invitation.list'|trans }}</h2>
+        <h2 class="text-lg mb-3" id="invitations-heading">{{ 'admin.invitation.list'|trans }}</h2>
         {% if invitations is empty %}
             <p class="fg-2">{{ 'admin.invitation.none'|trans }}</p>
         {% else %}

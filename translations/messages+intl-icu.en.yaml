@@ -219,6 +219,13 @@ invitation:
 
 account:
     title: Your account
+    nav:
+        label: Account
+        profile: Profile
+        password: Password
+        calendar: Calendar
+        notifications: Notifications
+        data: Your data
     export:
         title: Your data
         lead: Download everything you have stored here as a JSON file — your profile, groups, marks, notes, tags, favorite speakers and notifications.

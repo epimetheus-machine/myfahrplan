@@ -1,0 +1,49 @@
+{% extends 'account/_layout.html.twig' %}
+
+{% block account %}
+    <section id="notifications" aria-labelledby="notifications-heading">
+        <h2 class="visually-hidden" id="notifications-heading">{{ 'account.notifications.title'|trans }}</h2>
+        <p>{{ 'account.notifications.lead'|trans }}</p>
+        {{ form_start(form) }}
+            {% if email_enabled %}
+                <fieldset class="mb-4">
+                    <legend class="text-lg fw-semibold">{{ 'account.notifications.email_title'|trans }}</legend>
+                    <p class="fg-2 text-sm">{{ 'account.notifications.email_help'|trans({email: app.user.email}) }}</p>
+                    {% if not app.user.emailVerified %}
+                        <p class="fg-2 text-sm">{{ 'account.notifications.email_unverified'|trans }}</p>
+                    {% endif %}
+                    {{ form_row(form.email, {label: false}) }}
+                </fieldset>
+            {% else %}
+                {% do form.email.setRendered %}
+                <p class="fg-2">{{ 'account.notifications.email_unavailable'|trans }}</p>
+            {% endif %}
+            <fieldset class="mb-4">
+                <legend class="text-lg fw-semibold">{{ 'account.notifications.ntfy_title'|trans }}</legend>
+                <p class="fg-2 text-sm">{{ 'account.notifications.ntfy_help'|trans }}</p>
+                {{ form_row(form.ntfy, {label: false}) }}
+                {{ form_row(form.ntfyUrl) }}
+                {{ form_row(form.ntfyToken) }}
+                {% if not form.removeNtfyToken.rendered %}{{ form_row(form.removeNtfyToken) }}{% endif %}
+            </fieldset>
+            <button class="btn btn-solid theme-primary" type="submit">{{ 'account.notifications.save'|trans }}</button>
+        {{ form_end(form) }}
+
+        {% if can_test_email or notification_settings.ntfyUrl %}
+            <div class="hstack gap-2 flex-wrap mt-3">
+                {% if can_test_email %}
+                    <form method="post" action="{{ path('app_account_notification_test', {channel: 'email'}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('notification-test') }}">
+                        <button class="btn btn-outline theme-primary btn-sm" type="submit">{{ 'account.notifications.test_email'|trans }}</button>
+                    </form>
+                {% endif %}
+                {% if notification_settings.ntfyUrl %}
+                    <form method="post" action="{{ path('app_account_notification_test', {channel: 'ntfy'}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('notification-test') }}">
+                        <button class="btn btn-outline theme-primary btn-sm" type="submit">{{ 'account.notifications.test_ntfy'|trans }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

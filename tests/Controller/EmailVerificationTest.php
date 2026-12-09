@@ -101,11 +101,13 @@ final class EmailVerificationTest extends WebTestCase
         $this->client->loginUser($user);
         $this->client->disableReboot();
 
-        $this->client->request('GET', '/account');
-        self::assertSelectorTextContains('#verify-email', 'not confirmed yet');
+        $this->client->request('GET', '/account/notifications');
         self::assertSelectorTextContains('#notifications', 'once you have confirmed your address');
         // No test e-mail before the address is confirmed.
         self::assertSelectorNotExists('#notifications button:contains("Send a test e-mail")');
+
+        $this->client->request('GET', '/account');
+        self::assertSelectorTextContains('#verify-email', 'not confirmed yet');
 
         for ($i = 1; $i <= 3; ++$i) {
             $this->client->submitForm('Send the confirmation e-mail again');

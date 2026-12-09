@@ -3,13 +3,13 @@
 {% block title %}{{ group.name }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1 class="text-3xl mb-4">{{ 'admin.title'|trans }}</h1>
+    <h1 class="text-xl mb-4">{{ 'admin.title'|trans }}</h1>
     {{ include('admin/_nav.html.twig') }}
 
-    <h2 class="text-2xl mb-4">{{ group.name }}</h2>
+    <h2 class="text-lg mb-4">{{ group.name }}</h2>
 
     <section class="mb-5" id="members" aria-labelledby="members-heading">
-        <h3 class="text-xl mb-3" id="members-heading">{{ 'admin.group.members'|trans }}</h3>
+        <h3 class="text-md fw-semibold mb-3" id="members-heading">{{ 'admin.group.members'|trans }}</h3>
         {% if memberships is empty %}
             <p class="fg-2">{{ 'admin.group.no_members'|trans }}</p>
         {% else %}
@@ -43,7 +43,7 @@
     </section>
 
     <section class="mb-5 narrow" aria-labelledby="settings-heading">
-        <h3 class="text-xl mb-3" id="settings-heading">{{ 'admin.group.settings'|trans }}</h3>
+        <h3 class="text-md fw-semibold mb-3" id="settings-heading">{{ 'admin.group.settings'|trans }}</h3>
         {{ form_start(form) }}
             {{ form_widget(form) }}
             <button class="btn btn-solid theme-primary" type="submit">{{ 'admin.group.save'|trans }}</button>

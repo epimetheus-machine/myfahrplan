@@ -1,0 +1,51 @@
+{% extends 'account/_layout.html.twig' %}
+
+{% block account %}
+    <section id="calendar" aria-labelledby="calendar-heading">
+        <h2 class="visually-hidden" id="calendar-heading">{{ 'account.calendar.title'|trans }}</h2>
+        <p>{{ 'account.calendar.lead'|trans }}</p>
+
+        {% for url in app.flashes('calendar_url') %}
+            <div class="alert theme-success mb-3" role="status">
+                <div class="vstack gap-2 w-100">
+                    <p class="mb-0">{{ 'account.calendar.created'|trans }}</p>
+                    <input class="form-control font-monospace user-select-all" id="calendar-url" type="text" value="{{ url }}" readonly aria-label="{{ 'account.calendar.url'|trans }}">
+                    <a class="icon-text" href="{{ url|replace({'https://': 'webcal://', 'http://': 'webcal://'}) }}">{{ ux_icon('lucide:calendar-plus') }} {{ 'account.calendar.subscribe'|trans }}</a>
+                </div>
+            </div>
+        {% endfor %}
+
+        {% if app.user.hasCalendarFeed() %}
+            <p class="fg-2">{{ 'account.calendar.active'|trans }}</p>
+            <div class="hstack gap-2 flex-wrap">
+                <form method="post" action="{{ path('app_account_calendar') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('calendar') }}">
+                    <button class="btn btn-outline theme-primary" type="submit">{{ 'account.calendar.rotate'|trans }}</button>
+                </form>
+                <form method="post" action="{{ path('app_account_calendar_disable') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('calendar') }}">
+                    <button class="btn btn-outline theme-danger" type="submit">{{ 'account.calendar.disable'|trans }}</button>
+                </form>
+            </div>
+        {% else %}
+            <p class="fg-2">{{ 'account.calendar.inactive'|trans }}</p>
+            <form method="post" action="{{ path('app_account_calendar') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('calendar') }}">
+                <button class="btn btn-solid theme-primary" type="submit">{{ 'account.calendar.create'|trans }}</button>
+            </form>
+        {% endif %}
+
+        <details class="mt-4">
+            <summary>{{ 'account.calendar.options.title'|trans }}</summary>
+            <p class="mt-2">{{ 'account.calendar.options.lead'|trans }}</p>
+            <dl class="calendar-options">
+                <dt><code>level=attending,maybe,watch_later</code></dt>
+                <dd>{{ 'account.calendar.options.level'|trans }}</dd>
+                <dt><code>conference=…</code></dt>
+                <dd>{{ 'account.calendar.options.conference'|trans }}</dd>
+                <dt><code>alarm=15</code></dt>
+                <dd>{{ 'account.calendar.options.alarm'|trans({max: max_alarm}) }}</dd>
+            </dl>
+        </details>
+    </section>
+{% endblock %}

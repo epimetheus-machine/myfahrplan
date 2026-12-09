@@ -3,7 +3,7 @@
 {% block title %}{{ 'notification.title'|trans }} – {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1 class="text-3xl mb-4">{{ 'notification.title'|trans }}</h1>
+    <h1 class="text-xl mb-4">{{ 'notification.title'|trans }}</h1>
 
     {% if notifications is empty %}
         <p class="fg-2">{{ 'notification.empty'|trans }}</p>
