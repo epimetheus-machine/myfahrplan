@@ -56,7 +56,8 @@ final class CreateUserCommand
         }
 
         try {
-            $user = $this->registrar->register($data, null, $admin);
+            // The admin vouches for the address.
+            $user = $this->registrar->register($data, null, $admin, verified: true);
         } catch (EmailAlreadyTakenException) {
             $io->error(\sprintf('A user with the email address "%s" already exists.', $data->email));
 

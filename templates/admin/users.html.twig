@@ -24,7 +24,10 @@
                             {{ user.displayName }}
                             {% if user.admin %}<span class="badge badge-subtle theme-primary">{{ 'admin.user.admin'|trans }}</span>{% endif %}
                         </td>
-                        <td>{{ user.email }}</td>
+                        <td>
+                            {{ user.email }}
+                            {% if not user.emailVerified %}<span class="badge badge-subtle theme-warning" title="{{ 'admin.user.unverified_help'|trans }}">{{ 'admin.user.unverified'|trans }}</span>{% endif %}
+                        </td>
                         <td>{{ (group_names[user.id.toRfc4122] ?? ['–'])|join(', ') }}</td>
                         <td>{{ user.createdAt|date('Y-m-d') }}</td>
                         <td>{{ user.lastLoginAt ? user.lastLoginAt|date('Y-m-d H:i') : '–' }}</td>

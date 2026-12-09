@@ -10,12 +10,15 @@ use App\Account\RegistrationMode;
 use App\Entity\Invitation;
 use App\Form\Model\RegistrationData;
 use App\Form\RegistrationType;
+use App\Mail\MailerStatus;
+use App\Message\SendVerificationEmail;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -25,6 +28,8 @@ final class RegistrationController extends AbstractController
         private readonly Registrar $registrar,
         private readonly Security $security,
         private readonly TranslatorInterface $translator,
+        private readonly MailerStatus $mailerStatus,
+        private readonly MessageBusInterface $bus,
         #[Autowire(param: 'app.registration_mode')]
         private readonly RegistrationMode $registrationMode,
     ) {
@@ -72,7 +77,12 @@ final class RegistrationController extends AbstractController
 
             if (isset($user)) {
                 $this->security->login($user, 'form_login', 'main');
-                $this->addFlash('success', 'registration.flash.welcome');
+                if ($this->mailerStatus->isEnabled()) {
+                    $this->bus->dispatch(new SendVerificationEmail($user->getId()->toRfc4122()));
+                    $this->addFlash('success', 'registration.flash.welcome_verify');
+                } else {
+                    $this->addFlash('success', 'registration.flash.welcome');
+                }
 
                 return $this->redirectToRoute('app_home');
             }

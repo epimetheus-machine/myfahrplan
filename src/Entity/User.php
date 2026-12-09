@@ -45,6 +45,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(length: 20, enumType: Visibility::class, options: ['default' => 'private'])]
     private Visibility $defaultVisibility = Visibility::Private;
 
+    /** When the user confirmed that the e-mail address is theirs; null while unconfirmed. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $emailVerifiedAt = null;
+
     /** SHA-256 of the secret token in the calendar feed URL; null while the feed is off. */
     #[ORM\Column(length: 64, unique: true, nullable: true)]
     private ?string $calendarTokenHash = null;
@@ -78,6 +82,21 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setEmail(string $email): void
     {
         $this->email = self::normalizeEmail($email);
+    }
+
+    public function isEmailVerified(): bool
+    {
+        return null !== $this->emailVerifiedAt;
+    }
+
+    public function getEmailVerifiedAt(): ?\DateTimeImmutable
+    {
+        return $this->emailVerifiedAt;
+    }
+
+    public function markEmailVerified(\DateTimeImmutable $now): void
+    {
+        $this->emailVerifiedAt ??= $now;
     }
 
     public function getDisplayName(): string

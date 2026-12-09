@@ -50,6 +50,22 @@ docker compose exec php bin/console app:user:create you@example.org "Your Name" 
 
 As an admin, you can create invitation links under *Admin → Invitations*.
 
+### Accounts and e-mail
+
+When the instance sends e-mails (see `MAILER_DSN` below), new users get a link to
+confirm their address; until they do, they get no notifications by e-mail, and the
+account page offers to send the link again. Accounts created with `app:user:create` and
+accounts that existed before this feature count as confirmed. *Admin → Users* shows
+which addresses are not confirmed yet.
+
+*Forgot your password?* on the login page sends a link to choose a new password. It is
+valid for an hour and works once; using it also confirms the address. The page answers
+the same whether an account exists or not, and requests are limited per address and per
+client. Without e-mail, neither is offered.
+
+Both e-mails are sent by the `worker` container. The links are signed with `APP_SECRET`
+and nothing is stored for them; changing `APP_SECRET` invalidates links already sent.
+
 ### Conferences
 
 Admins add conferences under *Admin → Conferences* with the URL of the
@@ -221,7 +237,7 @@ repository.
 | `APP_SOURCE_URL` | Link to the source code shown in the footer. If you run a modified version, point it to your modified source code (AGPL-3.0 §13). |
 | `REGISTRATION_MODE` | Who can create an account: `invite` (default; with an invitation link created by an admin), `open` (anyone) or `closed` (only admins, with `app:user:create`) |
 | `TRUSTED_PROXIES` | Reverse proxies in front of the container (IPs/CIDRs or `private_ranges`) |
-| `MAILER_DSN` | How e-mails are sent, e.g. `smtp://user:pass@smtp.example.org:587` (see the [Symfony Mailer docs](https://symfony.com/doc/current/mailer.html#transport-setup)). Default `null://null`: no e-mails, and the account page says so. E-mail addresses are not verified yet, so with `REGISTRATION_MODE=open` someone could sign up with another person's address and have notifications sent there. |
+| `MAILER_DSN` | How e-mails are sent, e.g. `smtp://user:pass@smtp.example.org:587` (see the [Symfony Mailer docs](https://symfony.com/doc/current/mailer.html#transport-setup)). Default `null://null`: no e-mails, so no address confirmation, password reset or e-mail notifications. |
 | `MAILER_FROM` | Sender of the e-mails, default `myFahrplan <noreply@SERVER_NAME>` |
 
 ## Third-party assets

@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'verify_email.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <div class="narrow">
+        <h1 class="text-3xl mb-3">{{ 'verify_email.title'|trans }}</h1>
+        {% if status == 'invalid' %}
+            <p>{{ 'verify_email.invalid'|trans }}</p>
+            <p class="fg-2">{{ 'verify_email.invalid_help'|trans }}</p>
+        {% else %}
+            <p>{{ ('verify_email.' ~ status)|trans({email: email}) }}</p>
+            <a class="btn btn-solid theme-primary" href="{{ path(app.user ? 'app_account' : 'app_login') }}">{{ 'verify_email.continue'|trans }}</a>
+        {% endif %}
+    </div>
+{% endblock %}

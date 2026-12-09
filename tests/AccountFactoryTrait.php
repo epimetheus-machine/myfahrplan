@@ -17,14 +17,14 @@ trait AccountFactoryTrait
 {
     private const string PASSWORD = 'correct horse battery';
 
-    private static function createUser(string $email = 'ada@example.org', string $displayName = 'Ada', bool $admin = false, string $password = self::PASSWORD): User
+    private static function createUser(string $email = 'ada@example.org', string $displayName = 'Ada', bool $admin = false, string $password = self::PASSWORD, bool $verified = true): User
     {
         $data = new RegistrationData();
         $data->email = $email;
         $data->displayName = $displayName;
         $data->plainPassword = $password;
 
-        return self::getContainer()->get(Registrar::class)->register($data, null, $admin);
+        return self::getContainer()->get(Registrar::class)->register($data, null, $admin, $verified);
     }
 
     /**

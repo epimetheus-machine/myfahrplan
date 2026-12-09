@@ -1,6 +1,6 @@
 {#
  # Form theme for Bootstrap 6: every row is a .form-field grid, inputs get
- # .form-control (or .check for checkboxes and radios), and errors are shown
+ # .form-control (or .check and .radio), and errors are shown
  # as .invalid-feedback below the field.
  #}
 {% use 'form_div_layout.html.twig' %}
@@ -69,7 +69,7 @@
 {%- endblock checkbox_widget -%}
 
 {%- block radio_widget -%}
-    {%- set attr = attr|merge({class: ('check ' ~ attr.class|default(''))|trim}) -%}
+    {%- set attr = attr|merge({class: ('radio ' ~ attr.class|default(''))|trim}) -%}
     {{- parent() -}}
 {%- endblock radio_widget -%}
 

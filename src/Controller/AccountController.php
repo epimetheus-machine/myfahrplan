@@ -11,6 +11,8 @@ use App\Form\Model\ChangePasswordData;
 use App\Form\Model\NotificationSettingsData;
 use App\Form\NotificationSettingsType;
 use App\Form\ProfileType;
+use App\Mail\MailerStatus;
+use App\Message\SendVerificationEmail;
 use App\Notification\Channel\DeliveryChannel;
 use App\Notification\Channel\DeliveryFailedException;
 use App\Repository\GroupRepository;
@@ -19,17 +21,19 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[IsGranted(User::ROLE_USER)]
 final class AccountController extends AbstractController
@@ -43,7 +47,7 @@ final class AccountController extends AbstractController
         Security $security,
         GroupRepository $groups,
         NotificationSettingsRepository $notificationSettings,
-        #[Autowire('%env(MAILER_DSN)%')] string $mailerDsn,
+        MailerStatus $mailerStatus,
     ): Response {
         $profileForm = $this->container->get('form.factory')->createNamed('profile', ProfileType::class, $user);
         $profileForm->handleRequest($request);
@@ -85,8 +89,7 @@ final class AccountController extends AbstractController
             $entityManager->refresh($user);
         }
 
-        // null://null discards e-mails: the instance does not send any.
-        $emailEnabled = !str_starts_with($mailerDsn, 'null://');
+        $emailEnabled = $mailerStatus->isEnabled();
         $invalid = false;
         foreach ([$profileForm, $passwordForm, $notificationForm] as $form) {
             $invalid = $invalid || ($form->isSubmitted() && !$form->isValid());
@@ -98,10 +101,36 @@ final class AccountController extends AbstractController
             'notification_form' => $notificationForm,
             'notification_settings' => $settings,
             'email_enabled' => $emailEnabled,
-            'can_test_email' => $emailEnabled && [] !== $settings->getTypes(NotificationChannel::Email),
+            'can_test_email' => $emailEnabled && $user->isEmailVerified() && [] !== $settings->getTypes(NotificationChannel::Email),
             'max_alarm' => FeedOptions::MAX_ALARM_MINUTES,
             'groups' => $groups->findByUser($user),
         ], new Response(status: $invalid ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * Sends the link to confirm the e-mail address again.
+     */
+    #[Route('/account/verify-email', name: 'app_account_resend_verification', methods: ['POST'])]
+    #[IsCsrfTokenValid('resend-verification')]
+    public function resendVerification(
+        #[CurrentUser] User $user,
+        MailerStatus $mailerStatus,
+        MessageBusInterface $bus,
+        RateLimiterFactoryInterface $verificationEmailLimiter,
+        TranslatorInterface $translator,
+    ): Response {
+        if (!$mailerStatus->isEnabled() || $user->isEmailVerified()) {
+            return $this->redirectToRoute('app_account');
+        }
+
+        if ($verificationEmailLimiter->create($user->getId()->toRfc4122())->consume()->isAccepted()) {
+            $bus->dispatch(new SendVerificationEmail($user->getId()->toRfc4122()));
+            $this->addFlash('success', $translator->trans('account.flash.verification_sent', ['email' => $user->getEmail()]));
+        } else {
+            $this->addFlash('danger', 'account.flash.verification_throttled');
+        }
+
+        return $this->redirectToRoute('app_account');
     }
 
     /**

@@ -19,6 +19,8 @@ messenger:
     routing:
         'App\Message\ImportSchedule': async
         'App\Message\DeliverNotifications': async
+        'App\Message\SendVerificationEmail': async
+        'App\Message\SendPasswordResetEmail': async
 
 when@test:
     messenger:

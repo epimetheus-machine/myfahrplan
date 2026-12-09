@@ -1,0 +1,10 @@
+{% extends 'email/_layout.html.twig' %}
+
+{% block body %}
+    <p>{{ 'email.verify.greeting'|trans({name: user.displayName}) }}</p>
+    <p>{{ 'email.verify.body'|trans({email: user.email}) }}</p>
+    {{ include('email/_button.html.twig', {url: url, label: 'email.verify.button'|trans}) }}
+    <p>{{ 'email.verify.validity'|trans({days: valid_days}) }}</p>
+{% endblock %}
+
+{% block footer %}{{ 'email.verify.footer'|trans }}{% endblock %}

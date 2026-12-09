@@ -73,10 +73,14 @@ class NotificationSettings
     }
 
     /**
-     * Whether notifications of this type go to the channel. ntfy also needs a topic.
+     * Whether notifications of this type go to the channel. E-mail also needs
+     * a confirmed address, ntfy a topic.
      */
     public function wants(NotificationChannel $channel, NotificationType $type): bool
     {
+        if (NotificationChannel::Email === $channel && !$this->user->isEmailVerified()) {
+            return false;
+        }
         if (NotificationChannel::Ntfy === $channel && null === $this->ntfyUrl) {
             return false;
         }

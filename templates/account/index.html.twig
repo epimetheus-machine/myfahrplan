@@ -9,6 +9,17 @@
         <section class="mb-5" aria-labelledby="profile-heading">
             <h2 class="text-xl mb-3" id="profile-heading">{{ 'account.profile'|trans }}</h2>
             <p class="fg-2">{{ 'account.email'|trans({email: app.user.email}) }}</p>
+            {% if email_enabled and not app.user.emailVerified %}
+                <div class="alert theme-warning mb-3" id="verify-email" role="status">
+                    <div class="vstack gap-2 align-items-start">
+                        <p class="mb-0">{{ 'account.email_unverified'|trans }}</p>
+                        <form method="post" action="{{ path('app_account_resend_verification') }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('resend-verification') }}">
+                            <button class="btn btn-outline theme-warning btn-sm" type="submit">{{ 'account.resend_verification'|trans }}</button>
+                        </form>
+                    </div>
+                </div>
+            {% endif %}
             <p class="fg-2" id="your-groups">
                 {% if groups is empty %}
                     {{ 'account.groups.none'|trans }}
@@ -86,6 +97,9 @@
                     <fieldset class="mb-4">
                         <legend class="text-lg fw-semibold">{{ 'account.notifications.email_title'|trans }}</legend>
                         <p class="fg-2 text-sm">{{ 'account.notifications.email_help'|trans({email: app.user.email}) }}</p>
+                        {% if not app.user.emailVerified %}
+                            <p class="fg-2 text-sm">{{ 'account.notifications.email_unverified'|trans }}</p>
+                        {% endif %}
                         {{ form_row(notification_form.email, {label: false}) }}
                     </fieldset>
                 {% else %}

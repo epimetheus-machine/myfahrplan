@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../schema.json
+rate_limiter:
+    limiters:
+        # Password reset requests per client IP address.
+        password_reset_ip:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+        # Password reset e-mails per address. Requests over the limit are
+        # silently dropped, so the response does not tell whether an account exists.
+        password_reset_email:
+            policy: sliding_window
+            limit: 3
+            interval: '1 hour'
+        # Confirmation e-mails a user can ask for again.
+        verification_email:
+            policy: sliding_window
+            limit: 3
+            interval: '1 hour'
+
+when@test:
+    rate_limiter:
+        # The test client resets the cache between requests; this storage
+        # keeps the limits for the whole test.
+        limiters:
+            password_reset_ip:
+                storage_service: app.test_rate_limiter_storage
+            password_reset_email:
+                storage_service: app.test_rate_limiter_storage
+            verification_email:
+                storage_service: app.test_rate_limiter_storage
