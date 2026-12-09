@@ -165,19 +165,13 @@
         gap: 0.75rem 1rem;
     }
 
-    .schedule-filter > summary {
-        padding: var(--bs-card-spacer-y) var(--bs-card-spacer-x);
-        cursor: pointer;
-    }
-
     .day-heading {
         /* One step below the page heading (.text-xl). */
         font-size: clamp(1.125rem, 1rem + 0.625vw, 1.25rem);
         position: sticky;
         top: 0;
         z-index: 1;
-        padding-block: 0.25rem;
-        background-color: var(--bs-bg-body);
+        padding-block: 0.25rem;        background-color: var(--bs-bg-body);
     }
 
     .schedule-list {

@@ -26,9 +26,10 @@
     {% endif %}
 
     {#- Collapsed unless a filter other than the day is set: the tabs show the day. #}
-    <details class="schedule-filter card mb-3"{% if filter.active %} open{% endif %}>
-        <summary class="icon-text">{{ ux_icon('lucide:list-filter') }} {{ 'schedule.filter.label'|trans }}</summary>
-        <form class="card-body pt-0" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
+    <details class="mb-4"{% if filter.active %} open{% endif %}>
+        <summary>{{ 'schedule.filter.label'|trans }}</summary>
+        <form class="card mt-1" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
+            <div class="card-body">
             {% if timeline is not null %}<input type="hidden" name="view" value="timeline">{% endif %}
             <label class="form-label" for="filter-q">{{ 'schedule.filter.search'|trans }}</label>
             <input class="form-control" id="filter-q" type="search" name="q" value="{{ filter.query }}">
@@ -89,6 +90,7 @@
                     <a href="{{ path('app_schedule', {slug: conference.slug, day: filter.toQuery.day ?? null}|merge(timeline is not null ? {view: 'timeline'} : {})) }}">{{ 'schedule.filter.reset'|trans }}</a>
                 {% endif %}
             </div>
+        </div>
         </form>
     </details>
 
