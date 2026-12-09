@@ -3,28 +3,34 @@
 {% block body %}
     <h1 class="text-xl mb-4">{{ 'dashboard.title'|trans }}</h1>
 
-    {% if conferences is empty %}
+    {% if own_conferences is empty and other_conferences is empty %}
         <p class="fg-2">{{ 'dashboard.none'|trans }}</p>
         {% if is_granted('ROLE_ADMIN') %}
             <p><a href="{{ path('app_admin_conference_new') }}">{{ 'admin.conference.add'|trans }}</a></p>
         {% endif %}
     {% else %}
-        <ul class="list-unstyled vstack gap-3 conference-list">
-            {% for conference in conferences %}
-                {% set id = conference.id.toRfc4122 %}
-                <li class="card">
-                    <div class="card-body">
-                        <h2 class="text-lg mb-1"><a href="{{ path('app_schedule', {slug: conference.slug}) }}">{{ conference.title }}</a></h2>
-                        <p class="fg-2 mb-0">
-                            {{ include('admin/conferences/_dates.html.twig') }}
-                            · {{ 'dashboard.talks'|trans({count: talk_counts[id] ?? 0}) }}
-                            {% if mark_counts[id] ?? 0 %}
-                                · <a href="{{ path('app_schedule', {slug: conference.slug, mark: 'marked'}) }}">{{ 'dashboard.marked'|trans({count: mark_counts[id]}) }}</a>
-                            {% endif %}
-                        </p>
-                    </div>
-                </li>
-            {% endfor %}
-        </ul>
+        <section class="mb-5" id="own-conferences" aria-labelledby="own-conferences-heading">
+            <h2 class="text-lg mb-3" id="own-conferences-heading">{{ 'dashboard.own'|trans }}</h2>
+            {% if own_conferences is empty %}
+                <p class="fg-2">{{ 'dashboard.own_none'|trans }}</p>
+            {% else %}
+                <ul class="list-unstyled vstack gap-3 conference-list">
+                    {% for conference in own_conferences %}
+                        {{ include('home/_conference_card.html.twig') }}
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+
+        {% if other_conferences is not empty %}
+            <section id="other-conferences" aria-labelledby="other-conferences-heading">
+                <h2 class="text-lg mb-3" id="other-conferences-heading">{{ 'dashboard.other'|trans }}</h2>
+                <ul class="list-unstyled vstack gap-3 conference-list">
+                    {% for conference in other_conferences %}
+                        {{ include('home/_conference_card.html.twig') }}
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
     {% endif %}
 {% endblock %}

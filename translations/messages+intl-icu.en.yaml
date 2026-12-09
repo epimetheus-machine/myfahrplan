@@ -99,6 +99,10 @@ dashboard:
     none: There are no conferences yet.
     talks: '{count, plural, one {# talk} other {# talks}}'
     marked: '{count, plural, one {# marked by you} other {# marked by you}}'
+    groups: '{count, plural, one {With your group {groups}} other {With your groups {groups}}}'
+    own: Your conferences
+    own_none: Conferences appear here once you mark a talk or an admin adds you to a group for them.
+    other: Other conferences
 
 schedule:
     count: '{shown, plural, one {# talk} other {# talks}} of {total}'
