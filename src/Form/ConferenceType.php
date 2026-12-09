@@ -3,6 +3,8 @@
 namespace App\Form;
 
 use App\Entity\Conference;
+use App\Entity\Group;
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -51,6 +53,11 @@ final class ConferenceType extends AbstractType
             'help' => 'admin.conference.field.active_help',
             'required' => false,
         ]);
+        /** @var list<Group> $groups */
+        $groups = $options['groups'];
+        /** @var list<Group> $selected */
+        $selected = $options['selected_groups'];
+        self::addGroups($builder, $groups, $selected);
     }
 
     /**
@@ -71,8 +78,41 @@ final class ConferenceType extends AbstractType
         ]);
     }
 
+    /**
+     * The groups whose members share marks and notes at the conference. The
+     * group is the owning side, so the controller applies the choice.
+     *
+     * @param FormBuilderInterface<mixed> $builder
+     * @param list<Group>                 $groups   all groups
+     * @param list<Group>|null            $selected the groups of the conference, if the field is not mapped
+     */
+    public static function addGroups(FormBuilderInterface $builder, array $groups, ?array $selected = null): void
+    {
+        if ([] === $groups) {
+            return;
+        }
+
+        $options = [
+            'label' => 'admin.conference.field.groups',
+            'help' => 'admin.conference.field.groups_help',
+            'class' => Group::class,
+            'choices' => $groups,
+            'choice_label' => 'name',
+            'choice_translation_domain' => false,
+            'multiple' => true,
+            'expanded' => true,
+            'required' => false,
+        ];
+        if (null !== $selected) {
+            $options += ['mapped' => false, 'data' => $selected];
+        }
+        $builder->add('groups', EntityType::class, $options);
+    }
+
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => Conference::class]);
+        $resolver->setDefaults(['data_class' => Conference::class, 'groups' => [], 'selected_groups' => []]);
+        $resolver->setAllowedTypes('groups', 'array');
+        $resolver->setAllowedTypes('selected_groups', 'array');
     }
 }

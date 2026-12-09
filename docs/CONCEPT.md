@@ -110,7 +110,10 @@ are shown in the conference's time zone.
 - **Invitations** are created by the admin as single-use links with an expiry date. An
   invitation can add the new user to one or more groups right away.
 - **Groups** are created and managed **only by the admin**. A user can be a member of
-  several groups. Members of a group can see each other's shared marks and comments.
+  several groups. Each group is for an explicit list of conferences (people who go to
+  one event together are not necessarily the same at the next). Members of a group see
+  each other's shared marks and comments only at those conferences. New conferences are
+  not added to any group automatically; the admin can pick groups when adding one.
 - Groups exist only on this instance (no synchronization).
 - Roles: `ROLE_USER`, `ROLE_ADMIN`.
 - **E-mail addresses** are confirmed with a link after registration (when the instance
@@ -131,7 +134,9 @@ are shown in the conference's time zone.
 | Tag | Talk | free text | always private |
 | Favorite | Speaker identity | on/off | always private |
 
-- `groups` means: visible to the members of **all** groups the user belongs to.
+- `groups` means: visible to the members of the user's groups **for the talk's
+  conference**. Whether a mark is visible is decided when it is read, so adding or
+  removing a conference from a group takes effect right away.
 - On each talk, a user sees which members of their groups have marked it (and how), plus
   the comments shared with them.
 - Per conference, a user sees their own plan (timeline and list view) and can filter the
@@ -187,7 +192,7 @@ All primary keys are UUIDs (v7), which keeps IDs stable and non-guessable, and m
 cleanly to ActivityPub object IDs later.
 
 ```
-User ──< GroupMembership >── Group
+User ──< GroupMembership >── Group >──< Conference   (the group's conferences)
  │
  ├──< Invitation (created_by / used_by) >── Group (many-to-many)
  ├──< TalkMark      (user, talk, level, visibility)            unique(user, talk)

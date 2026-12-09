@@ -2,6 +2,7 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\Conference;
 use App\Entity\Group;
 use App\Entity\GroupMembership;
 use App\Entity\User;
@@ -25,6 +26,8 @@ final class SharingTest extends WebTestCase
     private User $ada;
     private User $grace;
     private User $bob;
+    private Conference $conference;
+    private Group $crew;
 
     protected function setUp(): void
     {
@@ -33,10 +36,16 @@ final class SharingTest extends WebTestCase
         $this->grace = self::createUser('grace@example.org', 'Grace');
         $this->bob = self::createUser('bob@example.org', 'Bob');
 
-        // Ada and Grace share a group; Bob is in a group of his own.
+        ScheduleServer::queueFixture('example.xml');
+        $this->conference = self::getContainer()->get(ScheduleImporter::class)->createConference(ScheduleServer::URL, 60);
+
+        // Ada and Grace share a group for the conference; Bob is in a group of his own.
         $now = new \DateTimeImmutable();
-        $crew = new Group('Crew', $now);
+        $this->crew = new Group('Crew', $now);
+        $this->crew->addConference($this->conference);
         $solo = new Group('Solo', $now);
+        $solo->addConference($this->conference);
+        $crew = $this->crew;
         $entityManager = self::entityManager();
         $entityManager->persist($crew);
         $entityManager->persist($solo);
@@ -44,9 +53,6 @@ final class SharingTest extends WebTestCase
         $entityManager->persist(new GroupMembership($crew, $this->grace, $now));
         $entityManager->persist(new GroupMembership($solo, $this->bob, $now));
         $entityManager->flush();
-
-        ScheduleServer::queueFixture('example.xml');
-        self::getContainer()->get(ScheduleImporter::class)->createConference(ScheduleServer::URL, 60);
     }
 
     protected function tearDown(): void
@@ -182,6 +188,49 @@ final class SharingTest extends WebTestCase
 
         $this->client->request('GET', '/account');
         self::assertSelectorTextContains('#your-groups', 'You are not in a group yet.');
+    }
+
+    public function testSharingIsPerConference(): void
+    {
+        // The same schedule as a second conference, which the group is not for.
+        ScheduleServer::queueFixture('example.xml');
+        $other = self::getContainer()->get(ScheduleImporter::class)->createConference(ScheduleServer::URL, 60);
+        $otherTalk = '/conferences/'.$other->getSlug().'/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000101';
+
+        $this->actAs($this->ada);
+        $this->setDefaultVisibility('groups');
+        foreach ([self::OPENING, $otherTalk] as $talk) {
+            $crawler = $this->client->request('GET', $talk);
+            $this->client->submit($crawler->filter('.mark-form button[value="attending"]')->form());
+        }
+
+        // Shared at both, but only the first conference has an audience.
+        $this->client->request('GET', $otherTalk);
+        self::assertSelectorTextContains('.mark-visibility', 'Shared, but none of your groups is for this conference');
+        self::assertSelectorNotExists('#groups');
+        self::assertSelectorNotExists('#talk_comment_shared');
+        $this->client->request('GET', self::OPENING);
+        self::assertSelectorTextContains('.mark-visibility', 'Shared with your groups');
+
+        $this->actAs($this->grace);
+        $this->client->request('GET', self::OPENING);
+        self::assertSelectorTextContains('#groups', 'Ada');
+        $this->client->request('GET', $otherTalk);
+        self::assertSelectorNotExists('#groups');
+        $this->client->request('GET', self::SCHEDULE);
+        self::assertSelectorExists('#filter-mark option[value="groups"]');
+        $this->client->request('GET', '/conferences/'.$other->getSlug());
+        self::assertSelectorNotExists('#filter-mark option[value="groups"]');
+
+        // Once the group is for the other conference too, Grace sees the mark there.
+        $crew = self::entityManager()->find(Group::class, $this->crew->getId());
+        $other = self::entityManager()->find(Conference::class, $other->getId());
+        self::assertNotNull($crew);
+        self::assertNotNull($other);
+        $crew->addConference($other);
+        self::entityManager()->flush();
+        $this->client->request('GET', $otherTalk);
+        self::assertSelectorTextContains('#groups', 'Ada');
     }
 
     private function actAs(User $user): void

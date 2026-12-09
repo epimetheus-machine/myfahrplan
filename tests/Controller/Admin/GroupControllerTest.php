@@ -2,9 +2,12 @@
 
 namespace App\Tests\Controller\Admin;
 
+use App\Entity\Conference;
 use App\Entity\Group;
 use App\Entity\GroupMembership;
+use App\Schedule\ScheduleImporter;
 use App\Tests\AccountFactoryTrait;
+use App\Tests\Schedule\ScheduleServer;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
@@ -12,6 +15,12 @@ use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 final class GroupControllerTest extends WebTestCase
 {
     use AccountFactoryTrait;
+
+    protected function tearDown(): void
+    {
+        ScheduleServer::reset();
+        parent::tearDown();
+    }
 
     public function testRegularUsersAreDenied(): void
     {
@@ -56,6 +65,44 @@ final class GroupControllerTest extends WebTestCase
         $client->followRedirect();
         self::assertSelectorTextContains('.alert', 'The member has been removed.');
         self::assertSame(0, self::entityManager()->getRepository(GroupMembership::class)->count([]));
+    }
+
+    public function testChooseConferences(): void
+    {
+        $client = $this->createAdminClient();
+        ScheduleServer::queueFixture('example.xml');
+        $conference = self::getContainer()->get(ScheduleImporter::class)->createConference(ScheduleServer::URL, 60);
+        $grace = self::createUser('grace@example.org', 'Grace');
+        $this->createGroup($client, 'Hackers');
+
+        // Nothing is chosen by default.
+        $crawler = $client->request('GET', $this->groupUrl('Hackers'));
+        self::assertCount(0, $crawler->filter('input[name="group[conferences][]"]:checked'));
+        $form = $crawler->selectButton('Save group')->form();
+        $checkbox = $form['group[conferences]'];
+        self::assertIsArray($checkbox);
+        self::assertInstanceOf(ChoiceFormField::class, $checkbox[0]);
+        $checkbox[0]->tick();
+        $client->submit($form);
+        self::assertResponseRedirects($this->groupUrl('Hackers'));
+
+        $group = self::entityManager()->getRepository(Group::class)->findOneBy(['name' => 'Hackers']);
+        self::assertNotNull($group);
+        // Compared by id: the conference was loaded before the request.
+        self::assertSame([$conference->getId()->toRfc4122()], array_map(static fn (Conference $c): string => $c->getId()->toRfc4122(), $group->getConferences()->toArray()));
+
+        $client->request('GET', '/admin/groups');
+        self::assertSelectorTextContains('tbody tr', 'Example Camp 2026');
+
+        // New members learn which conferences the group is for.
+        $client->request('GET', $this->groupUrl('Hackers'));
+        $client->submitForm('Add', ['user' => $grace->getId()->toRfc4122()]);
+        $client->loginUser($grace);
+        $client->request('GET', '/notifications');
+        self::assertSelectorTextContains('main', 'You were added to the group "Hackers".');
+        self::assertSelectorTextContains('main', 'You share marks and notes with its members at: Example Camp 2026');
+        $client->request('GET', '/account');
+        self::assertSelectorTextContains('#your-groups', 'Hackers: Example Camp 2026');
     }
 
     public function testAddingAMemberTwiceKeepsOneMembership(): void
@@ -146,7 +193,8 @@ final class GroupControllerTest extends WebTestCase
         self::assertSame(['Makers'], array_map(static fn (GroupMembership $membership): string => $membership->getGroup()->getName(), $memberships));
 
         $client->request('GET', '/account');
-        self::assertSelectorTextContains('#your-groups', 'Your group: Makers');
+        self::assertSelectorTextContains('#your-groups', 'Your group and its conferences:');
+        self::assertSelectorTextContains('#your-groups', 'Makers: no conferences yet');
     }
 
     private function createAdminClient(): KernelBrowser

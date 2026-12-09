@@ -33,7 +33,7 @@ final class CommentController extends AbstractController
         $this->denyUnlessOwner($comment, $user);
 
         // A shared comment can always be made private again.
-        $canShare = $comment->isShared() || $memberships->isInAnyGroup($user);
+        $canShare = $comment->isShared() || $memberships->isInGroupFor($user, $comment->getTalk()->getConference());
         $form = $this->createForm(TalkCommentType::class, ['body' => $comment->getBody(), 'shared' => $comment->isShared()], ['can_share' => $canShare]);
         $form->handleRequest($request);
 

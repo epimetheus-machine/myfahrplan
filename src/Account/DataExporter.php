@@ -2,6 +2,7 @@
 
 namespace App\Account;
 
+use App\Entity\Conference;
 use App\Entity\GroupMembership;
 use App\Entity\Notification;
 use App\Entity\SpeakerFavorite;
@@ -53,6 +54,7 @@ final readonly class DataExporter
             ],
             'groups' => array_map(static fn (GroupMembership $membership): array => [
                 'name' => $membership->getGroup()->getName(),
+                'conferences' => array_values(array_map(static fn (Conference $conference): string => $conference->getSlug(), $membership->getGroup()->getConferences()->toArray())),
                 'joinedAt' => self::date($membership->getCreatedAt()),
             ], $this->findByUser(GroupMembership::class, $user, ['e.group' => 'g'], 'e.createdAt')),
             'marks' => array_map(static fn (TalkMark $mark): array => [

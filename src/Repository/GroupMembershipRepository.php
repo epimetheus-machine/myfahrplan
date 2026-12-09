@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\Conference;
 use App\Entity\Group;
 use App\Entity\GroupMembership;
 use App\Entity\User;
@@ -24,9 +25,23 @@ class GroupMembershipRepository extends ServiceEntityRepository
         return $this->findOneBy(['group' => $group, 'user' => $user]);
     }
 
-    public function isInAnyGroup(User $user): bool
+    /**
+     * Whether the user is in a group for the conference, i.e. whether sharing
+     * marks and comments there reaches anyone.
+     */
+    public function isInGroupFor(User $user, Conference $conference): bool
     {
-        return null !== $this->findOneBy(['user' => $user]);
+        return (bool) $this->createQueryBuilder('m')
+            ->select('1')
+            ->join('m.group', 'g')
+            ->join('g.conferences', 'c')
+            ->where('m.user = :user')
+            ->andWhere('c = :conference')
+            ->setParameter('user', $user->getId(), 'uuid')
+            ->setParameter('conference', $conference->getId(), 'uuid')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
     /**
@@ -46,20 +61,25 @@ class GroupMembershipRepository extends ServiceEntityRepository
     }
 
     /**
-     * The other users who share at least one group with the user: they see
-     * what the user shares with "groups", and the other way round.
+     * The other users who share a group for the conference with the user:
+     * there, they see what the user shares with "groups", and the other way
+     * round.
      *
      * @return list<Uuid>
      */
-    public function findFellowMemberIds(User $user): array
+    public function findFellowMemberIds(User $user, Conference $conference): array
     {
         /** @var list<Uuid|string> $ids */
         $ids = $this->createQueryBuilder('m')
             ->select('DISTINCT IDENTITY(other.user)')
+            ->join('m.group', 'g')
+            ->join('g.conferences', 'c')
             ->join(GroupMembership::class, 'other', 'WITH', 'other.group = m.group')
             ->where('m.user = :user')
+            ->andWhere('c = :conference')
             ->andWhere('other.user != :user')
             ->setParameter('user', $user->getId(), 'uuid')
+            ->setParameter('conference', $conference->getId(), 'uuid')
             ->getQuery()
             ->getSingleColumnResult();
 

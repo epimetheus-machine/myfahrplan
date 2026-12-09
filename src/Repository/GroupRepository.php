@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\Conference;
 use App\Entity\Group;
 use App\Entity\GroupMembership;
 use App\Entity\User;
@@ -31,12 +32,31 @@ class GroupRepository extends ServiceEntityRepository
     }
 
     /**
+     * The groups whose members plan the conference together.
+     *
      * @return list<Group>
+     */
+    public function findByConference(Conference $conference): array
+    {
+        /* @var list<Group> */
+        return $this->createQueryBuilder('g')
+            ->join('g.conferences', 'c')
+            ->where('c = :conference')
+            ->setParameter('conference', $conference->getId(), 'uuid')
+            ->orderBy('LOWER(g.name)')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * @return list<Group> with their conferences
      */
     public function findByUser(User $user): array
     {
         /* @var list<Group> */
         return $this->createQueryBuilder('g')
+            ->addSelect('c')
+            ->leftJoin('g.conferences', 'c')
             ->join(GroupMembership::class, 'm', 'WITH', 'm.group = g')
             ->where('m.user = :user')
             ->setParameter('user', $user->getId(), 'uuid')

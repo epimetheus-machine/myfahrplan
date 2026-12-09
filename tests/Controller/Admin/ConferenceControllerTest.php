@@ -3,11 +3,15 @@
 namespace App\Tests\Controller\Admin;
 
 use App\Entity\Conference;
+use App\Entity\Group;
+use App\Repository\GroupRepository;
 use App\Schedule\ScheduleImporter;
 use App\Tests\AccountFactoryTrait;
 use App\Tests\Schedule\ScheduleServer;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class ConferenceControllerTest extends WebTestCase
@@ -113,6 +117,46 @@ final class ConferenceControllerTest extends WebTestCase
         self::assertSelectorTextContains('tbody', 'Failed');
     }
 
+    public function testAddConferenceForGroups(): void
+    {
+        $client = $this->createAdminClient();
+        [$crew, $other] = $this->createGroups('Crew', 'Other');
+
+        $crawler = $client->request('GET', '/admin/conferences/new');
+        $form = $crawler->selectButton('Add and import')->form([
+            'new_conference[scheduleUrl]' => 'https://schedule.example.org/schedule.json',
+        ]);
+        self::checkGroup($form, 'new_conference[groups]', $crew);
+        ScheduleServer::queueFixture('example.json');
+        $client->submit($form);
+        self::assertResponseRedirects();
+
+        $conference = self::entityManager()->getRepository(Conference::class)->findOneBy(['slug' => 'excamp26']);
+        self::assertNotNull($conference);
+        self::assertSame(['Crew'], $this->groupNamesOf($conference));
+    }
+
+    public function testEditGroups(): void
+    {
+        $client = $this->createAdminClient();
+        $conference = $this->createConference();
+        [$crew, $other] = $this->createGroups('Crew', 'Other');
+        $crew->addConference($conference);
+        self::entityManager()->flush();
+
+        $crawler = $client->request('GET', '/admin/conferences/'.$conference->getId());
+        $form = $crawler->selectButton('Save settings')->form();
+        self::checkGroup($form, 'conference[groups]', $crew, false);
+        self::checkGroup($form, 'conference[groups]', $other);
+        $client->submit($form);
+        self::assertResponseRedirects('/admin/conferences/'.$conference->getId());
+
+        self::entityManager()->clear();
+        $conference = self::entityManager()->find(Conference::class, $conference->getId());
+        self::assertNotNull($conference);
+        self::assertSame(['Other'], $this->groupNamesOf($conference));
+    }
+
     public function testEditSettings(): void
     {
         $client = $this->createAdminClient();
@@ -148,6 +192,44 @@ final class ConferenceControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.invalid-feedback', 'Another conference already uses this short name.');
+    }
+
+    /**
+     * @return list<Group>
+     */
+    private function createGroups(string ...$names): array
+    {
+        $groups = [];
+        foreach ($names as $name) {
+            $groups[] = $group = new Group($name, new \DateTimeImmutable());
+            self::entityManager()->persist($group);
+        }
+        self::entityManager()->flush();
+
+        return $groups;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function groupNamesOf(Conference $conference): array
+    {
+        return array_map(static fn (Group $group): string => $group->getName(), self::getContainer()->get(GroupRepository::class)->findByConference($conference));
+    }
+
+    private static function checkGroup(Form $form, string $field, Group $group, bool $checked = true): void
+    {
+        $checkboxes = $form[$field];
+        self::assertIsArray($checkboxes);
+        foreach ($checkboxes as $checkbox) {
+            self::assertInstanceOf(ChoiceFormField::class, $checkbox);
+            if (\in_array($group->getId()->toRfc4122(), $checkbox->availableOptionValues(), true)) {
+                $checked ? $checkbox->tick() : $checkbox->untick();
+
+                return;
+            }
+        }
+        self::fail('No checkbox for the group '.$group->getName());
     }
 
     private function createAdminClient(): KernelBrowser

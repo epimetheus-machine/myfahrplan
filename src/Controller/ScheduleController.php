@@ -63,8 +63,8 @@ final class ScheduleController extends AbstractController
         SpeakerFavoriteRepository $favorites,
     ): Response {
         $talk = $talks->findOneByConferenceAndGuid($conference, $guid) ?? throw $this->createNotFoundException('Talk not found.');
-        $fellows = $memberships->findFellowMemberIds($user);
-        $inGroup = $memberships->isInAnyGroup($user);
+        $fellows = $memberships->findFellowMemberIds($user, $conference);
+        $inGroup = $memberships->isInGroupFor($user, $conference);
 
         return $this->render('talk/show.html.twig', [
             'conference' => $conference,

@@ -47,6 +47,7 @@ final class InvitationType extends AbstractType
                 'class' => Group::class,
                 'choices' => $groups,
                 'choice_label' => 'name',
+                'choice_translation_domain' => false,
                 'multiple' => true,
                 'expanded' => true,
                 'required' => false,

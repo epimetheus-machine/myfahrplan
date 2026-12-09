@@ -96,11 +96,18 @@ in your schedule if you marked, tagged or noted them.
 
 Admins create groups under *Admin → Groups* and add members there, or pick groups
 when creating an invitation, so the new user joins them on registration. A user can
-be in several groups. Marks and notes are private by default; each one can be shared
-with "my groups", which means the members of all groups the user belongs to. Users
-choose the default for new marks and notes on their account page. On a talk page,
-users see the marks and notes their group members shared, and the schedule shows how
-many group members marked a talk. Tags are always private.
+be in several groups.
+
+Each group is for a list of conferences, which the admin chooses on the group's page
+or, for a conference, on the conference's page and when adding it. Only the listed
+conferences count: a new conference is not shared in any group until it is added.
+
+Marks and notes are private by default; each one can be shared with "my groups",
+which means the members of the user's groups for that talk's conference. Users choose
+the default for new marks and notes on their account page. On a talk page, users see
+the marks and notes their group members shared, and the schedule shows how many group
+members marked a talk. If none of a user's groups is for a conference, sharing is not
+offered there. Tags are always private.
 
 ### Speakers
 

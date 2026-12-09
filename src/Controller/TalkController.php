@@ -47,7 +47,7 @@ final class TalkController extends AbstractController
         $payload = $request->getPayload();
         $level = MarkLevel::tryFrom($payload->getString('level'));
         $mark = $marks->findOneByUserAndTalk($user, $talk);
-        $inGroup = $this->memberships->isInAnyGroup($user);
+        $inGroup = $this->memberships->isInGroupFor($user, $talk->getConference());
 
         if ($payload->has('visibility')) {
             // Share or unshare the mark; without a mark there is nothing to do.
@@ -111,7 +111,7 @@ final class TalkController extends AbstractController
     #[Route('/comments', name: 'app_talk_comment', methods: ['POST'])]
     public function comment(Talk $talk, Request $request, #[CurrentUser] User $user): Response
     {
-        $form = $this->createForm(TalkCommentType::class, null, ['can_share' => $this->memberships->isInAnyGroup($user)]);
+        $form = $this->createForm(TalkCommentType::class, null, ['can_share' => $this->memberships->isInGroupFor($user, $talk->getConference())]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
