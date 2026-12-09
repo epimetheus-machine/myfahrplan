@@ -94,12 +94,31 @@ final class ScheduleControllerTest extends WebTestCase
         [$client] = $this->setUpConference();
 
         $crawler = $client->request('GET', self::SCHEDULE.'?q=carol&view=timeline');
-        self::assertSame(['All', 'Fri, 14 Aug', 'Sat, 15 Aug'], $crawler->filter('.day-tabs .nav-link')->each(static fn ($node): string => $node->text()));
+        $tabs = $crawler->filter('.day-tabs .nav-link');
+        self::assertSame(['All', 'Marked', 'Fri, 14 Aug', 'Sat, 15 Aug'], $tabs->each(static fn ($node): string => $node->text()));
         // Outside the conference, all days are shown.
         self::assertSelectorTextSame('.day-tabs .nav-link.active[aria-current="page"]', 'All');
         // The tabs keep the other filters and the view.
-        self::assertSame(self::SCHEDULE.'?q=carol&view=timeline&day=2026-08-15', $crawler->filter('.day-tabs .nav-link')->eq(2)->attr('href'));
+        self::assertSame(self::SCHEDULE.'?q=carol&view=timeline&day=2026-08-15', $tabs->eq(3)->attr('href'));
+        self::assertSame(self::SCHEDULE.'?q=carol&view=timeline&day=all&mark=marked', $tabs->eq(1)->attr('href'));
         self::assertSelectorNotExists('#filter-day option[selected]');
+
+        $crawler = $client->request('GET', self::SCHEDULE.'?day=all&mark=marked&q=carol');
+        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Marked');
+        self::assertSelectorExists('details.schedule-filter[open]');
+        $tabs = $crawler->filter('.day-tabs .nav-link');
+        // All leaves the marked talks; a day keeps showing only them.
+        self::assertSame(self::SCHEDULE.'?day=all&q=carol', $tabs->eq(0)->attr('href'));
+        self::assertSame(self::SCHEDULE.'?day=2026-08-14&mark=marked&q=carol', $tabs->eq(2)->attr('href'));
+
+        // The tab alone doesn't open the filter.
+        $client->request('GET', self::SCHEDULE.'?day=all&mark=marked');
+        self::assertSelectorNotExists('details.schedule-filter[open]');
+
+        // Another mark filter is kept by All.
+        $client->request('GET', self::SCHEDULE.'?day=all&mark=maybe');
+        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'All');
+        self::assertSelectorExists('.day-tabs a[href="'.self::SCHEDULE.'?day=all&mark=maybe"]');
     }
 
     public function testScheduleOpensOnTheCurrentConferenceDay(): void

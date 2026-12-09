@@ -131,6 +131,7 @@ schedule:
     days:
         label: Conference days
         all: All
+        marked: Marked
     view:
         label: View
         list: List
