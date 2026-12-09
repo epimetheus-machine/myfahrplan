@@ -54,7 +54,15 @@
     }
 
     /* While htmx sends the form. */
-    .mark-form.htmx-request {
+    .talk-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+
+    .mark-form.htmx-request,
+    .watch-form.htmx-request {
         opacity: 0.6;
     }
 
@@ -319,6 +327,7 @@
 
         .talk-actions {
             grid-column: 2;
+            justify-content: flex-start;
         }
     }
 

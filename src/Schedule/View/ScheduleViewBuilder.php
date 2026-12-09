@@ -12,6 +12,7 @@ use App\Repository\TalkCommentRepository;
 use App\Repository\TalkMarkRepository;
 use App\Repository\TalkRepository;
 use App\Repository\TalkTagRepository;
+use App\Repository\TalkWatchRepository;
 
 /**
  * Builds a user's view of a conference schedule.
@@ -28,6 +29,7 @@ final class ScheduleViewBuilder
         private readonly TalkCommentRepository $comments,
         private readonly GroupMembershipRepository $memberships,
         private readonly SpeakerFavoriteRepository $favorites,
+        private readonly TalkWatchRepository $watches,
     ) {
     }
 
@@ -39,6 +41,7 @@ final class ScheduleViewBuilder
     public function build(Conference $conference, User $user, ScheduleFilter $filter, ?string $today = null): ScheduleView
     {
         $marks = $this->marks->findByUserAndConference($user, $conference);
+        $watches = $this->watches->findByUserAndConference($user, $conference);
         $tags = $this->tags->findLabelsByUserAndConference($user, $conference);
         $comments = $this->comments->countByUserAndConference($user, $conference);
         $fellows = $this->memberships->findFellowMemberIds($user, $conference);
@@ -52,7 +55,7 @@ final class ScheduleViewBuilder
         foreach ($this->talks->findForSchedule($conference) as $talk) {
             $id = $talk->getId()->toRfc4122();
             $favoriteSpeaker = [] !== array_filter($talk->getPersons(), static fn (ConferencePerson $person): bool => \in_array($person->getSpeakerIdentity()?->getId()->toRfc4122(), $favoriteIds, true));
-            $row = new ScheduleRow($talk, $marks[$id] ?? null, $tags[$id] ?? [], $comments[$id] ?? 0, $groupMarks[$id] ?? [], $favoriteSpeaker);
+            $row = new ScheduleRow($talk, $marks[$id] ?? null, $tags[$id] ?? [], $comments[$id] ?? 0, $groupMarks[$id] ?? [], $favoriteSpeaker, $watches[$id] ?? null);
 
             // Cancelled talks only matter to users who stored something about them.
             if ($talk->isCancelled() && !$row->hasUserData()) {
@@ -122,6 +125,8 @@ final class ScheduleViewBuilder
             null => true,
             ScheduleFilter::MARKED => null !== $row->mark,
             ScheduleFilter::UNMARKED => null === $row->mark,
+            ScheduleFilter::WATCHED => null !== $row->watch,
+            ScheduleFilter::UNWATCHED => null === $row->watch,
             ScheduleFilter::GROUPS => [] !== $row->groupMarks,
             ScheduleFilter::FAVORITES => $row->favoriteSpeaker,
             default => $row->mark?->getLevel()->value === $filter->mark,

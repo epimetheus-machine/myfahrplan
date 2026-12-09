@@ -10,7 +10,9 @@ use App\Entity\Talk;
 use App\Entity\TalkComment;
 use App\Entity\TalkMark;
 use App\Entity\TalkTag;
+use App\Entity\TalkWatch;
 use App\Entity\User;
+use App\Entity\WatchKind;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
@@ -64,6 +66,11 @@ final readonly class DataExporter
                 'createdAt' => self::date($mark->getCreatedAt()),
                 'updatedAt' => self::date($mark->getUpdatedAt()),
             ], $this->findByUser(TalkMark::class, $user, self::TALK_JOINS, 't.startsAt')),
+            'watched' => array_map(static fn (TalkWatch $watch): array => [
+                'talk' => self::talk($watch->getTalk()),
+                'venueAt' => self::date($watch->getWatchedAt(WatchKind::Venue)),
+                'recordingAt' => self::date($watch->getWatchedAt(WatchKind::Recording)),
+            ], $this->findByUser(TalkWatch::class, $user, self::TALK_JOINS, 't.startsAt')),
             'notes' => array_map(static fn (TalkComment $comment): array => [
                 'talk' => self::talk($comment->getTalk()),
                 'body' => $comment->getBody(),

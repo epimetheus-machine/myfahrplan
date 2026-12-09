@@ -37,6 +37,11 @@
             {{ include('talk/_mark.html.twig', {compact: false, return_to: null}) }}
         </section>
 
+        <section class="mb-4" aria-labelledby="watch-heading">
+            <h2 class="visually-hidden" id="watch-heading">{{ 'watch.title'|trans }}</h2>
+            {{ include('talk/_watch.html.twig', {compact: false, return_to: null}) }}
+        </section>
+
         {% if in_group %}
             <section class="mb-4" id="groups" aria-labelledby="groups-heading">
                 <h2 class="text-lg mb-2" id="groups-heading">{{ 'talk.groups.title'|trans }}</h2>

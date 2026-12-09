@@ -14,6 +14,7 @@ use App\Repository\TalkCommentRepository;
 use App\Repository\TalkMarkRepository;
 use App\Repository\TalkRepository;
 use App\Repository\TalkTagRepository;
+use App\Repository\TalkWatchRepository;
 use App\Schedule\View\ScheduleFilter;
 use App\Schedule\View\ScheduleViewBuilder;
 use App\Schedule\View\TimelineBuilder;
@@ -60,6 +61,7 @@ final class ScheduleController extends AbstractController
         #[CurrentUser] User $user,
         TalkRepository $talks,
         TalkMarkRepository $marks,
+        TalkWatchRepository $watches,
         TalkTagRepository $tags,
         TalkCommentRepository $comments,
         GroupMembershipRepository $memberships,
@@ -73,6 +75,7 @@ final class ScheduleController extends AbstractController
             'conference' => $conference,
             'talk' => $talk,
             'mark' => $marks->findOneByUserAndTalk($user, $talk),
+            'watch' => $watches->findOneByUserAndTalk($user, $talk),
             'tags' => $tags->findLabelsByUserAndTalk($user, $talk),
             'tag_suggestions' => $tags->findLabelsByUser($user),
             'comments' => $comments->findVisibleOnTalk($user, $talk, $fellows),
