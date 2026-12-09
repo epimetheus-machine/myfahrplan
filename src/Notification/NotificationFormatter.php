@@ -30,7 +30,7 @@ final readonly class NotificationFormatter
             NotificationType::SpeakerAppears => $this->speakerAppears($payload),
             NotificationType::AddedToGroup => new NotificationText(
                 $this->trans('notification.group.added', ['group' => self::string($payload, 'group', 'name')]),
-                [],
+                [] === self::conferenceTitles($payload) ? [] : [$this->trans('notification.group.conferences', ['conferences' => implode(', ', self::conferenceTitles($payload))])],
                 $this->url('app_account', [], 'your-groups'),
             ),
         };
@@ -160,6 +160,20 @@ final readonly class NotificationFormatter
         }
 
         return $this->urls->generate($route, $parameters, UrlGeneratorInterface::ABSOLUTE_URL);
+    }
+
+    /**
+     * The conferences of a group, for "added to a group". Older notifications have none.
+     *
+     * @param array<string, mixed> $payload
+     *
+     * @return list<string>
+     */
+    private static function conferenceTitles(array $payload): array
+    {
+        $titles = $payload['conferences'] ?? [];
+
+        return \is_array($titles) ? array_values(array_filter($titles, 'is_string')) : [];
     }
 
     /**

@@ -15,13 +15,22 @@
                 </div>
             </div>
         {% endif %}
-        <p class="fg-2" id="your-groups">
+        <div class="fg-2 mb-3" id="your-groups">
             {% if groups is empty %}
-                {{ 'account.groups.none'|trans }}
+                <p>{{ 'account.groups.none'|trans }}</p>
             {% else %}
-                {{ 'account.groups.list'|trans({count: groups|length, groups: groups|map(g => g.name)|join(', ')}) }}
+                <p class="mb-1">{{ 'account.groups.list'|trans({count: groups|length}) }}</p>
+                <ul class="mb-1">
+                    {% for group in groups %}
+                        <li>
+                            <span class="fg-1">{{ group.name }}</span>:
+                            {{ group.conferences is empty ? 'account.groups.no_conferences'|trans : group.conferences|map(c => c.title)|join(', ') }}
+                        </li>
+                    {% endfor %}
+                </ul>
+                <p class="text-sm">{{ 'account.groups.help'|trans }}</p>
             {% endif %}
-        </p>
+        </div>
         {{ form_start(form) }}
             {{ form_widget(form) }}
             <button class="btn btn-solid theme-primary" type="submit">{{ 'account.save_profile'|trans }}</button>

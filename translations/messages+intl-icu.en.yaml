@@ -35,6 +35,7 @@ notification:
         more_talks: '{count, plural, one {and # more talk} other {and # more talks}}'
     group:
         added: 'You were added to the group "{group}".'
+        conferences: 'You share marks and notes with its members at: {conferences}'
         sharing: Who sees your shared marks and notes
     push:
         talk_updated: '{talk} changed'
@@ -137,6 +138,7 @@ mark:
     watch_later: Watch later
     private: Only you see this mark
     shared: Shared with your groups
+    shared_no_group: Shared, but none of your groups is for this conference
     share: Share
     make_private: Make private
 
@@ -242,7 +244,9 @@ account:
         groups: The members of my groups
     groups:
         none: You are not in a group yet. Groups are managed by the admin.
-        list: '{count, plural, one {Your group:} other {Your groups:}} {groups}'
+        list: '{count, plural, one {Your group and its conferences:} other {Your groups and their conferences:}}'
+        no_conferences: no conferences yet
+        help: You share marks and notes with the members of a group only at its conferences.
     change_password: Change password
     current_password: Current password
     new_password: New password
@@ -363,7 +367,7 @@ admin:
             rejected: The speakers stay separate.
     group:
         title: Groups
-        lead: Members of a group see each other's marks and notes that they share with their groups. A user can be in several groups.
+        lead: Members of a group see each other's marks and notes that they share with their groups, at the conferences of the group. A user can be in several groups.
         list: All groups
         none: No groups yet.
         new: New group
@@ -371,6 +375,8 @@ admin:
         name: Name
         description: Description
         description_help: Optional, shown to admins only.
+        conferences: Conferences
+        conferences_help: The members see each other's shared marks and notes only at these conferences. New conferences are not added automatically.
         members: Members
         no_members: This group has no members yet.
         add_member: Add a member
@@ -380,7 +386,7 @@ admin:
         settings: Settings
         save: Save group
         delete: Delete group
-        delete_text: The members stay, and what they shared is no longer visible to the other members unless they share another group.
+        delete_text: The members stay, and what they shared is no longer visible to the other members unless they share another group for the same conference.
         delete_confirm: 'Delete "{name}"'
         flash:
             created: The group has been created. Add its members now.
@@ -418,6 +424,8 @@ admin:
             refresh_interval: Import automatically
             active: Active
             active_help: Inactive conferences are not imported automatically.
+            groups: Groups
+            groups_help: The members of these groups see each other's shared marks and notes at this conference.
         refresh:
             never: Never
             '15': Every 15 minutes

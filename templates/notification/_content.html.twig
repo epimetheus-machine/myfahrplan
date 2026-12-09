@@ -57,5 +57,8 @@
     </ul>
 {% elseif notification.type.value == 'added_to_group' %}
     <p class="mb-1">{{ 'notification.group.added'|trans({group: payload.group.name}) }}</p>
+    {% if payload.conferences|default([]) is not empty %}
+        <p class="text-sm mb-1">{{ 'notification.group.conferences'|trans({conferences: payload.conferences|join(', ')}) }}</p>
+    {% endif %}
     <p class="text-sm mb-0"><a href="{{ _self.href('app_account', {_fragment: 'your-groups'}, absolute) }}">{{ 'notification.group.sharing'|trans }}</a></p>
 {% endif %}

@@ -3,6 +3,7 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Conference;
+use App\Entity\Group;
 use App\Entity\ImportStatus;
 use App\Entity\ImportTrigger;
 use App\Entity\User;
@@ -10,6 +11,7 @@ use App\Form\ConferenceType;
 use App\Form\Model\NewConferenceData;
 use App\Form\NewConferenceType;
 use App\Repository\ConferenceRepository;
+use App\Repository\GroupRepository;
 use App\Repository\ScheduleImportRepository;
 use App\Repository\TalkRepository;
 use App\Schedule\InvalidScheduleException;
@@ -46,7 +48,7 @@ final class ConferenceController extends AbstractController
     }
 
     #[Route('/new', name: 'app_admin_conference_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, ConferenceRepository $conferences): Response
+    public function new(Request $request, ConferenceRepository $conferences, EntityManagerInterface $entityManager): Response
     {
         $data = new NewConferenceData();
         $form = $this->createForm(NewConferenceType::class, $data);
@@ -58,6 +60,10 @@ final class ConferenceController extends AbstractController
             } else {
                 try {
                     $conference = $this->importer->createConference($data->scheduleUrl, $data->refreshInterval, $data->title, $data->slug);
+                    foreach ($data->groups as $group) {
+                        $group->addConference($conference);
+                    }
+                    $entityManager->flush();
                     $this->addFlash('success', 'admin.conference.flash.created');
 
                     return $this->redirectToRoute('app_admin_conference_edit', ['id' => $conference->getId()]);
@@ -73,12 +79,31 @@ final class ConferenceController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_admin_conference_edit', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['GET', 'POST'])]
-    public function edit(Request $request, Conference $conference, EntityManagerInterface $entityManager, TalkRepository $talks, ScheduleImportRepository $imports): Response
+    public function edit(Request $request, Conference $conference, EntityManagerInterface $entityManager, TalkRepository $talks, ScheduleImportRepository $imports, GroupRepository $groups): Response
     {
-        $form = $this->createForm(ConferenceType::class, $conference);
+        $allGroups = $groups->findAllOrderedByName();
+        $form = $this->createForm(ConferenceType::class, $conference, [
+            'groups' => $allGroups,
+            'selected_groups' => $groups->findByConference($conference),
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            if ($form->has('groups')) {
+                /** @var iterable<Group> $selected */
+                $selected = $form->get('groups')->getData();
+                $selectedIds = [];
+                foreach ($selected as $group) {
+                    $selectedIds[] = $group->getId()->toRfc4122();
+                }
+                foreach ($allGroups as $group) {
+                    if (\in_array($group->getId()->toRfc4122(), $selectedIds, true)) {
+                        $group->addConference($conference);
+                    } else {
+                        $group->removeConference($conference);
+                    }
+                }
+            }
             $entityManager->flush();
             $this->addFlash('success', 'admin.conference.flash.saved');
 

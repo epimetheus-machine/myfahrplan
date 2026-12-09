@@ -36,7 +36,7 @@ final class ScheduleViewBuilder
         $marks = $this->marks->findByUserAndConference($user, $conference);
         $tags = $this->tags->findLabelsByUserAndConference($user, $conference);
         $comments = $this->comments->countByUserAndConference($user, $conference);
-        $fellows = $this->memberships->findFellowMemberIds($user);
+        $fellows = $this->memberships->findFellowMemberIds($user, $conference);
         $groupMarks = $this->marks->findSharedByConference($fellows, $conference);
         $favoriteIds = $this->favorites->findIdentityIdsByUser($user);
 
@@ -86,7 +86,7 @@ final class ScheduleViewBuilder
             rooms: $rooms,
             tracks: array_values($tracks),
             tags: $this->tags->findLabelsByUser($user, $conference),
-            inGroup: [] !== $fellows,
+            inGroup: $this->memberships->isInGroupFor($user, $conference),
             favoriteSpeakerIds: $favoriteIds,
         );
     }

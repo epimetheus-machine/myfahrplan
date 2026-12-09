@@ -12,7 +12,7 @@ final readonly class ScheduleView
      * @param list<Room>               $rooms
      * @param list<string>             $tracks
      * @param list<string>             $tags               the user's tags in this conference
-     * @param bool                     $inGroup            whether the user shares a group with anyone
+     * @param bool                     $inGroup            whether the user is in a group for the conference
      * @param list<string>             $favoriteSpeakerIds the user's favorite speaker identities
      */
     public function __construct(

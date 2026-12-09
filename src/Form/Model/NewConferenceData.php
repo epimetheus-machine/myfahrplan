@@ -2,6 +2,7 @@
 
 namespace App\Form\Model;
 
+use App\Entity\Group;
 use App\Form\ConferenceType;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -21,4 +22,7 @@ final class NewConferenceData
     #[Assert\Length(max: 100)]
     #[Assert\Regex(pattern: ConferenceType::SLUG_PATTERN, message: 'conference.slug.invalid')]
     public ?string $slug = null;
+
+    /** @var list<Group> groups whose members plan the conference together */
+    public array $groups = [];
 }

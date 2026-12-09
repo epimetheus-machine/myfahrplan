@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin;
 
+use App\Entity\Conference;
 use App\Entity\Group;
 use App\Entity\GroupMembership;
 use App\Entity\NotificationType;
@@ -97,7 +98,10 @@ final class GroupController extends AbstractController
             $this->addFlash('danger', 'admin.group.flash.no_user');
         } elseif (null === $this->memberships->findOneByGroupAndUser($group, $user)) {
             $this->entityManager->persist(new GroupMembership($group, $user, $this->clock->now()));
-            $notifier->send($user, NotificationType::AddedToGroup, ['group' => ['id' => $group->getId()->toRfc4122(), 'name' => $group->getName()]]);
+            $notifier->send($user, NotificationType::AddedToGroup, [
+                'group' => ['id' => $group->getId()->toRfc4122(), 'name' => $group->getName()],
+                'conferences' => array_values(array_map(static fn (Conference $conference): string => $conference->getTitle(), $group->getConferences()->toArray())),
+            ]);
             $this->entityManager->flush();
             $this->addFlash('success', 'admin.group.flash.member_added');
         }

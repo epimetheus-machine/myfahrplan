@@ -19,6 +19,7 @@
                         <tr>
                             <th scope="col">{{ 'admin.group.name'|trans }}</th>
                             <th scope="col">{{ 'admin.group.members'|trans }}</th>
+                            <th scope="col">{{ 'admin.group.conferences'|trans }}</th>
                             <th scope="col">{{ 'admin.group.description'|trans }}</th>
                         </tr>
                     </thead>
@@ -27,6 +28,7 @@
                             <tr>
                                 <td><a href="{{ path('app_admin_group_edit', {id: group.id}) }}">{{ group.name }}</a></td>
                                 <td>{{ member_counts[group.id.toRfc4122] ?? 0 }}</td>
+                                <td>{{ group.conferences is empty ? '–' : group.conferences|map(c => c.title)|join(', ') }}</td>
                                 <td class="fg-2">{{ group.description ?? '–' }}</td>
                             </tr>
                         {% endfor %}
