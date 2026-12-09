@@ -113,6 +113,12 @@ are shown in the conference's time zone.
   several groups. Members of a group can see each other's shared marks and comments.
 - Groups exist only on this instance (no synchronization).
 - Roles: `ROLE_USER`, `ROLE_ADMIN`.
+- **E-mail addresses** are confirmed with a link after registration (when the instance
+  sends e-mails). E-mail notifications only go to confirmed addresses. Accounts an admin
+  creates count as confirmed.
+- **Password reset** by e-mail link, valid for an hour. The links for both are signed
+  (HMAC over the user's ID, the expiry and, for the reset, the password hash), so nothing
+  is stored and a reset link stops working once the password changed.
 
 ---
 
@@ -203,7 +209,7 @@ SpeakerMatchSuggestion (conference_person, speaker_identity, reason, status)
 
 Key fields:
 
-- **User**: email, display name, password hash, roles, locale, time zone, iCal token
+- **User**: email (and when it was confirmed), display name, password hash, roles, locale, time zone, iCal token
   (stored hashed), default mark visibility.
 - **Conference**: slug, title, acronym, schedule URL, time zone, start/end date,
   refresh interval, active flag, last import. The format is detected from the content on

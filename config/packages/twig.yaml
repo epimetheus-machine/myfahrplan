@@ -7,6 +7,7 @@ twig:
         # offered the source code. The link is shown in the page footer.
         app_source_url: '%env(APP_SOURCE_URL)%'
         registration_mode: '%app.registration_mode%'
+        mailer_status: '@App\Mail\MailerStatus'
 
 when@test:
     twig:

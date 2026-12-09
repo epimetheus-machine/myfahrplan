@@ -51,6 +51,9 @@ final readonly class EmailChannel implements DeliveryChannel
     private function send(NotificationSettings $settings, string $subject, string $template, array $context): void
     {
         $user = $settings->getUser();
+        if (!$user->isEmailVerified()) {
+            throw new DeliveryFailedException('The e-mail address is not confirmed.');
+        }
         $email = (new TemplatedEmail())
             ->from(Address::create($this->from))
             ->to(new Address($user->getEmail(), $user->getDisplayName()))

@@ -31,16 +31,18 @@ final class Registrar
     }
 
     /**
+     * @param bool $verified whether the e-mail address is known to be the user's, e.g. when an admin creates the account
+     *
      * @throws EmailAlreadyTakenException
      * @throws InvitationNotUsableException
      */
-    public function register(RegistrationData $data, ?Invitation $invitation = null, bool $admin = false): User
+    public function register(RegistrationData $data, ?Invitation $invitation = null, bool $admin = false, bool $verified = false): User
     {
         // Not wrapInTransaction(): it closes the entity manager on any
         // exception, including the expected ones below.
         $this->entityManager->beginTransaction();
         try {
-            $user = $this->createUser($data, $invitation, $admin);
+            $user = $this->createUser($data, $invitation, $admin, $verified);
             $this->entityManager->commit();
         } catch (\Throwable $e) {
             $this->entityManager->rollback();
@@ -51,7 +53,7 @@ final class Registrar
         return $user;
     }
 
-    private function createUser(RegistrationData $data, ?Invitation $invitation, bool $admin): User
+    private function createUser(RegistrationData $data, ?Invitation $invitation, bool $admin, bool $verified): User
     {
         $now = $this->clock->now();
 
@@ -71,6 +73,9 @@ final class Registrar
         $user = new User($data->email, $data->displayName, $now);
         $user->setPassword($this->passwordHasher->hashPassword($user, $data->plainPassword));
         $user->setAdmin($admin);
+        if ($verified) {
+            $user->markEmailVerified($now);
+        }
         $this->entityManager->persist($user);
 
         if (null !== $invitation) {

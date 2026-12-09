@@ -21,7 +21,11 @@ final class CreateUserCommandTest extends KernelTestCase
 
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Created the admin "Ada"', $tester->getDisplay());
-        self::assertTrue(self::findUser('ada@example.org')?->isAdmin());
+        $user = self::findUser('ada@example.org');
+        self::assertNotNull($user);
+        self::assertTrue($user->isAdmin());
+        // The admin vouches for the address.
+        self::assertTrue($user->isEmailVerified());
     }
 
     public function testRejectsShortPassword(): void

@@ -20,7 +20,12 @@
                 <input class="form-control" type="password" id="password" name="_password" autocomplete="current-password" required>
             </div>
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-            <button class="btn btn-solid theme-primary" type="submit">{{ 'login.submit'|trans }}</button>
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <button class="btn btn-solid theme-primary" type="submit">{{ 'login.submit'|trans }}</button>
+                {% if mailer_status.enabled %}
+                    <a href="{{ path('app_reset_password') }}">{{ 'login.forgot_password'|trans }}</a>
+                {% endif %}
+            </div>
         </form>
 
         {% if registration_mode.allowsOpenRegistration() %}
