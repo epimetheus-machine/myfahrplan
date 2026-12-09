@@ -18,6 +18,7 @@ messenger:
 
     routing:
         'App\Message\ImportSchedule': async
+        'App\Message\DeliverNotifications': async
 
 when@test:
     messenger:

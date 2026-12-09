@@ -4,14 +4,23 @@ namespace App\Controller;
 
 use App\Account\DataExporter;
 use App\Calendar\FeedOptions;
+use App\Entity\NotificationChannel;
 use App\Entity\User;
 use App\Form\ChangePasswordType;
 use App\Form\Model\ChangePasswordData;
+use App\Form\Model\NotificationSettingsData;
+use App\Form\NotificationSettingsType;
 use App\Form\ProfileType;
+use App\Notification\Channel\DeliveryChannel;
+use App\Notification\Channel\DeliveryFailedException;
 use App\Repository\GroupRepository;
+use App\Repository\NotificationSettingsRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,6 +28,7 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted(User::ROLE_USER)]
@@ -32,6 +42,8 @@ final class AccountController extends AbstractController
         UserPasswordHasherInterface $passwordHasher,
         Security $security,
         GroupRepository $groups,
+        NotificationSettingsRepository $notificationSettings,
+        #[Autowire('%env(MAILER_DSN)%')] string $mailerDsn,
     ): Response {
         $profileForm = $this->container->get('form.factory')->createNamed('profile', ProfileType::class, $user);
         $profileForm->handleRequest($request);
@@ -55,16 +67,38 @@ final class AccountController extends AbstractController
             return $this->redirectToRoute('app_account');
         }
 
+        $settings = $notificationSettings->findForUser($user);
+        $settingsData = NotificationSettingsData::fromSettings($settings);
+        $notificationForm = $this->container->get('form.factory')->createNamed('notifications', NotificationSettingsType::class, $settingsData);
+        $notificationForm->handleRequest($request);
+        if ($notificationForm->isSubmitted() && $notificationForm->isValid()) {
+            $settingsData->applyTo($settings);
+            $entityManager->persist($settings);
+            $entityManager->flush();
+            $this->addFlash('success', 'account.flash.notifications_saved');
+
+            return $this->redirectToRoute('app_account', ['_fragment' => 'notifications']);
+        }
+
         if ($profileForm->isSubmitted()) {
             // Do not show invalid profile changes in the navigation.
             $entityManager->refresh($user);
         }
 
-        $invalid = ($profileForm->isSubmitted() && !$profileForm->isValid()) || ($passwordForm->isSubmitted() && !$passwordForm->isValid());
+        // null://null discards e-mails: the instance does not send any.
+        $emailEnabled = !str_starts_with($mailerDsn, 'null://');
+        $invalid = false;
+        foreach ([$profileForm, $passwordForm, $notificationForm] as $form) {
+            $invalid = $invalid || ($form->isSubmitted() && !$form->isValid());
+        }
 
         return $this->render('account/index.html.twig', [
             'profile_form' => $profileForm,
             'password_form' => $passwordForm,
+            'notification_form' => $notificationForm,
+            'notification_settings' => $settings,
+            'email_enabled' => $emailEnabled,
+            'can_test_email' => $emailEnabled && [] !== $settings->getTypes(NotificationChannel::Email),
             'max_alarm' => FeedOptions::MAX_ALARM_MINUTES,
             'groups' => $groups->findByUser($user),
         ], new Response(status: $invalid ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
@@ -87,5 +121,36 @@ final class AccountController extends AbstractController
         $response->headers->set('Cache-Control', 'no-store');
 
         return $response;
+    }
+
+    /**
+     * Sends a test message on a channel, with the saved settings.
+     *
+     * @param iterable<DeliveryChannel> $channels
+     */
+    #[Route('/account/notifications/test/{channel}', name: 'app_account_notification_test', methods: ['POST'])]
+    #[IsCsrfTokenValid('notification-test')]
+    public function testNotification(
+        NotificationChannel $channel,
+        #[CurrentUser] User $user,
+        NotificationSettingsRepository $notificationSettings,
+        #[AutowireIterator(DeliveryChannel::class)] iterable $channels,
+        LoggerInterface $logger,
+    ): Response {
+        foreach ($channels as $candidate) {
+            if ($candidate->channel() !== $channel) {
+                continue;
+            }
+
+            try {
+                $candidate->sendTest($notificationSettings->findForUser($user));
+                $this->addFlash('success', 'account.flash.notification_test_sent.'.$channel->value);
+            } catch (DeliveryFailedException $e) {
+                $logger->notice('Test notification by {channel} failed: {error}', ['channel' => $channel->value, 'error' => $e->getMessage()]);
+                $this->addFlash('danger', 'account.flash.notification_test_failed.'.$channel->value);
+            }
+        }
+
+        return $this->redirectToRoute('app_account', ['_fragment' => 'notifications']);
     }
 }

@@ -1,0 +1,61 @@
+{#
+ # What a notification says, for the notifications page and e-mails.
+ # Variables: notification, absolute (true for absolute URLs, in e-mails).
+ #}
+{% macro href(route, parameters, absolute) -%}
+    {{ absolute ? url(route, parameters) : path(route, parameters) }}
+{%- endmacro %}
+
+{% macro change_value(field, value, time_zone) %}
+    {%- if value is null or value is same as('') -%}
+        <span class="fg-2">{{ 'notification.talk.none'|trans }}</span>
+    {%- elseif field == 'start' -%}
+        <time datetime="{{ value }}">{{ value|format_date('medium', timezone: time_zone) }}, {{ value|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}</time>
+    {%- elseif field == 'duration' -%}
+        {{ 'notification.talk.minutes'|trans({minutes: value}) }}
+    {%- elseif value is iterable -%}
+        {{ value|join(', ') }}
+    {%- else -%}
+        {{ value }}
+    {%- endif -%}
+{% endmacro %}
+
+{% set payload = notification.payload %}
+{% if notification.type.value == 'talk_changed' %}
+    <p class="mb-1">
+        {{ ('notification.talk.' ~ payload.change)|trans({
+            talk: '<a href="' ~ _self.href('app_talk', {slug: payload.conference.slug, guid: payload.talk.guid}, absolute)|e ~ '">' ~ payload.talk.title|e ~ '</a>',
+            conference: payload.conference.title|e,
+        })|raw }}
+    </p>
+    {% if payload.fields is not empty %}
+        <dl class="notification-changes text-sm">
+            {% for field, values in payload.fields %}
+                <dt>{{ ('notification.talk.field.' ~ field)|trans }}</dt>
+                <dd>
+                    <del>{{ _self.change_value(field, values.old, payload.conference.timeZone) }}</del>
+                    <span aria-hidden="true">→</span> <span class="visually-hidden">{{ 'notification.talk.now'|trans }}</span>
+                    <ins>{{ _self.change_value(field, values.new, payload.conference.timeZone) }}</ins>
+                </dd>
+            {% endfor %}
+        </dl>
+    {% endif %}
+{% elseif notification.type.value == 'speaker_appears' %}
+    <p class="mb-1">
+        {{ 'notification.speaker.appears'|trans({
+            speaker: '<a href="' ~ _self.href('app_speaker', {id: payload.speaker.id}, absolute)|e ~ '">' ~ payload.speaker.name|e ~ '</a>',
+            conference: '<a href="' ~ _self.href('app_schedule', {slug: payload.conference.slug}, absolute)|e ~ '">' ~ payload.conference.title|e ~ '</a>',
+        })|raw }}
+    </p>
+    <ul class="text-sm mb-0">
+        {% for talk in payload.talks %}
+            <li><a href="{{ _self.href('app_talk', {slug: payload.conference.slug, guid: talk.guid}, absolute) }}">{{ talk.title }}</a></li>
+        {% endfor %}
+        {% if payload.moreTalks > 0 %}
+            <li class="fg-2">{{ 'notification.speaker.more_talks'|trans({count: payload.moreTalks}) }}</li>
+        {% endif %}
+    </ul>
+{% elseif notification.type.value == 'added_to_group' %}
+    <p class="mb-1">{{ 'notification.group.added'|trans({group: payload.group.name}) }}</p>
+    <p class="text-sm mb-0"><a href="{{ _self.href('app_account', {_fragment: 'your-groups'}, absolute) }}">{{ 'notification.group.sharing'|trans }}</a></p>
+{% endif %}

@@ -158,10 +158,20 @@ Events that produce notifications:
 
 Channels:
 
-- **In-app** (v1).
-- **E-mail** and **ntfy** later, through Symfony Notifier. The notification code is
-  written against a channel abstraction from the start, and users choose per event type
-  which channels they want.
+- **In-app**: always on.
+- **E-mail** and **ntfy**: opt-in; users choose per event type which channels they
+  want. ntfy messages go to a topic URL of the user's choice (any public HTTPS ntfy
+  server), with an optional access token.
+
+Delivery runs in the worker. A new or changed notification queues a delivery for its
+user that waits about a minute, so several changes from one import arrive as one e-mail
+(and as one ntfy summary when there are more than three). Each notification is delivered
+once, and again if it changes while unread; notifications already read in the app, or
+older than a day, are not sent. A failed delivery is logged and not retried.
+
+The channels use a small interface of their own rather than Symfony Notifier: its
+channel policy decides by importance, not per user and event type, and its ntfy
+transport is configured with one fixed DSN, while here every user has their own topic.
 
 ---
 
@@ -178,7 +188,8 @@ User ──< GroupMembership >── Group
  ├──< TalkComment   (user, talk, body, visibility)
  ├──< TalkTag       (user, talk, label)                        unique(user, talk, label)
  ├──< SpeakerFavorite (user, speaker_identity)                 unique
- └──< Notification  (user, type, payload json, read_at)
+ ├──< Notification  (user, type, payload json, read_at, delivered_at)
+ └──1 NotificationSettings  (channel → event types, ntfy URL and token)
 
 Conference ──< ScheduleImport (status, etag, version, hash, changes json, error)
  ├──< Room

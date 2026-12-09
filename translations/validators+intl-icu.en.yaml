@@ -14,3 +14,10 @@ conference:
     slug:
         invalid: Use only lowercase letters, digits and single hyphens.
         taken: Another conference already uses this short name.
+
+notification:
+    ntfy_url:
+        invalid: Enter the HTTPS URL of an ntfy topic, for example https://ntfy.sh/your-secret-topic.
+        required: Enter the URL of your ntfy topic to get push messages.
+    ntfy_token:
+        invalid: The access token contains characters that are not allowed.

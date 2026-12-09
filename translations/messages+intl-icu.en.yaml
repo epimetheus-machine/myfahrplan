@@ -36,6 +36,20 @@ notification:
     group:
         added: 'You were added to the group "{group}".'
         sharing: Who sees your shared marks and notes
+    push:
+        talk_updated: '{talk} changed'
+        talk_cancelled: '{talk} was cancelled'
+        talk_reactivated: '{talk} is back in the schedule'
+        speaker: '{speaker} speaks at {conference}'
+        summary: '{count, plural, one {# new notification} other {# new notifications}} from myFahrplan'
+    test:
+        title: Test from myFahrplan
+        body: Your notifications are set up. This is how they will reach you.
+
+email:
+    footer: 'You get these e-mails because you chose them in your {settings}.'
+    settings: notification settings
+    all_notifications: All your notifications
 
 speaker:
     title: Speakers
@@ -210,6 +224,36 @@ account:
     flash:
         profile_saved: Your profile has been saved.
         password_changed: Your password has been changed.
+        notifications_saved: Your notification settings have been saved.
+        notification_test_sent:
+            email: A test e-mail is on its way. Check your inbox.
+            ntfy: A test message has been sent to your ntfy topic.
+        notification_test_failed:
+            email: The test e-mail could not be sent. Please ask your admin to check the e-mail settings.
+            ntfy: The test message could not be sent. Check the topic URL and the access token.
+    notifications:
+        title: Notifications
+        lead: You always see your notifications in the app. You can also get them by e-mail or as push messages with ntfy.
+        email: E-mail
+        ntfy: ntfy
+        email_title: By e-mail
+        email_help: 'Sent to {email}. Notifications of one schedule update come in one e-mail.'
+        email_unavailable: This instance does not send e-mails.
+        ntfy_title: As push messages with ntfy
+        ntfy_help: ntfy delivers push messages to the ntfy app on your phone or desktop. Subscribe to a topic in the app and enter its URL here. Choose a long, hard-to-guess topic name, or protect it with an access token.
+        ntfy_url: Topic URL
+        ntfy_url_help: For example https://ntfy.sh/your-secret-topic, or a topic on your own ntfy server.
+        ntfy_token: Access token
+        ntfy_token_help: Only needed for protected topics.
+        ntfy_token_help_stored: An access token is saved. Leave empty to keep it.
+        ntfy_token_remove: Remove the saved access token
+        save: Save notification settings
+        test_email: Send a test e-mail
+        test_ntfy: Send a test message
+        type:
+            talk_changed: Changes to talks you marked as attending or maybe
+            speaker_appears: Favorite speakers at a conference
+            added_to_group: Added to a group
     calendar:
         title: Calendar feed
         lead: Subscribe to your plan in your calendar app. The feed contains the talks you marked as attending or maybe, across all conferences, and follows schedule changes.

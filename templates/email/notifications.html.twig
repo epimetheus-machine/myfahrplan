@@ -1,0 +1,12 @@
+{% extends 'email/_layout.html.twig' %}
+
+{% block body %}
+    {% for notification in notifications %}
+        <div style="margin: 0 0 16px; padding: 0 0 16px;{{ not loop.last ? ' border-bottom: 1px solid #dee2e6;' }}">
+            {{ include('notification/_content.html.twig', {absolute: true}) }}
+        </div>
+    {% endfor %}
+    {% if notifications|length > 1 %}
+        <p><a href="{{ url('app_notifications') }}">{{ 'email.all_notifications'|trans }}</a></p>
+    {% endif %}
+{% endblock %}
