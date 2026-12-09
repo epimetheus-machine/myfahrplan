@@ -99,7 +99,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextSame('.day-tabs .nav-link.active[aria-current="page"]', 'All');
         // The tabs keep the other filters and the view.
         self::assertSame(self::SCHEDULE.'?q=carol&view=timeline&day=2026-08-15', $crawler->filter('.day-tabs .nav-link')->eq(2)->attr('href'));
-        self::assertSelectorNotExists('.schedule-filter input[name="day"]');
+        self::assertSelectorNotExists('#filter-day option[selected]');
     }
 
     public function testScheduleOpensOnTheCurrentConferenceDay(): void
@@ -110,18 +110,20 @@ final class ScheduleControllerTest extends WebTestCase
 
         $crawler = $this->assertTitles($client, [], ['Soldering Workshop']);
         self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Sat, 15 Aug');
-        // The search keeps the day.
-        self::assertSame('2026-08-15', $crawler->filter('.schedule-filter input[name="day"]')->attr('value'));
-        // The day doesn't count as a filter to reset; resetting keeps it.
-        self::assertSelectorNotExists('details.filter-more[open]');
+        // The day select in the filter form follows the tab.
+        self::assertSame('2026-08-15', $crawler->filter('#filter-day option[selected]')->attr('value'));
+        // The day alone doesn't open the filter; resetting the filter keeps it.
+        self::assertSelectorNotExists('details.schedule-filter[open]');
         $this->assertTitles($client, ['q' => 'carol'], ['Soldering Workshop']);
+        self::assertSelectorExists('details.schedule-filter[open]');
         self::assertSame(self::SCHEDULE.'?day=2026-08-15', $client->getCrawler()->selectLink('Reset filters')->attr('href'));
 
         // A chosen day, or all days, wins over the current one, also when searching.
         $this->assertTitles($client, ['day' => '2026-08-14'], ['Opening Ceremony', 'Mapping the Rails']);
         $crawler = $this->assertTitles($client, ['day' => 'all'], ['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
         self::assertSelectorTextSame('.day-tabs .nav-link.active', 'All');
-        self::assertSame('all', $crawler->filter('.schedule-filter input[name="day"]')->attr('value'));
+        self::assertSame('all', $crawler->filter('#filter-day option')->first()->attr('value'));
+        self::assertSelectorNotExists('#filter-day option[selected]');
         $this->assertTitles($client, ['day' => 'all', 'q' => 'carol'], ['Mapping the Rails', 'Soldering Workshop']);
     }
 

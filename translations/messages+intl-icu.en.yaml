@@ -110,7 +110,9 @@ schedule:
     no_match: No talks match the filter.
     comments: '{count, plural, one {# note} other {# notes}}'
     filter:
+        label: Search and filter
         search: Search
+        day: Day
         mark: Your marks
         room: Room
         track: Track
@@ -118,7 +120,6 @@ schedule:
         all: All
         submit: Filter
         reset: Reset filters
-        more: More filters
         mark_marked: All marked talks
         mark_attending: Attending
         mark_maybe: Maybe
