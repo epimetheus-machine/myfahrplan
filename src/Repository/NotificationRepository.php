@@ -63,6 +63,26 @@ final class NotificationRepository extends ServiceEntityRepository
     }
 
     /**
+     * Notifications not yet handed to the other channels, oldest first.
+     *
+     * @return list<Notification>
+     */
+    public function findUndelivered(User $user, \DateTimeImmutable $since): array
+    {
+        /* @var list<Notification> */
+        return $this->createQueryBuilder('n')
+            ->andWhere('n.user = :user')
+            ->andWhere('n.deliveredAt IS NULL')
+            ->andWhere('n.createdAt >= :since')
+            ->setParameter('user', $user->getId(), 'uuid')
+            ->setParameter('since', $since)
+            ->orderBy('n.createdAt')
+            ->addOrderBy('n.id')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * @return int the number of deleted notifications
      */
     public function deleteReadBefore(\DateTimeImmutable $before): int

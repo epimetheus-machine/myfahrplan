@@ -51,6 +51,18 @@
     {{- parent() -}}
 {%- endblock choice_widget_collapsed -%}
 
+{%- block choice_widget_expanded -%}
+    {#- One check or radio per line, each with its label next to it. -#}
+    <div {% with {attr: attr|merge({class: ('d-flex flex-column gap-2 ' ~ attr.class|default(''))|trim})} %}{{ block('widget_container_attributes') }}{% endwith %}>
+        {%- for child in form -%}
+            <div class="form-field">
+                {{- form_widget(child) -}}
+                {{- form_label(child, null, {translation_domain: choice_translation_domain}) -}}
+            </div>
+        {%- endfor -%}
+    </div>
+{%- endblock choice_widget_expanded -%}
+
 {%- block checkbox_widget -%}
     {%- set attr = attr|merge({class: ('check ' ~ attr.class|default(''))|trim}) -%}
     {{- parent() -}}

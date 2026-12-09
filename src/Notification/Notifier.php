@@ -5,24 +5,42 @@ namespace App\Notification;
 use App\Entity\Notification;
 use App\Entity\NotificationType;
 use App\Entity\User;
+use App\Message\DeliverNotifications;
 use App\Repository\NotificationRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * The single way notifications are sent. A stored notification is the in-app
- * channel; further channels (e-mail, ntfy) will be added here, so the code
- * that detects events does not need to know about them.
+ * channel. For the other channels (e-mail, ntfy) a delivery is queued, see
+ * DeliverNotificationsHandler, so the code that detects events does not need
+ * to know about them.
  *
- * Callers flush.
+ * Callers flush. The delivery message goes through the database transport,
+ * in the caller's transaction if there is one, and waits DELIVERY_DELAY
+ * seconds, so that the notifications of one import are delivered together.
  */
-final readonly class Notifier
+final class Notifier implements ResetInterface
 {
+    public const int DELIVERY_DELAY = 60;
+
+    /** @var array<string, int> when a delivery was queued, by user id, in this request or message */
+    private array $queued = [];
+
     public function __construct(
-        private EntityManagerInterface $entityManager,
-        private NotificationRepository $notifications,
-        private ClockInterface $clock,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly NotificationRepository $notifications,
+        private readonly MessageBusInterface $bus,
+        private readonly ClockInterface $clock,
     ) {
+    }
+
+    public function reset(): void
+    {
+        $this->queued = [];
     }
 
     /**
@@ -33,6 +51,7 @@ final readonly class Notifier
     {
         $notification = new Notification($user, $type, $payload, $subject, $this->clock->now());
         $this->entityManager->persist($notification);
+        $this->queueDelivery($user);
 
         return $notification;
     }
@@ -75,6 +94,21 @@ final readonly class Notifier
             $this->entityManager->remove($unread);
         } else {
             $unread->replacePayload($new, $this->clock->now());
+            $this->queueDelivery($user);
         }
+    }
+
+    private function queueDelivery(User $user): void
+    {
+        // One delivery covers the notifications that exist when it runs; queue
+        // another one if the earlier may already have run (long imports).
+        $id = $user->getId()->toRfc4122();
+        $now = $this->clock->now()->getTimestamp();
+        if (isset($this->queued[$id]) && $now - $this->queued[$id] < self::DELIVERY_DELAY / 2) {
+            return;
+        }
+
+        $this->queued[$id] = $now;
+        $this->bus->dispatch(new DeliverNotifications($id), [new DelayStamp(self::DELIVERY_DELAY * 1000)]);
     }
 }

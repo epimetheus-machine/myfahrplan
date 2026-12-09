@@ -46,6 +46,10 @@ class Notification
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $readAt = null;
 
+    /** When it was handed to the other channels (e-mail, ntfy); null while pending. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $deliveredAt = null;
+
     /**
      * @param array<string, mixed> $payload
      */
@@ -96,6 +100,8 @@ class Notification
     {
         $this->payload = $payload;
         $this->createdAt = $now;
+        // The changed notification is delivered again.
+        $this->deliveredAt = null;
     }
 
     public function getCreatedAt(): \DateTimeImmutable
@@ -111,5 +117,15 @@ class Notification
     public function isRead(): bool
     {
         return null !== $this->readAt;
+    }
+
+    public function getDeliveredAt(): ?\DateTimeImmutable
+    {
+        return $this->deliveredAt;
+    }
+
+    public function markDelivered(\DateTimeImmutable $now): void
+    {
+        $this->deliveredAt = $now;
     }
 }

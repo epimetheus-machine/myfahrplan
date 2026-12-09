@@ -8,6 +8,8 @@ x-app-environment: &app-environment
   APP_SOURCE_URL: ${APP_SOURCE_URL:-https://github.com/epimetheus-machine/myfahrplan}
   TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1}
   REGISTRATION_MODE: ${REGISTRATION_MODE:-invite}
+  MAILER_DSN: ${MAILER_DSN:-null://null}
+  MAILER_FROM: ${MAILER_FROM:-myFahrplan <noreply@${SERVER_NAME:-localhost}>}
 
 services:
   # Web server (FrankenPHP/Caddy). Runs the database migrations on start.

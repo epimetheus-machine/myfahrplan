@@ -115,8 +115,19 @@ notified when
 - an admin adds you to a group.
 
 Opening the notifications page marks them as read. Read notifications are deleted after
-90 days by the `worker` container. Notifications are in-app only for now; e-mail and
-ntfy will follow.
+90 days by the `worker` container.
+
+Under *Account → Notifications* you can additionally get them by e-mail and through
+[ntfy](https://ntfy.sh), chosen per type; both are off by default. For ntfy, enter a
+topic URL such as `https://ntfy.sh/my-secret-topic` (any public HTTPS ntfy server; pick
+a hard-to-guess topic name on public servers) and, if the topic is protected, an access
+token. Both channels have a button to send a test message.
+
+The worker sends them about a minute after a change, so several changes from one import
+arrive together. Notifications you have already read in the app are not sent.
+
+In development, e-mails are caught by [Mailpit](https://mailpit.axllent.org) at
+<http://localhost:8025>.
 
 ### Your data
 
@@ -210,6 +221,8 @@ repository.
 | `APP_SOURCE_URL` | Link to the source code shown in the footer. If you run a modified version, point it to your modified source code (AGPL-3.0 §13). |
 | `REGISTRATION_MODE` | Who can create an account: `invite` (default; with an invitation link created by an admin), `open` (anyone) or `closed` (only admins, with `app:user:create`) |
 | `TRUSTED_PROXIES` | Reverse proxies in front of the container (IPs/CIDRs or `private_ranges`) |
+| `MAILER_DSN` | How e-mails are sent, e.g. `smtp://user:pass@smtp.example.org:587` (see the [Symfony Mailer docs](https://symfony.com/doc/current/mailer.html#transport-setup)). Default `null://null`: no e-mails, and the account page says so. E-mail addresses are not verified yet, so with `REGISTRATION_MODE=open` someone could sign up with another person's address and have notifications sent there. |
+| `MAILER_FROM` | Sender of the e-mails, default `myFahrplan <noreply@SERVER_NAME>` |
 
 ## Third-party assets
 

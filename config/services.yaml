@@ -25,6 +25,11 @@ services:
         class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
         arguments: ['@http_client']
 
+    # ntfy servers are chosen by users: only public addresses.
+    app.ntfy_http_client:
+        class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
+        arguments: ['@http_client']
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 
@@ -34,3 +39,6 @@ when@test:
         app.schedule_http_client:
             class: Symfony\Component\HttpClient\MockHttpClient
             arguments: [['App\Tests\Schedule\ScheduleServer', 'handle']]
+        app.ntfy_http_client:
+            class: Symfony\Component\HttpClient\MockHttpClient
+            arguments: [['App\Tests\Notification\NtfyServer', 'handle']]

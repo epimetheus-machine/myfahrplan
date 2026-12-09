@@ -18,6 +18,7 @@ services:
       - /app/var
     environment:
       APP_ENV: ${APP_ENV:-dev}
+      MAILER_DSN: ${MAILER_DSN:-smtp://mailer:1025}
       FRANKENPHP_WORKER_CONFIG: watch
       # See https://xdebug.org/docs/all_settings#mode
       XDEBUG_MODE: ${XDEBUG_MODE:-off}
@@ -36,6 +37,16 @@ services:
       - /app/var
     environment:
       APP_ENV: ${APP_ENV:-dev}
+      MAILER_DSN: ${MAILER_DSN:-smtp://mailer:1025}
+
+  # Catches all e-mails in development: http://localhost:8025
+  mailer:
+    image: axllent/mailpit
+    ports:
+      - '127.0.0.1:${MAILPIT_PORT:-8025}:8025'
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
 
   database:
     ports:

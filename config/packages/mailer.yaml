@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../schema.json
+mailer:
+    dsn: '%env(MAILER_DSN)%'
+    # Send right away: notifications are already delivered by the worker.
+    message_bus: false
+
+when@test:
+    mailer:
+        dsn: 'null://null'
