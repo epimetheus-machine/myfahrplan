@@ -7,25 +7,31 @@
         <h1 class="text-xl mb-1">{{ conference.title }}</h1>
     </header>
 
-    {% if view.allDays|length > 1 %}
-        {% set view_query = timeline is not null ? {view: 'timeline'} : {} %}
-        <nav class="day-tabs mb-4" aria-label="{{ 'schedule.days.label'|trans }}">
-            <ul class="nav nav-underline">
-                {% for day in [null]|merge(view.allDays) %}
-                    {% set value = day is null ? 'all' : day|date('Y-m-d', 'UTC') %}
-                    {% set active = filter.day == (day is null ? null : value) %}
-                    <li class="nav-item">
-                        <a class="nav-link{{ active ? ' active' }}" href="{{ path('app_schedule', filter.toQuery|merge(view_query)|merge({slug: conference.slug, day: value})) }}"{% if active %} aria-current="page"{% endif %}>
-                            {{- day is null ? 'schedule.days.all'|trans : day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') -}}
-                        </a>
-                    </li>
-                {% endfor %}
-            </ul>
-        </nav>
-    {% endif %}
+    {% set view_query = filter.toQuery|merge(timeline is not null ? {view: 'timeline'} : {})|merge({slug: conference.slug}) %}
+    {#- All drops the Marked filter; the day tabs keep every filter. #}
+    {% set all_query = view_query|filter((value, key) => key != 'mark' or value != 'marked')|merge({day: 'all'}) %}
+    {% set all_active = filter.day is null and filter.mark != 'marked' %}
+    {% set marked_active = filter.day is null and filter.mark == 'marked' %}
+    <nav class="day-tabs mb-4" aria-label="{{ 'schedule.days.label'|trans }}">
+        <ul class="nav nav-underline">
+            <li class="nav-item">
+                <a class="nav-link{{ all_active ? ' active' }}" href="{{ path('app_schedule', all_query) }}"{% if all_active %} aria-current="page"{% endif %}>{{ 'schedule.days.all'|trans }}</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link{{ marked_active ? ' active' }}" href="{{ path('app_schedule', all_query|merge({mark: 'marked'})) }}"{% if marked_active %} aria-current="page"{% endif %}>{{ 'schedule.days.marked'|trans }}</a>
+            </li>
+            {% for day in view.allDays %}
+                {% set value = day|date('Y-m-d', 'UTC') %}
+                <li class="nav-item">
+                    <a class="nav-link{{ filter.day == value ? ' active' }}" href="{{ path('app_schedule', view_query|merge({day: value})) }}"{% if filter.day == value %} aria-current="page"{% endif %}>{{ day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') }}</a>
+                </li>
+            {% endfor %}
+        </ul>
+    </nav>
 
-    {#- Collapsed unless a filter other than the day is set: the tabs show the day. #}
-    <details class="mb-4"{% if filter.active %} open{% endif %}>
+    {#- Collapsed unless a filter other than the selected tab's is set. #}
+    {% set filter_open = filter.toQuery|filter((value, key) => key != 'day') != (marked_active ? {mark: 'marked'} : {}) %}
+    <details class="schedule-filter mb-4"{% if filter_open %} open{% endif %}>
         <summary>{{ 'schedule.filter.label'|trans }}</summary>
         <form class="card mt-1" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
             <div class="card-body">
@@ -94,11 +100,13 @@
     </details>
 
     {% set list_url = path('app_schedule', filter.toQuery|merge({slug: conference.slug})) %}
-    <nav class="view-switch hstack gap-2 mb-4" aria-label="{{ 'schedule.view.label'|trans }}">
-        <a class="btn btn-sm {{ timeline is null ? 'btn-solid' : 'btn-outline' }} theme-primary icon-text" href="{{ list_url }}"{% if timeline is null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:list') }} {{ 'schedule.view.list'|trans }}</a>
-        <a class="btn btn-sm {{ timeline is not null ? 'btn-solid' : 'btn-outline' }} theme-primary icon-text" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'timeline'})) }}"{% if timeline is not null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:columns-3') }} {{ 'schedule.view.timeline'|trans }}</a>
+    <div class="hstack align-items-center gap-2 mb-4">
+        <nav class="view-switch btn-group" aria-label="{{ 'schedule.view.label'|trans }}">
+            <a class="btn btn-sm {{ timeline is null ? 'btn-solid' : 'btn-outline' }} theme-primary icon-text" href="{{ list_url }}"{% if timeline is null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:list') }} {{ 'schedule.view.list'|trans }}</a>
+            <a class="btn btn-sm {{ timeline is not null ? 'btn-solid' : 'btn-outline' }} theme-primary icon-text" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'timeline'})) }}"{% if timeline is not null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:columns-3') }} {{ 'schedule.view.timeline'|trans }}</a>
+        </nav>
         <span class="fg-2 ms-auto" role="status">{{ 'schedule.count'|trans({shown: view.shownCount, total: view.totalCount}) }}</span>
-    </nav>
+    </div>
 
     {% if view.days is empty %}
         <p class="fg-2">{{ (view.totalCount == 0 ? 'schedule.empty' : 'schedule.no_match')|trans }}</p>
