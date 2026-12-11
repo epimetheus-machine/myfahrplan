@@ -6,6 +6,9 @@ registration:
 account:
     current_password:
         wrong: This is not your current password.
+    avatar:
+        missing: Choose an image to upload.
+        type: Upload a JPEG, PNG or WebP image.
 
 group:
     name_taken: Another group already has this name.

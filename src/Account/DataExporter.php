@@ -12,6 +12,7 @@ use App\Entity\TalkMark;
 use App\Entity\TalkTag;
 use App\Entity\TalkWatch;
 use App\Entity\User;
+use App\Entity\UserAvatar;
 use App\Entity\WatchKind;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -41,6 +42,8 @@ final readonly class DataExporter
      */
     public function export(User $user): array
     {
+        $avatar = $user->hasAvatar() ? $this->entityManager->find(UserAvatar::class, $user->getId()) : null;
+
         return [
             'format' => self::FORMAT,
             'version' => self::VERSION,
@@ -53,6 +56,7 @@ final readonly class DataExporter
                 'lastLoginAt' => self::date($user->getLastLoginAt()),
                 'defaultVisibility' => $user->getDefaultVisibility()->value,
                 'calendarFeed' => $user->hasCalendarFeed(),
+                'avatar' => null === $avatar ? null : 'data:image/webp;base64,'.base64_encode($avatar->getImage()),
             ],
             'groups' => array_map(static fn (GroupMembership $membership): array => [
                 'name' => $membership->getGroup()->getName(),

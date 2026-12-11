@@ -31,6 +31,25 @@
                 <p class="text-sm">{{ 'account.groups.help'|trans }}</p>
             {% endif %}
         </div>
+        <section class="mb-4" aria-labelledby="avatar-heading">
+            <h3 class="text-lg mb-2" id="avatar-heading">{{ 'account.avatar.title'|trans }}</h3>
+            <div class="hstack gap-3 align-items-center mb-3">
+                {{ include('user/_avatar.html.twig', {user: app.user, size: 'lg', alt: 'account.avatar.current'|trans}) }}
+                {% if app.user.hasAvatar %}
+                    <form method="post" action="{{ path('app_account_avatar_delete') }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('avatar-delete') }}">
+                        <button class="btn btn-outline theme-danger btn-sm" type="submit">{{ 'account.avatar.remove'|trans }}</button>
+                    </form>
+                {% else %}
+                    <p class="fg-2 mb-0">{{ 'account.avatar.none'|trans }}</p>
+                {% endif %}
+            </div>
+            {{ form_start(avatar_form) }}
+                {{ form_widget(avatar_form) }}
+                <button class="btn btn-outline theme-primary" type="submit">{{ 'account.avatar.upload'|trans }}</button>
+            {{ form_end(avatar_form) }}
+        </section>
+
         {{ form_start(form) }}
             {{ form_widget(form) }}
             <button class="btn btn-solid theme-primary" type="submit">{{ 'account.save_profile'|trans }}</button>

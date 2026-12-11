@@ -1,0 +1,11 @@
+{#
+ # A user's avatar image, or the first letter of the name on a color.
+ # Variables: user, size (sm, md or lg; default sm), alt (default empty: the
+ # name is usually given next to the avatar).
+ #}
+{% set size = size|default('sm') %}
+{% if user.hasAvatar %}
+    <img class="avatar avatar-{{ size }}" src="{{ path('app_avatar', {id: user.id, version: user.avatarVersion}) }}" alt="{{ alt|default('') }}" loading="lazy">
+{%- else -%}
+    <span class="avatar avatar-{{ size }} avatar-color-{{ avatar_color(user) }}"{% if alt|default('') %} role="img" aria-label="{{ alt }}"{% else %} aria-hidden="true"{% endif %}>{{ avatar_initial(user) }}</span>
+{%- endif %}
