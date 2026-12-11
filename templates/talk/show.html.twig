@@ -12,7 +12,7 @@
             <h1 class="text-xl mb-1">{{ talk.title }}</h1>
             {% if talk.subtitle %}<p class="text-lg fg-2 mb-2">{{ talk.subtitle }}</p>{% endif %}
             {% if talk.persons is not empty %}
-                <p class="text-lg mb-0">{{ include('talk/_persons.html.twig') }}</p>
+                <p class="mb-0">{{ include('talk/_persons.html.twig') }}</p>
             {% endif %}
         </header>
 
