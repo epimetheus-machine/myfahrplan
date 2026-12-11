@@ -84,6 +84,7 @@ final class SharingTest extends WebTestCase
         $this->actAs($this->grace);
         $this->client->request('GET', self::OPENING);
         self::assertSelectorTextContains('#groups li', 'Ada – Attending');
+        self::assertSelectorTextSame('#groups li .avatar-sm:has(> .avatar-status.marked-attending)', 'A');
 
         $crawler = $this->client->request('GET', self::SCHEDULE);
         $row = $crawler->filter('.talk-row')->first();

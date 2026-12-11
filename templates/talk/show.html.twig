@@ -50,8 +50,8 @@
                 {% else %}
                     <ul class="list-unstyled group-mark-list">
                         {% for group_mark in group_marks %}
-                            <li class="icon-text">
-                                {{ ux_icon('lucide:' ~ {attending: 'circle-check', maybe: 'circle-help', watch_later: 'video'}[group_mark.level.value]) }}
+                            <li class="hstack gap-2 align-items-center">
+                                {{ include('user/_avatar.html.twig', {user: group_mark.user, size: 'sm', status: group_mark.level.value}) }}
                                 <span>{{ group_mark.user.displayName }} <span class="fg-2">– {{ ('mark.' ~ group_mark.level.value)|trans }}</span></span>
                             </li>
                         {% endfor %}
