@@ -13,6 +13,8 @@ use App\Entity\TalkComment;
 use App\Entity\TalkMark;
 use App\Entity\TalkTag;
 use App\Entity\TalkWatch;
+use App\Entity\User;
+use App\Entity\UserAvatar;
 use App\Entity\Visibility;
 use App\Entity\WatchKind;
 use App\Notification\Notifier;
@@ -62,6 +64,10 @@ final class DataExportTest extends WebTestCase
         $entityManager->persist(new TalkMark($ada, $talk, MarkLevel::Attending, $now, Visibility::Groups));
         $entityManager->persist(new TalkComment($ada, $talk, 'Sit in the **front**.', $now));
         $entityManager->persist(new TalkTag($ada, $talk, 'Must see', $now));
+        $ada = $entityManager->find(User::class, $ada->getId());
+        self::assertNotNull($ada);
+        $entityManager->persist(new UserAvatar($ada, 'webp image', $now));
+        $ada->setAvatarVersion('0123456789abcdef');
         $watch = new TalkWatch($ada, $talk);
         $watch->setWatched(WatchKind::Recording, true, new \DateTimeImmutable('2026-08-20 18:00:00 UTC'));
         $entityManager->persist($watch);
@@ -87,6 +93,7 @@ final class DataExportTest extends WebTestCase
         self::assertSame(1, $data['version']);
         self::assertSame(['email' => 'ada@example.org', 'displayName' => 'Ada'], array_intersect_key($data['account'], ['email' => 1, 'displayName' => 1]));
         self::assertSame(['Hackers'], array_column($data['groups'], 'name'));
+        self::assertSame('data:image/webp;base64,'.base64_encode('webp image'), $data['account']['avatar']);
 
         $talkRef = [
             'guid' => '5f3c1e2a-7b8d-4c9e-a0f1-000000000101',

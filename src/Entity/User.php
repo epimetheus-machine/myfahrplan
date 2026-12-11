@@ -53,6 +53,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(length: 64, unique: true, nullable: true)]
     private ?string $calendarTokenHash = null;
 
+    /** Changes with the avatar image, for its URL; null without one (see UserAvatar). */
+    #[ORM\Column(length: 16, nullable: true)]
+    private ?string $avatarVersion = null;
+
     public function __construct(string $email, string $displayName, \DateTimeImmutable $createdAt)
     {
         $this->id = Uuid::v7();
@@ -183,6 +187,21 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setCalendarTokenHash(?string $calendarTokenHash): void
     {
         $this->calendarTokenHash = $calendarTokenHash;
+    }
+
+    public function getAvatarVersion(): ?string
+    {
+        return $this->avatarVersion;
+    }
+
+    public function hasAvatar(): bool
+    {
+        return null !== $this->avatarVersion;
+    }
+
+    public function setAvatarVersion(?string $avatarVersion): void
+    {
+        $this->avatarVersion = $avatarVersion;
     }
 
     /**

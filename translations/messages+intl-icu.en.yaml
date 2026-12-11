@@ -246,13 +246,21 @@ account:
         data: Your data
     export:
         title: Your data
-        lead: Download everything you have stored here as a JSON file — your profile, groups, marks, notes, tags, favorite speakers and notifications.
+        lead: Download everything you have stored here as a JSON file — your profile and avatar, groups, marks, watched talks, notes, tags, favorite speakers and notifications.
         download: Download your data
     profile: Profile
     email: 'You log in with {email}.'
     email_unverified: 'Your e-mail address is not confirmed yet. Until it is, you get no notifications by e-mail.'
     resend_verification: Send the confirmation e-mail again
     save_profile: Save profile
+    avatar:
+        title: Avatar
+        image: Image
+        help: JPEG, PNG or WebP, up to 8 MB. It is cropped to a square. Only the members of your groups see it.
+        upload: Upload avatar
+        remove: Remove avatar
+        current: Your avatar
+        none: Without an image, the first letter of your name is shown.
     default_visibility: Who sees your new marks and notes
     default_visibility_help: You can change this for each mark and note.
     visibility:
@@ -268,6 +276,8 @@ account:
     new_password: New password
     save_password: Change password
     flash:
+        avatar_saved: Your avatar was saved.
+        avatar_removed: Your avatar was removed.
         profile_saved: Your profile has been saved.
         password_changed: Your password has been changed.
         notifications_saved: Your notification settings have been saved.

@@ -165,6 +165,45 @@
         max-width: 48rem;
     }
 
+    /* Avatars: an image or the first letter of the name on a color. */
+    .avatar {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        inline-size: var(--avatar-size);
+        block-size: var(--avatar-size);
+        border-radius: 50%;
+        object-fit: cover;
+        color: var(--bs-white);
+        font-size: calc(var(--avatar-size) * 0.5);
+        font-weight: 600;
+        line-height: 1;
+        user-select: none;
+    }
+
+    .avatar-sm {
+        --avatar-size: 1.5rem;
+    }
+
+    .avatar-md {
+        --avatar-size: 2rem;
+    }
+
+    .avatar-lg {
+        --avatar-size: 4rem;
+    }
+
+    /* Dark enough for white text; none of them green, yellow or cyan like the marks. */
+    .avatar-color-1 { background-color: var(--bs-blue-700); }
+    .avatar-color-2 { background-color: var(--bs-indigo-600); }
+    .avatar-color-3 { background-color: var(--bs-violet-700); }
+    .avatar-color-4 { background-color: var(--bs-purple-700); }
+    .avatar-color-5 { background-color: var(--bs-pink-700); }
+    .avatar-color-6 { background-color: var(--bs-red-700); }
+    .avatar-color-7 { background-color: var(--bs-brown-700); }
+    .avatar-color-8 { background-color: var(--bs-pewter-700); }
+
     /* Schedule */
 
     .filter-grid {

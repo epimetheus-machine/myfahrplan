@@ -2,10 +2,13 @@
 
 namespace App\Controller;
 
+use App\Account\AvatarImage;
 use App\Account\DataExporter;
 use App\Calendar\FeedOptions;
 use App\Entity\NotificationChannel;
 use App\Entity\User;
+use App\Entity\UserAvatar;
+use App\Form\AvatarType;
 use App\Form\ChangePasswordType;
 use App\Form\Model\ChangePasswordData;
 use App\Form\Model\NotificationSettingsData;
@@ -17,12 +20,16 @@ use App\Notification\Channel\DeliveryChannel;
 use App\Notification\Channel\DeliveryFailedException;
 use App\Repository\GroupRepository;
 use App\Repository\NotificationSettingsRepository;
+use App\Repository\UserAvatarRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -46,7 +53,38 @@ final class AccountController extends AbstractController
         EntityManagerInterface $entityManager,
         GroupRepository $groups,
         MailerStatus $mailerStatus,
+        UserAvatarRepository $avatars,
+        AvatarImage $avatarImage,
+        ClockInterface $clock,
+        TranslatorInterface $translator,
     ): Response {
+        $avatarForm = $this->container->get('form.factory')->createNamed('avatar', AvatarType::class, null, [
+            'action' => $this->generateUrl('app_account'),
+        ]);
+        $avatarForm->handleRequest($request);
+        if ($avatarForm->isSubmitted() && $avatarForm->isValid()) {
+            /** @var UploadedFile $file */
+            $file = $avatarForm->get('image')->getData();
+            try {
+                $image = $avatarImage->create($file->getContent());
+            } catch (\InvalidArgumentException) {
+                $avatarForm->get('image')->addError(new FormError($translator->trans('account.avatar.type', domain: 'validators')));
+            }
+            if (isset($image)) {
+                $avatar = $avatars->findOneByUser($user);
+                if (null === $avatar) {
+                    $entityManager->persist(new UserAvatar($user, $image, $clock->now()));
+                } else {
+                    $avatar->setImage($image, $clock->now());
+                }
+                $user->setAvatarVersion(substr(hash('sha256', $image), 0, 16));
+                $entityManager->flush();
+                $this->addFlash('success', 'account.flash.avatar_saved');
+
+                return $this->redirectToRoute('app_account');
+            }
+        }
+
         $form = $this->container->get('form.factory')->createNamed('profile', ProfileType::class, $user);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
@@ -63,9 +101,25 @@ final class AccountController extends AbstractController
 
         return $this->render('account/profile.html.twig', [
             'form' => $form,
+            'avatar_form' => $avatarForm,
             'email_enabled' => $mailerStatus->isEnabled(),
             'groups' => $groups->findByUser($user),
-        ], $this->statusFor($form));
+        ], $avatarForm->isSubmitted() && !$avatarForm->isValid() ? $this->statusFor($avatarForm) : $this->statusFor($form));
+    }
+
+    #[Route('/account/avatar/delete', name: 'app_account_avatar_delete', methods: ['POST'])]
+    #[IsCsrfTokenValid('avatar-delete')]
+    public function deleteAvatar(#[CurrentUser] User $user, EntityManagerInterface $entityManager, UserAvatarRepository $avatars): Response
+    {
+        $avatar = $avatars->findOneByUser($user);
+        if (null !== $avatar) {
+            $entityManager->remove($avatar);
+        }
+        $user->setAvatarVersion(null);
+        $entityManager->flush();
+        $this->addFlash('success', 'account.flash.avatar_removed');
+
+        return $this->redirectToRoute('app_account');
     }
 
     #[Route('/account/password', name: 'app_account_password', methods: ['GET', 'POST'])]

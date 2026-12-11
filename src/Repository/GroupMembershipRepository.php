@@ -87,6 +87,23 @@ class GroupMembershipRepository extends ServiceEntityRepository
     }
 
     /**
+     * Whether two users are members of the same group, for any conference.
+     */
+    public function shareGroup(User $user, User $other): bool
+    {
+        return (bool) $this->createQueryBuilder('m')
+            ->select('1')
+            ->join(GroupMembership::class, 'other', 'WITH', 'other.group = m.group')
+            ->where('m.user = :user')
+            ->andWhere('other.user = :other')
+            ->setParameter('user', $user->getId(), 'uuid')
+            ->setParameter('other', $other->getId(), 'uuid')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
      * Group names per user id, for the admin's user list.
      *
      * @return array<string, list<string>>
