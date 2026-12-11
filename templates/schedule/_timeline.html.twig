@@ -36,7 +36,7 @@
                     {% set talk = row.talk %}
                     <article class="timeline-item{{ talk.cancelled ? ' is-cancelled' }}{{ row.favoriteSpeaker ? ' has-favorite-speaker' }}{{ row.mark ? ' is-marked mark-' ~ row.mark.level.value }}" id="tl-{{ talk.id }}" title="{{ talk.title }}">
                         {% if row.groupMarks is not empty %}
-                            {{ include('schedule/_group_marks.html.twig', {marks: row.groupMarks, size: 'xs', max: 3}) }}
+                            {{ include('schedule/_group_marks.html.twig', {marks: row.groupMarks, size: '2xs', max: 3}) }}
                         {% endif %}
                         <p class="timeline-time">
                             <time datetime="{{ talk.startsAt|date('c') }}">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time>–{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}

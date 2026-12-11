@@ -142,7 +142,7 @@
                                         <span class="icon-text ms-2" title="{{ 'schedule.comments'|trans({count: row.commentCount}) }}">{{ ux_icon('lucide:message-square') }} {{ row.commentCount }}</span>
                                     {% endif %}
                                     {% if row.groupMarks is not empty %}
-                                        {{ include('schedule/_group_marks.html.twig', {marks: row.groupMarks, size: 'sm', max: 5}) }}
+                                        {{ include('schedule/_group_marks.html.twig', {marks: row.groupMarks, size: 'xs', max: 5}) }}
                                     {% endif %}
                                 </p>
                                 {% if row.tags is not empty %}

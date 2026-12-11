@@ -35,7 +35,13 @@ final class GroupMarksTemplateTest extends KernelTestCase
         $html = self::getContainer()->get(Environment::class)->render('schedule/_group_marks.html.twig', ['marks' => $marks, 'size' => 'sm', 'max' => $max]);
         $crawler = new Crawler($html);
 
-        self::assertSame($initials, $crawler->filter('.avatar.avatar-mark-maybe')->each(static fn (Crawler $node): string => $node->text()));
+        // The stack runs right to left, so the first avatar comes last.
+        $shown = $crawler->filter('.avatar:has(> .avatar-status.marked-maybe)')->each(static fn (Crawler $node): string => $node->text());
+        self::assertSame($initials, array_reverse($shown));
+        if (null !== $more) {
+            self::assertSame(0, $crawler->filter('.avatar-stack > .avatar-more')->siblings()->filter('.avatar-more')->count());
+            self::assertSame('avatar avatar-more', $crawler->filter('.avatar-stack > .avatar')->first()->attr('class'));
+        }
         self::assertSame($more, $crawler->filter('.avatar-more')->count() > 0 ? $crawler->filter('.avatar-more')->text() : null);
         self::assertStringContainsString($count.' people from your groups marked this talk', $crawler->filter('.visually-hidden')->text());
     }

@@ -89,12 +89,12 @@ final class SharingTest extends WebTestCase
         $row = $crawler->filter('.talk-row')->first();
         self::assertSame('Ada (Attending)', $row->filter('.group-marks')->attr('title'));
         self::assertStringContainsString('1 person from your groups marked this talk', $row->filter('.group-marks')->text());
-        // Ada's avatar, without an image the first letter, ringed in the color of the mark.
-        self::assertSame('A', $row->filter('.group-marks .avatar.avatar-mark-attending')->text());
+        // Ada's avatar, without an image the first letter, with a dot in the color of the mark.
+        self::assertSame('A', $row->filter('.group-marks .avatar-stack-xs .avatar:has(> .avatar-status.marked-attending)')->text());
 
         $crawler = $this->client->request('GET', self::SCHEDULE.'?view=timeline');
         self::assertSame('Ada (Attending)', $crawler->filter('.timeline-item .group-marks')->attr('title'));
-        self::assertCount(1, $crawler->filter('.timeline-item .group-marks .avatar-xs'));
+        self::assertCount(1, $crawler->filter('.timeline-item .group-marks .avatar-stack-2xs .avatar-status.marked-attending'));
 
         $crawler = $this->client->request('GET', self::SCHEDULE.'?mark=groups');
         self::assertSame(['Opening Ceremony'], $crawler->filter('.talk-title a')->each(static fn ($node): string => $node->text()));
