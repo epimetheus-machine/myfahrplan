@@ -280,6 +280,8 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSame(self::OPENING, $dialog->selectLink('Open talk page')->attr('href'));
         self::assertCount(1, $dialog->filter('.mark-form button#mark-'.$dialog->filter('[data-talk-id]')->attr('data-talk-id').'-attending'));
         self::assertCount(1, $dialog->filter('.watch-form'));
+        self::assertStringContainsString('Welcome to Example Camp.', $dialog->filter('[aria-labelledby="dialog-abstract-heading"]')->text());
+        self::assertStringContainsString('What to expect in the next two days.', $dialog->filter('[aria-labelledby="dialog-description-heading"]')->text());
         // Notes and tags stay on the talk page.
         self::assertCount(0, $dialog->filter('#comments, #tags'));
 

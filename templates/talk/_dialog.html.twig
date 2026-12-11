@@ -1,7 +1,7 @@
 {#
  # The essentials of a talk for the dialog of the schedule (loaded with htmx
- # into #talk-dialog): what the user needs to decide and to mark it. Tags,
- # notes and the description stay on the talk page.
+ # into #talk-dialog): what the user needs to decide and to mark it, with
+ # abstract and description. Tags and notes stay on the talk page.
  # Variables: conference, talk, mark, watch, group_marks, in_group,
  # favorite_ids, levels.
  #}
@@ -34,6 +34,13 @@
         <section class="talk-text" aria-labelledby="dialog-abstract-heading">
             <h3 class="text-lg mb-2" id="dialog-abstract-heading">{{ 'talk.abstract'|trans }}</h3>
             {{ include('talk/_text.html.twig', {text: talk.abstract}) }}
+        </section>
+    {% endif %}
+
+    {% if talk.description %}
+        <section class="talk-text mt-4" aria-labelledby="dialog-description-heading">
+            <h3 class="text-lg mb-2" id="dialog-description-heading">{{ 'talk.description'|trans }}</h3>
+            {{ include('talk/_text.html.twig', {text: talk.description}) }}
         </section>
     {% endif %}
 </div>
