@@ -1,0 +1,12 @@
+{# When and where a talk is. Variables: talk, conference. #}
+<dl class="conference-facts mb-4">
+    <dt>{{ 'talk.when'|trans }}</dt>
+    <dd>
+        <time datetime="{{ talk.startsAt|date('c') }}">{{ talk.day|format_date('full', timezone: 'UTC') }}, {{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}–{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time>
+        <span class="fg-2">({{ 'talk.duration'|trans({minutes: talk.durationMinutes}) }})</span>
+    </dd>
+    {% if talk.room %}<dt>{{ 'talk.room'|trans }}</dt><dd>{{ talk.room.name }}</dd>{% endif %}
+    {% if talk.track %}<dt>{{ 'talk.track'|trans }}</dt><dd>{{ talk.track }}</dd>{% endif %}
+    {% if talk.type %}<dt>{{ 'talk.type'|trans }}</dt><dd>{{ talk.type }}</dd>{% endif %}
+    {% if talk.language %}<dt>{{ 'talk.language'|trans }}</dt><dd>{{ talk.language|upper }}</dd>{% endif %}
+</dl>

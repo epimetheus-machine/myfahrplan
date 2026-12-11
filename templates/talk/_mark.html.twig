@@ -16,8 +16,8 @@
     <div class="btn-group" role="group" aria-label="{{ 'mark.label'|trans({title: talk.title}) }}">
         {% for level in levels %}
             {% set active = current == level %}
-            {#- Stable ids: htmx gives the focus back to the clicked button after the swap. -#}
-            <button type="submit" name="level" value="{{ active ? 'none' : level.value }}" id="mark-{{ talk.id }}-{{ level.value }}"
+            {#- Stable ids, unique per form (the schedule row and the talk dialog can both be on the page): htmx gives the focus back to the clicked button after the swap. -#}
+            <button type="submit" name="level" value="{{ active ? 'none' : level.value }}" id="mark-{{ talk.id }}-{{ level.value }}{{ compact ? '-compact' }}"
                     class="btn btn-sm icon-text {{ active ? 'btn-solid theme-' ~ themes[level.value] : 'btn-outline theme-secondary' }}"
                     aria-pressed="{{ active ? 'true' : 'false' }}"
                     title="{{ ('mark.' ~ level.value)|trans }}">

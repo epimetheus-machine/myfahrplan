@@ -1,0 +1,42 @@
+{#
+ # The essentials of a talk for the dialog of the schedule (loaded with htmx
+ # into #talk-dialog): what the user needs to decide and to mark it. Tags,
+ # notes and the description stay on the talk page.
+ # Variables: conference, talk, mark, watch, group_marks, in_group,
+ # favorite_ids, levels.
+ #}
+{% set talk_url = path('app_talk', {slug: conference.slug, guid: talk.guid}) %}
+<div class="dialog-header">
+    <h2 class="dialog-title text-lg" id="talk-dialog-title">{{ talk.title }}</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="{{ 'talk.dialog.close'|trans }}"></button>
+</div>
+<div class="dialog-body talk-dialog-body" data-talk-id="{{ talk.id }}">
+    {% if talk.subtitle %}<p class="fg-2 mb-2">{{ talk.subtitle }}</p>{% endif %}
+    {% if talk.persons is not empty %}
+        <p class="mb-3">{{ include('talk/_persons.html.twig') }}</p>
+    {% endif %}
+    {% if talk.cancelled %}
+        <div class="alert theme-danger mb-3" role="status">{{ 'talk.cancelled_text'|trans }}</div>
+    {% endif %}
+
+    {{ include('talk/_facts.html.twig') }}
+
+    <section class="mb-3" aria-label="{{ 'talk.your_mark'|trans }}">
+        {{ include('talk/_mark.html.twig', {compact: false, return_to: null}) }}
+    </section>
+    <section class="mb-4" aria-label="{{ 'watch.title'|trans }}">
+        {{ include('talk/_watch.html.twig', {compact: false, return_to: null}) }}
+    </section>
+
+    {{ include('talk/_group_marks.html.twig', {heading_level: 3}) }}
+
+    {% if talk.abstract %}
+        <section class="talk-text" aria-labelledby="dialog-abstract-heading">
+            <h3 class="text-lg mb-2" id="dialog-abstract-heading">{{ 'talk.abstract'|trans }}</h3>
+            {{ include('talk/_text.html.twig', {text: talk.abstract}) }}
+        </section>
+    {% endif %}
+</div>
+<div class="dialog-footer">
+    <a class="btn btn-outline theme-primary icon-text" href="{{ talk_url }}">{{ ux_icon('lucide:maximize-2') }} {{ 'talk.dialog.open_page'|trans }}</a>
+</div>

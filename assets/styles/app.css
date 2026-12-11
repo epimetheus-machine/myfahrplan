@@ -61,6 +61,16 @@
         gap: 0.5rem;
     }
 
+    /* On narrow screens, long labels wrap inside their buttons rather than overflow. */
+    .mark-form .btn-group,
+    .watch-form .btn-group {
+        max-width: 100%;
+
+        & > .btn {
+            white-space: normal;
+        }
+    }
+
     .mark-form.htmx-request,
     .watch-form.htmx-request {
         opacity: 0.6;
@@ -221,6 +231,29 @@
         margin-inline-start: 0.5rem;
     }
 
+    /* Talk dialog: fullscreen on small screens. */
+    @media (max-width: 40rem) {
+        .talk-dialog {
+            --bs-dialog-margin: 0;
+            --bs-dialog-border-radius: 0;
+            width: 100%;
+            max-width: none;
+            height: 100%;
+            max-height: none;
+        }
+    }
+
+    .talk-dialog .dialog-header {
+        gap: 1rem;
+    }
+
+    /* Above the stretched talk link, so that their own links and titles work. */
+    .timeline-item .group-marks,
+    .timeline-persons a {
+        position: relative;
+        z-index: 2;
+    }
+
     /* Top right of the timeline item, on the line of the time. */
     .timeline-item .group-marks {
         float: inline-end;
@@ -311,6 +344,7 @@
     }
 
     .timeline-item {
+        position: relative;
         z-index: 1;
         min-width: 0;
         margin: 1px 2px;

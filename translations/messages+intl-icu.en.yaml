@@ -159,6 +159,9 @@ mark:
     make_private: Make private
 
 talk:
+    dialog:
+        close: Close
+        open_page: Open talk page
     cancelled: Cancelled
     cancelled_text: This talk is no longer in the schedule.
     when: When

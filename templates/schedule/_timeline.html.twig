@@ -44,7 +44,8 @@
                             {%- if row.mark %}<span class="visually-hidden">, {{ ('mark.' ~ row.mark.level.value)|trans }}</span>{% endif %}
                             {%- if talk.cancelled %}<span class="visually-hidden">, {{ 'talk.cancelled'|trans }}</span>{% endif %}
                         </p>
-                        <h3 class="timeline-title"><a href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}">{{ talk.title }}</a></h3>
+                        {#- The link covers the whole item, so a click anywhere opens the talk. -#}
+                        <h3 class="timeline-title"><a class="stretched-link" href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}" data-talk-dialog>{{ talk.title }}</a></h3>
                         {% if talk.persons is not empty %}
                             <p class="timeline-persons">{{ include('talk/_persons.html.twig', {favorite_ids: view.favoriteSpeakerIds}) }}</p>
                         {% endif %}
