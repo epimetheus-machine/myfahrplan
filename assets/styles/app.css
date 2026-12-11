@@ -182,6 +182,10 @@
         user-select: none;
     }
 
+    .avatar-xs {
+        --avatar-size: 1rem;
+    }
+
     .avatar-sm {
         --avatar-size: 1.5rem;
     }
@@ -203,6 +207,58 @@
     .avatar-color-6 { background-color: var(--bs-red-700); }
     .avatar-color-7 { background-color: var(--bs-brown-700); }
     .avatar-color-8 { background-color: var(--bs-pewter-700); }
+
+    /*
+     * Overlapping avatars of the group members who marked a talk. A ring in
+     * the color of the mark, separated by a gap in the page background so
+     * that overlapping avatars stay apart.
+     */
+    .avatar-stack {
+        display: inline-flex;
+        vertical-align: middle;
+    }
+
+    .avatar-stack-items {
+        display: inline-flex;
+        padding-inline-start: 0.25rem;
+
+        & > .avatar {
+            margin-inline-start: calc(var(--avatar-size) * -0.25);
+            box-shadow: 0 0 0 1.5px var(--bs-bg-body), 0 0 0 3px var(--avatar-ring, var(--bs-border-color));
+        }
+
+        & > .avatar-xs {
+            box-shadow: 0 0 0 1px var(--bs-bg-body), 0 0 0 2px var(--avatar-ring, var(--bs-border-color));
+        }
+    }
+
+    .avatar-mark-attending {
+        --avatar-ring: var(--bs-success-fg);
+    }
+
+    .avatar-mark-maybe {
+        --avatar-ring: var(--bs-warning-fg);
+    }
+
+    .avatar-mark-watch_later {
+        --avatar-ring: var(--bs-info-fg);
+    }
+
+    .avatar-more {
+        color: var(--bs-fg-1);
+        font-size: calc(var(--avatar-size) * 0.4);
+        background-color: var(--bs-bg-3);
+    }
+
+    .talk-row .group-marks {
+        margin-inline-start: 0.5rem;
+    }
+
+    /* Top right of the timeline item, on the line of the time. */
+    .timeline-item .group-marks {
+        float: inline-end;
+        margin: 0.125rem 0 0 0.25rem;
+    }
 
     /* Schedule */
 

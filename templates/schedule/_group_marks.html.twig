@@ -1,0 +1,19 @@
+{#
+ # Who from the user's groups marked a talk: their avatars, ringed in the
+ # color of their mark (attending, maybe, watch later), as many as fit and
+ # then the number of the others. The names and marks are in the title and
+ # for screen readers.
+ # Variables: marks (shared marks of fellow group members, sorted by level
+ # and name), size (xs or sm), max (the most avatars shown).
+ #}
+{% set shown = marks|length > max ? max - 1 : max %}
+{% set names = marks|map(m => m.user.displayName ~ ' (' ~ ('mark.' ~ m.level.value)|trans ~ ')')|join(', ') %}
+<span class="group-marks avatar-stack" title="{{ names }}">
+    <span class="avatar-stack-items" aria-hidden="true">
+        {%- for mark in marks|slice(0, shown) %}
+            {{- include('user/_avatar.html.twig', {user: mark.user, size: size, class: 'avatar-mark-' ~ mark.level.value}) -}}
+        {% endfor -%}
+        {%- if marks|length > shown %}<span class="avatar avatar-{{ size }} avatar-more">+{{ marks|length - shown }}</span>{% endif -%}
+    </span>
+    <span class="visually-hidden">{{ 'schedule.group_marks'|trans({count: marks|length}) }}: {{ names }}</span>
+</span>
