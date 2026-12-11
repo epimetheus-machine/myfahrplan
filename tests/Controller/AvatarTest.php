@@ -71,8 +71,8 @@ final class AvatarTest extends WebTestCase
         $client->followRedirect();
         self::assertSelectorTextContains('.alert', 'Your avatar was removed.');
         // Without an image, the first letter of the name.
-        self::assertSelectorTextSame('span.avatar-lg', 'A');
-        self::assertSelectorNotExists('img.avatar');
+        self::assertSelectorTextSame('#avatar-heading + * .avatar-xl', 'A');
+        self::assertSelectorNotExists('img.avatar-img');
 
         $client->request('GET', $url);
         self::assertResponseStatusCodeSame(404);
@@ -122,7 +122,7 @@ final class AvatarTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('form[name="avatar"]', 'Upload a JPEG, PNG or WebP image.');
-        self::assertSelectorNotExists('img.avatar');
+        self::assertSelectorNotExists('img.avatar-img');
     }
 
     public function testAnonymousUsersGetNoAvatars(): void
@@ -152,7 +152,7 @@ final class AvatarTest extends WebTestCase
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('.alert', 'Your avatar was saved.');
 
-        return (string) $crawler->filter('img.avatar-lg')->attr('src');
+        return (string) $crawler->filter('.avatar-xl > img.avatar-img')->attr('src');
     }
 
     /**

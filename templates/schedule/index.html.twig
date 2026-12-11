@@ -142,8 +142,7 @@
                                         <span class="icon-text ms-2" title="{{ 'schedule.comments'|trans({count: row.commentCount}) }}">{{ ux_icon('lucide:message-square') }} {{ row.commentCount }}</span>
                                     {% endif %}
                                     {% if row.groupMarks is not empty %}
-                                        {% set names = row.groupMarks|map(m => m.user.displayName ~ ' (' ~ ('mark.' ~ m.level.value)|trans ~ ')')|join(', ') %}
-                                        <span class="icon-text ms-2 group-marks" title="{{ names }}">{{ ux_icon('lucide:users') }} {{ row.groupMarks|length }}<span class="visually-hidden">{{ 'schedule.group_marks'|trans({count: row.groupMarks|length}) }}: {{ names }}</span></span>
+                                        {{ include('schedule/_group_marks.html.twig', {marks: row.groupMarks, size: 'xs', max: 5}) }}
                                     {% endif %}
                                 </p>
                                 {% if row.tags is not empty %}

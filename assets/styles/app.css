@@ -67,7 +67,7 @@
     }
 
     .group-mark-list li + li {
-        margin-top: 0.25rem;
+        margin-top: 0.5rem;
     }
 
     .is-shared-comment {
@@ -165,44 +165,67 @@
         max-width: 48rem;
     }
 
-    /* Avatars: an image or the first letter of the name on a color. */
-    .avatar {
+    /*
+     * Avatars: Bootstrap's avatar component. Without an image, the first
+     * letter of the name on one of these colors: dark enough for white text,
+     * none of them green, yellow or cyan like the marks.
+     */
+    .avatar[class*="avatar-color-"] {
+        --bs-avatar-color: var(--bs-white);
+    }
+
+    .avatar-color-1 { --bs-avatar-bg: var(--bs-blue-700); }
+    .avatar-color-2 { --bs-avatar-bg: var(--bs-indigo-600); }
+    .avatar-color-3 { --bs-avatar-bg: var(--bs-violet-700); }
+    .avatar-color-4 { --bs-avatar-bg: var(--bs-purple-700); }
+    .avatar-color-5 { --bs-avatar-bg: var(--bs-pink-700); }
+    .avatar-color-6 { --bs-avatar-bg: var(--bs-red-700); }
+    .avatar-color-7 { --bs-avatar-bg: var(--bs-brown-700); }
+    .avatar-color-8 { --bs-avatar-bg: var(--bs-pewter-700); }
+
+    /* Smaller than Bootstrap's sizes, for the timeline. */
+    .avatar-2xs,
+    .avatar-stack-2xs > .avatar {
+        --bs-avatar-size: 1.125rem;
+        --bs-avatar-border-width: 1px;
+        --bs-avatar-status-size: 0.5rem;
+        --bs-avatar-status-border-width: 1px;
+    }
+
+    /* Mark levels as avatar status dots, like Bootstrap's status-online. */
+    .avatar-status.marked-attending {
+        background-color: var(--bs-success-fg);
+    }
+
+    .avatar-status.marked-maybe {
+        background-color: var(--bs-warning-fg);
+    }
+
+    .avatar-status.marked-watch_later {
+        background-color: var(--bs-info-fg);
+    }
+
+    /* "+n" at the end of a stack. */
+    .avatar-more {
+        font-size: calc(var(--bs-avatar-size) * 0.35);
+        text-transform: none;
+    }
+
+    /* Who from the user's groups marked a talk. */
+    .group-marks {
         display: inline-flex;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        inline-size: var(--avatar-size);
-        block-size: var(--avatar-size);
-        border-radius: 50%;
-        object-fit: cover;
-        color: var(--bs-white);
-        font-size: calc(var(--avatar-size) * 0.5);
-        font-weight: 600;
-        line-height: 1;
-        user-select: none;
+        vertical-align: middle;
     }
 
-    .avatar-sm {
-        --avatar-size: 1.5rem;
+    .talk-row .group-marks {
+        margin-inline-start: 0.5rem;
     }
 
-    .avatar-md {
-        --avatar-size: 2rem;
+    /* Top right of the timeline item, on the line of the time. */
+    .timeline-item .group-marks {
+        float: inline-end;
+        margin-inline-start: 0.25rem;
     }
-
-    .avatar-lg {
-        --avatar-size: 4rem;
-    }
-
-    /* Dark enough for white text; none of them green, yellow or cyan like the marks. */
-    .avatar-color-1 { background-color: var(--bs-blue-700); }
-    .avatar-color-2 { background-color: var(--bs-indigo-600); }
-    .avatar-color-3 { background-color: var(--bs-violet-700); }
-    .avatar-color-4 { background-color: var(--bs-purple-700); }
-    .avatar-color-5 { background-color: var(--bs-pink-700); }
-    .avatar-color-6 { background-color: var(--bs-red-700); }
-    .avatar-color-7 { background-color: var(--bs-brown-700); }
-    .avatar-color-8 { background-color: var(--bs-pewter-700); }
 
     /* Schedule */
 
