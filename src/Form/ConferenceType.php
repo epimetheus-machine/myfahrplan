@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\Conference;
 use App\Entity\Group;
+use App\Entity\Room;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -58,6 +59,25 @@ final class ConferenceType extends AbstractType
         /** @var list<Group> $selected */
         $selected = $options['selected_groups'];
         self::addGroups($builder, $groups, $selected);
+
+        /** @var list<Room> $rooms */
+        $rooms = $options['rooms'];
+        if ([] !== $rooms) {
+            // Rooms are not edited through the conference, so the controller applies the choice.
+            $builder->add('mainStages', EntityType::class, [
+                'label' => 'admin.conference.field.main_stages',
+                'help' => 'admin.conference.field.main_stages_help',
+                'class' => Room::class,
+                'choices' => $rooms,
+                'choice_label' => 'name',
+                'choice_translation_domain' => false,
+                'multiple' => true,
+                'expanded' => true,
+                'required' => false,
+                'mapped' => false,
+                'data' => array_values(array_filter($rooms, static fn (Room $room): bool => $room->isMainStage())),
+            ]);
+        }
     }
 
     /**
@@ -111,7 +131,8 @@ final class ConferenceType extends AbstractType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => Conference::class, 'groups' => [], 'selected_groups' => []]);
+        $resolver->setDefaults(['data_class' => Conference::class, 'groups' => [], 'selected_groups' => [], 'rooms' => []]);
+        $resolver->setAllowedTypes('rooms', 'array');
         $resolver->setAllowedTypes('groups', 'array');
         $resolver->setAllowedTypes('selected_groups', 'array');
     }

@@ -4,6 +4,7 @@ namespace App\Tests\Controller\Admin;
 
 use App\Entity\Conference;
 use App\Entity\Group;
+use App\Entity\Room;
 use App\Repository\GroupRepository;
 use App\Schedule\ScheduleImporter;
 use App\Tests\AccountFactoryTrait;
@@ -155,6 +156,36 @@ final class ConferenceControllerTest extends WebTestCase
         $conference = self::entityManager()->find(Conference::class, $conference->getId());
         self::assertNotNull($conference);
         self::assertSame(['Other'], $this->groupNamesOf($conference));
+    }
+
+    public function testEditMainStages(): void
+    {
+        $client = $this->createAdminClient();
+        $conference = $this->createConference();
+
+        $crawler = $client->request('GET', '/admin/conferences/'.$conference->getId());
+        $form = $crawler->selectButton('Save settings')->form();
+        self::assertSame(['Hall A', 'Hall B'], $crawler->filter('#conference_mainStages label')->each(static fn ($node): string => $node->text()));
+        $hallA = self::entityManager()->getRepository(Room::class)->findOneBy(['name' => 'Hall A']);
+        self::assertNotNull($hallA);
+        /** @var ChoiceFormField[] $fields */
+        $fields = $form['conference[mainStages]'];
+        foreach ($fields as $field) {
+            if ($field->availableOptionValues() === [$hallA->getId()->toRfc4122()]) {
+                $field->tick();
+            }
+        }
+        $client->submit($form);
+        self::assertResponseRedirects('/admin/conferences/'.$conference->getId());
+
+        // Kept across imports, which match rooms by name.
+        ScheduleServer::queueFixture('example.xml', ['Opening Ceremony' => 'Grand Opening']);
+        $client->request('GET', '/admin/conferences/'.$conference->getId());
+        $client->submitForm('Import now');
+
+        self::entityManager()->clear();
+        $rooms = self::entityManager()->getRepository(Room::class)->findBy(['conference' => $conference->getId()], ['name' => 'ASC']);
+        self::assertSame([true, false], array_map(static fn (Room $room): bool => $room->isMainStage(), $rooms));
     }
 
     public function testEditSettings(): void

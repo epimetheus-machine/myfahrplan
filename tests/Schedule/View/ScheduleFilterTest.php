@@ -46,4 +46,33 @@ final class ScheduleFilterTest extends TestCase
         $filter = ScheduleFilter::fromQuery(new Request(['day' => '2026-08-14'])->query);
         self::assertFalse($filter->isActive());
     }
+
+    public function testMainStages(): void
+    {
+        $filter = ScheduleFilter::fromQuery(new Request(['stages' => 'main'])->query);
+        self::assertTrue($filter->mainStages);
+        self::assertSame(['stages' => 'main'], $filter->toQuery());
+        // A choice of the user, but not one of the filters to reset.
+        self::assertFalse($filter->isActive());
+        self::assertTrue($filter->withDefaultMainStages(false)->mainStages);
+        self::assertTrue($filter->narrowsToMainStages());
+
+        $filter = ScheduleFilter::fromQuery(new Request(['stages' => 'all'])->query);
+        self::assertFalse($filter->mainStages);
+        self::assertSame(['stages' => 'all'], $filter->toQuery());
+        self::assertFalse($filter->narrowsToMainStages());
+
+        $filter = ScheduleFilter::fromQuery(new Request(['stages' => 'some'])->query);
+        self::assertNull($filter->mainStages);
+        self::assertSame([], $filter->toQuery());
+        self::assertTrue($filter->withDefaultMainStages(true)->withDefaultDay('2026-08-15')->mainStages);
+
+        // A chosen room and the user's own talks are shown wherever they are.
+        foreach (['room' => '8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a01', 'mark' => 'marked'] as $name => $value) {
+            $filter = ScheduleFilter::fromQuery(new Request(['stages' => 'main', $name => $value])->query);
+            self::assertFalse($filter->isMainStagesApplicable(), $name);
+            self::assertFalse($filter->narrowsToMainStages(), $name);
+        }
+        self::assertTrue(ScheduleFilter::fromQuery(new Request(['stages' => 'main', 'mark' => 'unmarked'])->query)->narrowsToMainStages());
+    }
 }

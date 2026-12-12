@@ -24,6 +24,9 @@ final readonly class ScheduleFilter
     public const string UNWATCHED = 'unwatched';
     /** The day value for all days, in place of the default day. */
     public const string ALL_DAYS = 'all';
+    /** Values of the stages parameter: only the main stages, or all rooms. */
+    public const string STAGES_MAIN = 'main';
+    public const string STAGES_ALL = 'all';
 
     public function __construct(
         /** Conference day, Y-m-d; null for all days. */
@@ -38,6 +41,11 @@ final readonly class ScheduleFilter
         public ?string $query = null,
         /** Whether the query chose the day (or all days), so no default day applies. */
         public bool $dayChosen = false,
+        /**
+         * Only talks on the main stages, if the conference has some; null
+         * if not chosen, for the remembered or default choice.
+         */
+        public ?bool $mainStages = null,
     ) {
     }
 
@@ -68,6 +76,11 @@ final readonly class ScheduleFilter
             query: $value('q'),
             // An invalid day is ignored like any other value.
             dayChosen: $validDay || self::ALL_DAYS === $day,
+            mainStages: match ($value('stages')) {
+                self::STAGES_MAIN => true,
+                self::STAGES_ALL => false,
+                default => null,
+            },
         );
     }
 
@@ -84,7 +97,34 @@ final readonly class ScheduleFilter
      */
     public function withDefaultDay(string $day): self
     {
-        return $this->dayChosen ? $this : new self($day, $this->room, $this->track, $this->mark, $this->tag, $this->query);
+        return $this->dayChosen ? $this : new self($day, $this->room, $this->track, $this->mark, $this->tag, $this->query, mainStages: $this->mainStages);
+    }
+
+    /**
+     * The filter with the given main stages choice, unless the query chose one.
+     */
+    public function withDefaultMainStages(bool $mainStages): self
+    {
+        return null !== $this->mainStages ? $this : new self($this->day, $this->room, $this->track, $this->mark, $this->tag, $this->query, $this->dayChosen, $mainStages);
+    }
+
+    /**
+     * Whether the main stages choice applies: not to a chosen room, nor to
+     * the user's own talks, which never hide behind it.
+     */
+    public function isMainStagesApplicable(): bool
+    {
+        $ownTalks = null !== $this->mark && !\in_array($this->mark, [self::UNMARKED, self::UNWATCHED, self::GROUPS, self::FAVORITES], true);
+
+        return null === $this->room && !$ownTalks;
+    }
+
+    /**
+     * Whether only talks on the main stages are shown.
+     */
+    public function narrowsToMainStages(): bool
+    {
+        return true === $this->mainStages && $this->isMainStagesApplicable();
     }
 
     /**
@@ -101,6 +141,7 @@ final readonly class ScheduleFilter
             'mark' => $this->mark,
             'tag' => $this->tag,
             'q' => $this->query,
+            'stages' => null === $this->mainStages ? null : ($this->mainStages ? self::STAGES_MAIN : self::STAGES_ALL),
         ], static fn (?string $value): bool => null !== $value);
     }
 }

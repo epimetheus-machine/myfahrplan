@@ -6,6 +6,7 @@ use App\Entity\Conference;
 use App\Entity\Group;
 use App\Entity\ImportStatus;
 use App\Entity\ImportTrigger;
+use App\Entity\Room;
 use App\Entity\User;
 use App\Form\ConferenceType;
 use App\Form\Model\NewConferenceData;
@@ -82,9 +83,11 @@ final class ConferenceController extends AbstractController
     public function edit(Request $request, Conference $conference, EntityManagerInterface $entityManager, TalkRepository $talks, ScheduleImportRepository $imports, GroupRepository $groups): Response
     {
         $allGroups = $groups->findAllOrderedByName();
+        $rooms = $entityManager->getRepository(Room::class)->findBy(['conference' => $conference], ['position' => 'ASC', 'name' => 'ASC']);
         $form = $this->createForm(ConferenceType::class, $conference, [
             'groups' => $allGroups,
             'selected_groups' => $groups->findByConference($conference),
+            'rooms' => $rooms,
         ]);
         $form->handleRequest($request);
 
@@ -102,6 +105,17 @@ final class ConferenceController extends AbstractController
                     } else {
                         $group->removeConference($conference);
                     }
+                }
+            }
+            if ($form->has('mainStages')) {
+                /** @var iterable<Room> $mainStages */
+                $mainStages = $form->get('mainStages')->getData();
+                $mainStageIds = [];
+                foreach ($mainStages as $room) {
+                    $mainStageIds[] = $room->getId()->toRfc4122();
+                }
+                foreach ($rooms as $room) {
+                    $room->setMainStage(\in_array($room->getId()->toRfc4122(), $mainStageIds, true));
                 }
             }
             $entityManager->flush();

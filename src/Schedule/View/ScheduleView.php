@@ -14,6 +14,7 @@ final readonly class ScheduleView
      * @param list<string>             $tags               the user's tags in this conference
      * @param bool                     $inGroup            whether the user is in a group for the conference
      * @param list<string>             $favoriteSpeakerIds the user's favorite speaker identities
+     * @param bool                     $hasMainStages      whether the schedule can be narrowed to main stages
      */
     public function __construct(
         /** The filter applied, with the default day if one applied. */
@@ -27,6 +28,7 @@ final readonly class ScheduleView
         public array $tags,
         public bool $inGroup = false,
         public array $favoriteSpeakerIds = [],
+        public bool $hasMainStages = false,
     ) {
     }
 }
