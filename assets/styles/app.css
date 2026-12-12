@@ -254,6 +254,8 @@
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
         gap: 0.75rem 1rem;
+        /* Fields keep their height when another one in the row has a note below it. */
+        align-items: start;
     }
 
     .day-heading {
