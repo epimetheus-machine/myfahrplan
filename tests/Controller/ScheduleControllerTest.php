@@ -521,7 +521,8 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertStringContainsString("style-src 'self' 'nonce-".$nonce."'", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
         self::assertStringContainsString('grid-area: 2 / 2 / 8 / span 1;', $style->text());
         // A column per lane, sized from the room width (see app.css), for the timeline and the room names in its heading.
-        self::assertStringContainsString('#timeline-1, #timeline-rooms-1 { --rooms: 2; grid-template-columns: var(--timeline-hours) repeat(1, max(var(--timeline-lane-min), calc(var(--timeline-room) / 1))) repeat(1, ', $style->text());
+        self::assertStringContainsString('#timeline-day-1 { --rooms: 2; }', $style->text());
+        self::assertStringContainsString('#timeline-1, #timeline-rooms-1 { grid-template-columns: var(--timeline-hours) repeat(1, max(var(--timeline-lane-min), calc(var(--timeline-room) / 1))) repeat(1, ', $style->text());
 
         // The room names for the sticky day heading, and the position bar, are shown by app.js.
         self::assertSelectorExists('section .timeline-head > h2.day-heading#day-1');

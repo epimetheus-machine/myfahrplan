@@ -15,7 +15,8 @@
 <style nonce="{{ csp_nonce() }}">
     {%- for day in timeline %}
         {%- set d = loop.index %}
-        #timeline-{{ d }}, #timeline-rooms-{{ d }} { --rooms: {{ day.rooms|length }}; grid-template-columns: var(--timeline-hours){% for room in day.rooms %} repeat({{ room.span }}, max(var(--timeline-lane-min), calc(var(--timeline-room) / {{ room.span }}))){% endfor %}; }
+        #timeline-day-{{ d }} { --rooms: {{ day.rooms|length }}; }
+        #timeline-{{ d }}, #timeline-rooms-{{ d }} { grid-template-columns: var(--timeline-hours){% for room in day.rooms %} repeat({{ room.span }}, max(var(--timeline-lane-min), calc(var(--timeline-room) / {{ room.span }}))){% endfor %}; }
         #timeline-{{ d }} { grid-template-rows: auto repeat({{ day.slotCount }}, var(--timeline-slot)); }
         {%- for room in day.rooms %}
         #timeline-{{ d }} > .timeline-room-{{ loop.index }}, #timeline-rooms-{{ d }} > .timeline-room-{{ loop.index }} { grid-column: {{ room.column }} / span {{ room.span }}; }
@@ -31,7 +32,7 @@
 
 {% for day in timeline %}
     {% set d = loop.index %}
-    <section class="timeline-day mb-5" aria-labelledby="day-{{ d }}">
+    <section class="timeline-day mb-5" id="timeline-day-{{ d }}" aria-labelledby="day-{{ d }}">
         <div class="timeline-head">
             <h2 class="day-heading" id="day-{{ d }}">{{ day.date|format_date('full', timezone: 'UTC') }}</h2>
             <div class="timeline-rooms-viewport" aria-hidden="true" hidden>

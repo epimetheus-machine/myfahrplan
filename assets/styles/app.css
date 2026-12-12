@@ -357,6 +357,16 @@
         touch-action: none;
     }
 
+    /* Small gaps between the rooms' segments, over track and thumb; evenly spaced, so only approximate for rooms widened for overlapping talks. */
+    .timeline-bar::after {
+        --segment: calc(100% / var(--rooms, 1));
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(to right, transparent 0 calc(var(--segment) - 2px), var(--bs-bg-body) calc(var(--segment) - 2px) var(--segment)) 1px 0;
+        pointer-events: none;
+    }
+
     .timeline-bar-thumb {
         position: absolute;
         inset-block: 0;
