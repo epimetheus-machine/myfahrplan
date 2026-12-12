@@ -327,10 +327,15 @@
         padding: 0;
     }
 
-    /* The room names, moved along with the timeline by app.js. */
+    /*
+     * The room names, moved along with the timeline by app.js. As wide as the
+     * timeline, for the same room widths, but cut off where the hours are, as
+     * the timeline's hour labels cover the talks scrolling below them.
+     */
     .timeline-rooms-viewport {
         container-type: inline-size;
         overflow: hidden;
+        clip-path: inset(0 0 0 var(--timeline-hours));
         margin-top: 0.25rem;
     }
 
