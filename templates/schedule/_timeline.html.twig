@@ -8,8 +8,8 @@
  # stick to the start. The room names are in the first row of the timeline;
  # app.js shows a copy in the sticky day heading instead, moved along with the
  # timeline (sticky elements can't leave a sideways scroll container), and
- # a bar showing which part of the rooms is in view. Scrolling one day
- # sideways scrolls the others to the same room (data-room).
+ # a bar showing which part of the rooms is in view. All days have the same
+ # columns, so scrolling one day sideways scrolls the others along.
  # Variables: conference, view, timeline.
  #}
 <style nonce="{{ csp_nonce() }}">
@@ -46,7 +46,7 @@
         <div class="timeline-scroll" data-timeline>
             <div class="timeline" id="timeline-{{ d }}">
                 {% for room in day.rooms %}
-                    <div class="timeline-room timeline-room-{{ loop.index }}" data-room="{{ room.position }}" aria-hidden="true">{{ room.name ?? 'schedule.timeline.no_room'|trans }}</div>
+                    <div class="timeline-room timeline-room-{{ loop.index }}" data-room="{{ loop.index0 }}" aria-hidden="true">{{ room.name ?? 'schedule.timeline.no_room'|trans }}</div>
                 {% endfor %}
                 {% for hour in day.hours %}
                     <div class="timeline-hour timeline-hour-{{ loop.index }}" aria-hidden="true"><span>{{ hour|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>

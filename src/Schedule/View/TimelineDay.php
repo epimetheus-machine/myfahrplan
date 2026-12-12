@@ -5,12 +5,12 @@ namespace App\Schedule\View;
 final readonly class TimelineDay
 {
     /**
-     * Rooms with talks this day: the name is null for talks without a room;
-     * the position is among all of the schedule's rooms, the same on all days.
+     * Rooms with talks on any day, the same on all days: the name is null for
+     * talks without a room.
      *
-     * @param list<array{name: string|null, column: int, span: int, position: int}> $rooms
-     * @param list<\DateTimeImmutable>                                              $hours the full hours shown, the first one at slot 0
-     * @param list<TimelineItem>                                                    $items
+     * @param list<array{name: string|null, column: int, span: int}> $rooms
+     * @param list<\DateTimeImmutable>                               $hours the full hours shown, the first one at slot 0
+     * @param list<TimelineItem>                                     $items
      */
     public function __construct(
         public \DateTimeImmutable $date,

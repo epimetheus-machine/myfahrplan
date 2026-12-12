@@ -20,6 +20,10 @@ final class TimelineBuilder
     private const int FIRST_ROOM_COLUMN = 2;
 
     /**
+     * All days get the same columns: every room with talks on any day, as
+     * wide as it is on its busiest day. So rooms line up across days, and
+     * the days can scroll sideways together.
+     *
      * @return list<TimelineDay>
      */
     public function build(ScheduleView $view, \DateTimeZone $timeZone): array
@@ -29,13 +33,54 @@ final class TimelineBuilder
             $roomOrder[$room->getId()->toRfc4122()] = $position;
         }
 
-        return array_map(fn (ScheduleDay $day): TimelineDay => $this->buildDay($day, $roomOrder, $timeZone), $view->days);
+        $layouts = array_map(fn (ScheduleDay $day): array => $this->layOutDay($day, $timeZone), $view->days);
+
+        // Rooms in the schedule's order, talks without a room last; lanes on the busiest day.
+        $names = [];
+        $lanes = [];
+        foreach ($layouts as $layout) {
+            foreach ($layout['rooms'] as $key => $placed) {
+                $names[$key] = $placed[0]['row']->talk->getRoom()?->getName();
+                $lanes[$key] = max($lanes[$key] ?? 0, max(array_map(static fn (array $entry): int => $entry['lane'], $placed)) + 1);
+            }
+        }
+        uksort($lanes, static fn (string $a, string $b): int => ($roomOrder[$a] ?? \PHP_INT_MAX) <=> ($roomOrder[$b] ?? \PHP_INT_MAX));
+
+        $rooms = [];
+        $columns = [];
+        $column = self::FIRST_ROOM_COLUMN;
+        foreach ($lanes as $key => $count) {
+            $rooms[] = ['name' => $names[$key], 'column' => $column, 'span' => $count];
+            $columns[$key] = $column;
+            $column += $count;
+        }
+
+        return array_map(static function (array $layout) use ($rooms, $columns, $lanes, $column): TimelineDay {
+            $items = [];
+            foreach ($layout['rooms'] as $key => $placed) {
+                foreach ($placed as $entry) {
+                    $items[] = new TimelineItem(
+                        $entry['row'],
+                        $entry['start'],
+                        $entry['end'],
+                        $columns[$key] + $entry['lane'],
+                        $entry['overlaps'] ? 1 : $lanes[$key] - $entry['lane'],
+                    );
+                }
+            }
+            // In reading order: by time, then by room.
+            usort($items, static fn (TimelineItem $a, TimelineItem $b): int => [$a->slotStart, $a->column] <=> [$b->slotStart, $b->column]);
+
+            return new TimelineDay($layout['day']->date, $rooms, $column - 1, $layout['slotCount'], $layout['hours'], $items);
+        }, $layouts);
     }
 
     /**
-     * @param array<string, int> $roomOrder position by room id
+     * The hours of a day and its talks in lanes, by room.
+     *
+     * @return array{day: ScheduleDay, slotCount: int, hours: list<\DateTimeImmutable>, rooms: array<string, non-empty-list<array{row: ScheduleRow, start: int, end: int, lane: int, overlaps: bool}>>}
      */
-    private function buildDay(ScheduleDay $day, array $roomOrder, \DateTimeZone $timeZone): TimelineDay
+    private function layOutDay(ScheduleDay $day, \DateTimeZone $timeZone): array
     {
         $first = min(array_map(static fn (ScheduleRow $row): \DateTimeImmutable => $row->talk->getStartsAt(), $day->rows));
         $last = max(array_map(static fn (ScheduleRow $row): \DateTimeImmutable => $row->talk->getEndsAt(), $day->rows));
@@ -50,36 +95,17 @@ final class TimelineBuilder
             $hours[] = $origin->modify(\sprintf('+%d minutes', $slot * self::SLOT_MINUTES));
         }
 
-        // Rows by room, rooms in the schedule's order, talks without a room last.
         $byRoom = [];
         foreach ($day->rows as $row) {
             $byRoom[self::roomKey($row->talk->getRoom())][] = $row;
         }
-        uksort($byRoom, static fn (string $a, string $b): int => ($roomOrder[$a] ?? \PHP_INT_MAX) <=> ($roomOrder[$b] ?? \PHP_INT_MAX));
 
-        $rooms = [];
-        $items = [];
-        $column = self::FIRST_ROOM_COLUMN;
-        foreach ($byRoom as $key => $rows) {
-            $placed = $this->placeInLanes($rows, $origin);
-            $lanes = max(array_map(static fn (array $entry): int => $entry['lane'], $placed)) + 1;
-            foreach ($placed as $entry) {
-                $items[] = new TimelineItem(
-                    $entry['row'],
-                    $entry['start'],
-                    $entry['end'],
-                    $column + $entry['lane'],
-                    $entry['overlaps'] ? 1 : $lanes - $entry['lane'],
-                );
-            }
-            $rooms[] = ['name' => $rows[0]->talk->getRoom()?->getName(), 'column' => $column, 'span' => $lanes, 'position' => $roomOrder[$key] ?? \count($roomOrder)];
-            $column += $lanes;
-        }
-
-        // In reading order: by time, then by room.
-        usort($items, static fn (TimelineItem $a, TimelineItem $b): int => [$a->slotStart, $a->column] <=> [$b->slotStart, $b->column]);
-
-        return new TimelineDay($day->date, $rooms, $column - 1, $slotCount, $hours, $items);
+        return [
+            'day' => $day,
+            'slotCount' => $slotCount,
+            'hours' => $hours,
+            'rooms' => array_map(fn (array $rows): array => $this->placeInLanes($rows, $origin), $byRoom),
+        ];
     }
 
     /**

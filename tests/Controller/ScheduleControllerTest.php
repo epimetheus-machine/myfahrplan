@@ -528,8 +528,8 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorExists('#day-1 + .timeline-rooms-viewport[hidden] > #timeline-rooms-1 + .timeline-bar');
         self::assertSame(['Hall A', 'Hall B'], $crawler->filter('#timeline-rooms-1 .timeline-room')->each(static fn ($node): string => $node->text()));
         self::assertSelectorExists('.timeline-scroll[data-timeline] > #timeline-1');
-        // Rooms keep their position among all rooms on every day, for scrolling the days together.
-        self::assertSame(['0', '1'], $crawler->filter('#timeline-1 > .timeline-room')->each(static fn ($node): string => (string) $node->attr('data-room')));
+        // All days have the same rooms, so they scroll sideways together.
+        self::assertSame(['Hall A', 'Hall B'], $crawler->filter('#timeline-2 > .timeline-room')->each(static fn ($node): string => $node->text()));
         self::assertSame('10:00', $crawler->filter('#timeline-1 .timeline-hour > span')->first()->text());
 
         // Filtering keeps the view.

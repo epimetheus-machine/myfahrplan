@@ -29,8 +29,8 @@ final class TimelineBuilderTest extends KernelTestCase
         self::assertCount(2, $days);
         $day = $days[0];
         self::assertSame([
-            ['name' => 'Hall A', 'column' => 2, 'span' => 1, 'position' => 0],
-            ['name' => 'Hall B', 'column' => 3, 'span' => 1, 'position' => 1],
+            ['name' => 'Hall A', 'column' => 2, 'span' => 1],
+            ['name' => 'Hall B', 'column' => 3, 'span' => 1],
         ], $day->rooms);
         self::assertSame(3, $day->columnCount);
         // 10:00 to 12:00 in the conference's time zone.
@@ -42,22 +42,29 @@ final class TimelineBuilderTest extends KernelTestCase
         ], $this->items($day));
 
         self::assertSame([['Soldering Workshop', 0, 18, 2, 1]], $this->items($days[1]));
+        // Every day has the same rooms, also without talks in them that day.
+        self::assertSame($day->rooms, $days[1]->rooms);
+        self::assertSame(3, $days[1]->columnCount);
     }
 
     public function testOverlappingTalksGetLanes(): void
     {
         // Mapping the Rails moves into Hall A, overlapping the opening.
-        $day = $this->timeline([
+        [$day, $nextDay] = $this->timeline([
             '<room>Hall B</room>' => '<room>Hall A</room>',
             '<date>2026-08-14T11:00:00+02:00</date>' => '<date>2026-08-14T10:15:00+02:00</date>',
-        ])[0];
+        ]);
 
-        self::assertSame([['name' => 'Hall A', 'column' => 2, 'span' => 2, 'position' => 0]], $day->rooms);
+        self::assertSame([['name' => 'Hall A', 'column' => 2, 'span' => 2]], $day->rooms);
         self::assertSame(3, $day->columnCount);
         self::assertSame([
             ['Opening Ceremony', 0, 6, 2, 1],
             ['Mapping the Rails', 3, 15, 3, 1],
         ], $this->items($day));
+
+        // The room is as wide on the next day; a talk alone in it takes both lanes.
+        self::assertSame($day->rooms, $nextDay->rooms);
+        self::assertSame([['Soldering Workshop', 0, 18, 2, 2]], $this->items($nextDay));
     }
 
     /**
