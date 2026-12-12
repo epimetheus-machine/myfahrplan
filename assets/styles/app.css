@@ -381,6 +381,11 @@
         display: none;
     }
 
+    /* Scrolled along with another day (app.js): snapping would fight it. */
+    .timeline-scroll.is-following {
+        scroll-snap-type: none;
+    }
+
     .timeline {
         --timeline-slot: 0.75rem;
         position: relative;

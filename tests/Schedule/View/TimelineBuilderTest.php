@@ -29,8 +29,8 @@ final class TimelineBuilderTest extends KernelTestCase
         self::assertCount(2, $days);
         $day = $days[0];
         self::assertSame([
-            ['name' => 'Hall A', 'column' => 2, 'span' => 1],
-            ['name' => 'Hall B', 'column' => 3, 'span' => 1],
+            ['name' => 'Hall A', 'column' => 2, 'span' => 1, 'position' => 0],
+            ['name' => 'Hall B', 'column' => 3, 'span' => 1, 'position' => 1],
         ], $day->rooms);
         self::assertSame(3, $day->columnCount);
         // 10:00 to 12:00 in the conference's time zone.
@@ -52,7 +52,7 @@ final class TimelineBuilderTest extends KernelTestCase
             '<date>2026-08-14T11:00:00+02:00</date>' => '<date>2026-08-14T10:15:00+02:00</date>',
         ])[0];
 
-        self::assertSame([['name' => 'Hall A', 'column' => 2, 'span' => 2]], $day->rooms);
+        self::assertSame([['name' => 'Hall A', 'column' => 2, 'span' => 2, 'position' => 0]], $day->rooms);
         self::assertSame(3, $day->columnCount);
         self::assertSame([
             ['Opening Ceremony', 0, 6, 2, 1],

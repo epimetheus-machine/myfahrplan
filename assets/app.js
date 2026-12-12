@@ -110,20 +110,67 @@ document.addEventListener('formdata', (event) => {
  * sideways scroll container. Below them, a bar shows which part of the rooms
  * is in view; clicking or dragging it scrolls there. Without JavaScript, the
  * names stay at the top of the timeline.
+ *
+ * Scrolling one day sideways scrolls the others along, to the same room
+ * (data-room: the position among all rooms; a day only has the rooms with
+ * talks). The day scrolled by the user leads; the others don't snap while
+ * following, and line up again once it stopped.
  */
+const timelines = [];
+let leader = null;
+
+const hoursWidth = (scroller) => scroller.querySelector('.timeline-hour > span')?.offsetWidth ?? 0;
+const gridRooms = (scroller) => [...scroller.querySelectorAll('.timeline > .timeline-room')];
+
+const followLeader = () => {
+    const x = leader.scrollLeft + hoursWidth(leader);
+    const rooms = gridRooms(leader);
+    const room = rooms.findLast((candidate) => candidate.offsetLeft <= x) ?? rooms[0];
+    if (!room) {
+        return;
+    }
+    const position = Number(room.dataset.room);
+    const fraction = (x - room.offsetLeft) / room.offsetWidth;
+
+    for (const scroller of timelines) {
+        if (scroller === leader) {
+            continue;
+        }
+        const own = gridRooms(scroller);
+        // The same room, or else the next one this day has.
+        const target = own.find((candidate) => Number(candidate.dataset.room) >= position) ?? own.at(-1);
+        if (target) {
+            scroller.classList.add('is-following');
+            const offset = Number(target.dataset.room) === position ? fraction * target.offsetWidth : 0;
+            scroller.scrollLeft = target.offsetLeft + offset - hoursWidth(scroller);
+        }
+    }
+};
+
+// Once the leader stopped (and snapped), the others snap again.
+let settle = null;
+const settleFollowers = () => {
+    if (leader) {
+        followLeader();
+    }
+    for (const scroller of timelines) {
+        scroller.classList.remove('is-following');
+    }
+};
+
 for (const scroller of document.querySelectorAll('[data-timeline]')) {
     const day = scroller.closest('.timeline-day');
     const viewport = day?.querySelector('.timeline-rooms-viewport');
     if (!viewport) {
         continue;
     }
+    timelines.push(scroller);
     const rooms = viewport.querySelector('.timeline-rooms');
     const bar = viewport.querySelector('.timeline-bar');
-    const hoursWidth = () => scroller.querySelector('.timeline-hour > span')?.offsetWidth ?? 0;
 
     const update = () => {
         rooms.style.transform = `translateX(${-scroller.scrollLeft}px)`;
-        const hours = hoursWidth();
+        const hours = hoursWidth(scroller);
         const total = scroller.scrollWidth - hours;
         const shown = scroller.clientWidth - hours;
         bar.style.setProperty('--timeline-start', String(total > 0 ? scroller.scrollLeft / total : 0));
@@ -131,15 +178,25 @@ for (const scroller of document.querySelectorAll('[data-timeline]')) {
         bar.classList.toggle('is-full', shown >= total - 1);
     };
 
+    // The day the user scrolls leads.
+    const lead = () => {
+        leader = scroller;
+        scroller.classList.remove('is-following');
+    };
+    for (const type of ['pointerdown', 'touchstart', 'wheel', 'keydown']) {
+        scroller.addEventListener(type, lead, { passive: true });
+    }
+
     // Centers the visible part on the pointer; snapping then aligns a room.
     const scrollToPointer = (event) => {
         const track = bar.getBoundingClientRect();
         const ratio = (event.clientX - track.left) / track.width;
-        const hours = hoursWidth();
+        const hours = hoursWidth(scroller);
         const total = scroller.scrollWidth - hours;
         scroller.scrollLeft = ratio * total - (scroller.clientWidth - hours) / 2;
     };
     bar.addEventListener('pointerdown', (event) => {
+        lead();
         bar.setPointerCapture(event.pointerId);
         scrollToPointer(event);
     });
@@ -149,7 +206,21 @@ for (const scroller of document.querySelectorAll('[data-timeline]')) {
         }
     });
 
-    scroller.addEventListener('scroll', update, { passive: true });
+    scroller.addEventListener('scroll', () => {
+        update();
+        if (scroller === leader) {
+            followLeader();
+            // scrollend where supported, else a pause in scrolling.
+            clearTimeout(settle);
+            settle = setTimeout(settleFollowers, 'onscrollend' in window ? 1000 : 150);
+        }
+    }, { passive: true });
+    scroller.addEventListener('scrollend', () => {
+        if (scroller === leader) {
+            clearTimeout(settle);
+            settleFollowers();
+        }
+    });
     window.addEventListener('resize', update);
 
     viewport.hidden = false;

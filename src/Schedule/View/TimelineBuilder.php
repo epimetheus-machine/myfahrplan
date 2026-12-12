@@ -60,7 +60,7 @@ final class TimelineBuilder
         $rooms = [];
         $items = [];
         $column = self::FIRST_ROOM_COLUMN;
-        foreach ($byRoom as $rows) {
+        foreach ($byRoom as $key => $rows) {
             $placed = $this->placeInLanes($rows, $origin);
             $lanes = max(array_map(static fn (array $entry): int => $entry['lane'], $placed)) + 1;
             foreach ($placed as $entry) {
@@ -72,7 +72,7 @@ final class TimelineBuilder
                     $entry['overlaps'] ? 1 : $lanes - $entry['lane'],
                 );
             }
-            $rooms[] = ['name' => $rows[0]->talk->getRoom()?->getName(), 'column' => $column, 'span' => $lanes];
+            $rooms[] = ['name' => $rows[0]->talk->getRoom()?->getName(), 'column' => $column, 'span' => $lanes, 'position' => $roomOrder[$key] ?? \count($roomOrder)];
             $column += $lanes;
         }
 
