@@ -21,7 +21,7 @@
             <header class="border-bottom">
                 <nav class="navbar navbar-expand" aria-label="{{ 'nav.label'|trans }}">
                     <div class="xl:container">
-                        <a class="navbar-brand icon-text" href="{{ path('app_home') }}">
+                        <a class="navbar-brand icon-link" href="{{ path('app_home') }}">
                             {{ ux_icon('lucide:calendar-check') }}
                             {{ 'app.name'|trans }}
                         </a>
@@ -75,7 +75,7 @@
             <footer class="border-top py-4">
                 {#- A centered row: an inline-flex link with an icon first would sit above the text's baseline. #}
                 <div class="xl:container d-flex flex-wrap align-items-center gap-2 text-sm fg-2">
-                    <a class="icon-text" href="{{ app_source_url }}" rel="noopener">
+                    <a class="icon-link" href="{{ app_source_url }}" rel="noopener">
                         {{ ux_icon('lucide:code-xml') }}
                         {{ 'footer.source_code'|trans }}
                     </a>
