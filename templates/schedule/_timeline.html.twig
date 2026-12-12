@@ -46,7 +46,7 @@
         <div class="timeline-scroll" data-timeline>
             <div class="timeline" id="timeline-{{ d }}">
                 {% for room in day.rooms %}
-                    <div class="timeline-room timeline-room-{{ loop.index }}" data-room="{{ loop.index0 }}" aria-hidden="true">{{ room.name ?? 'schedule.timeline.no_room'|trans }}</div>
+                    <div class="timeline-room timeline-room-{{ loop.index }}" aria-hidden="true">{{ room.name ?? 'schedule.timeline.no_room'|trans }}</div>
                 {% endfor %}
                 {% for hour in day.hours %}
                     <div class="timeline-hour timeline-hour-{{ loop.index }}" aria-hidden="true"><span>{{ hour|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>

@@ -387,7 +387,7 @@
     }
 
     /* Scrolled along with another day (app.js): snapping would fight it. */
-    .timeline-scroll.is-following {
+    .timeline-scroll.is-synced {
         scroll-snap-type: none;
     }
 
