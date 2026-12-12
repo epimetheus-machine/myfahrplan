@@ -73,7 +73,8 @@
             </main>
 
             <footer class="border-top py-4">
-                <div class="xl:container text-sm fg-2">
+                {#- A centered row: an inline-flex link with an icon first would sit above the text's baseline. #}
+                <div class="xl:container d-flex flex-wrap align-items-center gap-2 text-sm fg-2">
                     <a class="icon-text" href="{{ app_source_url }}" rel="noopener">
                         {{ ux_icon('lucide:code-xml') }}
                         {{ 'footer.source_code'|trans }}
