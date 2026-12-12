@@ -66,12 +66,30 @@ final class ScheduleController extends AbstractController
         TalkCommentRepository $comments,
         GroupMembershipRepository $memberships,
         SpeakerFavoriteRepository $favorites,
+        Request $request,
     ): Response {
         $talk = $talks->findOneByConferenceAndGuid($conference, $guid) ?? throw $this->createNotFoundException('Talk not found.');
         $fellows = $memberships->findFellowMemberIds($user, $conference);
         $inGroup = $memberships->isInGroupFor($user, $conference);
 
-        return $this->render('talk/show.html.twig', [
+        // From the schedule with JavaScript: the essentials, for the talk dialog.
+        if ($request->headers->has('HX-Request')) {
+            $response = $this->render('talk/_dialog.html.twig', [
+                'conference' => $conference,
+                'talk' => $talk,
+                'mark' => $marks->findOneByUserAndTalk($user, $talk),
+                'watch' => $watches->findOneByUserAndTalk($user, $talk),
+                'group_marks' => $marks->findSharedOnTalk($fellows, $talk),
+                'in_group' => $inGroup,
+                'favorite_ids' => $favorites->findIdentityIdsByUser($user),
+                'levels' => MarkLevel::cases(),
+            ]);
+            $response->setVary('HX-Request', false);
+
+            return $response;
+        }
+
+        $response = $this->render('talk/show.html.twig', [
             'conference' => $conference,
             'talk' => $talk,
             'mark' => $marks->findOneByUserAndTalk($user, $talk),
@@ -89,5 +107,8 @@ final class ScheduleController extends AbstractController
             'levels' => MarkLevel::cases(),
             'max_comment_length' => TalkComment::MAX_LENGTH,
         ]);
+        $response->setVary('HX-Request', false);
+
+        return $response;
     }
 }

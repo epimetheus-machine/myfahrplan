@@ -8,7 +8,7 @@
  * importmap would map CSS imports to data: URLs, which the CSP blocks, and
  * then this whole module would fail to load.
  */
-import 'bootstrap';
+import { Dialog } from 'bootstrap';
 import htmx from 'htmx.org';
 
 window.htmx = htmx;
@@ -30,3 +30,57 @@ document.addEventListener('htmx:beforeSwap', (event) => {
     }
 });
 document.addEventListener('htmx:responseError', () => window.location.reload());
+
+/*
+ * Talk dialog: on the schedule, links with data-talk-dialog load the talk's
+ * essentials into #talk-dialog and open it. They stay normal links: without
+ * JavaScript, and when opened in a new tab or window (modifier keys, middle
+ * click), they lead to the talk page.
+ */
+let opener = null;
+
+document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[data-talk-dialog]');
+    const dialog = document.getElementById('talk-dialog');
+    if (!link || !dialog || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+        return;
+    }
+    event.preventDefault();
+    opener = link;
+    htmx.ajax('GET', link.href, { source: link, target: dialog, swap: 'innerHTML' });
+});
+
+document.addEventListener('htmx:afterSwap', (event) => {
+    const dialog = document.getElementById('talk-dialog');
+    if (!dialog) {
+        return;
+    }
+
+    // The talk was loaded: show it, with the focus returning to the link on close.
+    if (event.detail.target === dialog) {
+        Dialog.getOrCreateInstance(dialog).show(event.detail.requestConfig?.elt);
+
+        return;
+    }
+
+    // A mark or watch form in the dialog changed (while the modal dialog is open,
+    // only its own forms can be used): update the talk in the schedule behind it,
+    // as the server renders it now (it may also leave the filtered list).
+    if (dialog.open && /\/(mark|watch)$/.test(event.detail.pathInfo?.requestPath ?? '')) {
+        const talkId = dialog.querySelector('[data-talk-id]')?.dataset.talkId;
+        for (const id of [`talk-${talkId}`, `tl-${talkId}`]) {
+            if (document.getElementById(id)) {
+                htmx.ajax('GET', window.location.href, { target: `#${id}`, select: `#${id}`, swap: 'outerHTML' });
+            }
+        }
+    }
+});
+
+// After such an update, the link that opened the dialog has been replaced:
+// give the focus to the new one when the dialog closes.
+document.addEventListener('hidden.bs.dialog', (event) => {
+    const talkId = event.target.querySelector('[data-talk-id]')?.dataset.talkId;
+    if (talkId && opener && !opener.isConnected) {
+        document.querySelector(`#talk-${talkId} a[data-talk-dialog], #tl-${talkId} a[data-talk-dialog]`)?.focus();
+    }
+});

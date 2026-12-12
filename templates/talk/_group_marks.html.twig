@@ -1,0 +1,22 @@
+{#
+ # Who from the user's groups marked the talk, with avatars and mark dots.
+ # Variables: in_group, group_marks, heading_level (default 2).
+ #}
+{% if in_group %}
+    <section class="mb-4" id="groups" aria-labelledby="groups-heading">
+        {% set h = 'h' ~ heading_level|default(2) %}
+        <{{ h }} class="text-lg mb-2" id="groups-heading">{{ 'talk.groups.title'|trans }}</{{ h }}>
+        {% if group_marks is empty %}
+            <p class="fg-2">{{ 'talk.groups.none'|trans }}</p>
+        {% else %}
+            <ul class="list-unstyled group-mark-list">
+                {% for group_mark in group_marks %}
+                    <li class="hstack gap-2 align-items-center">
+                        {{ include('user/_avatar.html.twig', {user: group_mark.user, size: 'sm', status: group_mark.level.value}) }}
+                        <span>{{ group_mark.user.displayName }} <span class="fg-2">– {{ ('mark.' ~ group_mark.level.value)|trans }}</span></span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
+{% endif %}

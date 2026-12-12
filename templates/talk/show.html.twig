@@ -20,17 +20,7 @@
             <div class="alert theme-danger mb-4" role="status">{{ 'talk.cancelled_text'|trans }}</div>
         {% endif %}
 
-        <dl class="conference-facts mb-4">
-            <dt>{{ 'talk.when'|trans }}</dt>
-            <dd>
-                <time datetime="{{ talk.startsAt|date('c') }}">{{ talk.day|format_date('full', timezone: 'UTC') }}, {{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}–{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time>
-                <span class="fg-2">({{ 'talk.duration'|trans({minutes: talk.durationMinutes}) }})</span>
-            </dd>
-            {% if talk.room %}<dt>{{ 'talk.room'|trans }}</dt><dd>{{ talk.room.name }}</dd>{% endif %}
-            {% if talk.track %}<dt>{{ 'talk.track'|trans }}</dt><dd>{{ talk.track }}</dd>{% endif %}
-            {% if talk.type %}<dt>{{ 'talk.type'|trans }}</dt><dd>{{ talk.type }}</dd>{% endif %}
-            {% if talk.language %}<dt>{{ 'talk.language'|trans }}</dt><dd>{{ talk.language|upper }}</dd>{% endif %}
-        </dl>
+        {{ include('talk/_facts.html.twig') }}
 
         <section class="mb-4" aria-labelledby="mark-heading">
             <h2 class="visually-hidden" id="mark-heading">{{ 'talk.your_mark'|trans }}</h2>
@@ -42,23 +32,7 @@
             {{ include('talk/_watch.html.twig', {compact: false, return_to: null}) }}
         </section>
 
-        {% if in_group %}
-            <section class="mb-4" id="groups" aria-labelledby="groups-heading">
-                <h2 class="text-lg mb-2" id="groups-heading">{{ 'talk.groups.title'|trans }}</h2>
-                {% if group_marks is empty %}
-                    <p class="fg-2">{{ 'talk.groups.none'|trans }}</p>
-                {% else %}
-                    <ul class="list-unstyled group-mark-list">
-                        {% for group_mark in group_marks %}
-                            <li class="hstack gap-2 align-items-center">
-                                {{ include('user/_avatar.html.twig', {user: group_mark.user, size: 'sm', status: group_mark.level.value}) }}
-                                <span>{{ group_mark.user.displayName }} <span class="fg-2">– {{ ('mark.' ~ group_mark.level.value)|trans }}</span></span>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
-            </section>
-        {% endif %}
+        {{ include('talk/_group_marks.html.twig') }}
 
         <section class="mb-4" id="tags" aria-labelledby="tags-heading">
             <h2 class="text-lg mb-2" id="tags-heading">{{ 'talk.tags.title'|trans }}</h2>

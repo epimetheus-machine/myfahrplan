@@ -130,7 +130,7 @@
                             </div>
                             <div class="talk-main">
                                 <h3 class="talk-title fw-semibold mb-0">
-                                    <a href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}">{{ talk.title }}</a>
+                                    <a href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}" data-talk-dialog>{{ talk.title }}</a>
                                     {% if talk.cancelled %}<span class="badge badge-subtle theme-danger">{{ 'talk.cancelled'|trans }}</span>{% endif %}
                                 </h3>
                                 {% if talk.persons is not empty %}
@@ -161,4 +161,7 @@
             </section>
         {% endfor %}
     {% endif %}
+
+    {#- With JavaScript, talk links with data-talk-dialog open the talk in here (see app.js). #}
+    <dialog class="dialog dialog-lg dialog-scrollable md-down:dialog-fullscreen talk-dialog" id="talk-dialog" aria-labelledby="talk-dialog-title"></dialog>
 {% endblock %}

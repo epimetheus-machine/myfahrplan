@@ -255,6 +255,42 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testTalkDialog(): void
+    {
+        [$client] = $this->setUpConference();
+
+        // The schedule links talks for the dialog, in the list and the timeline.
+        $crawler = $client->request('GET', self::SCHEDULE);
+        self::assertSelectorExists('dialog#talk-dialog.dialog[aria-labelledby="talk-dialog-title"]');
+        self::assertSame(self::OPENING, $crawler->filter('.talk-row a[data-talk-dialog]')->first()->attr('href'));
+        // Ids stay unique next to the full forms in the dialog.
+        self::assertSelectorExists('.talk-row button[id$="-attending-compact"]');
+        $client->request('GET', self::SCHEDULE.'?view=timeline');
+        self::assertSelectorExists('.timeline-item a.stretched-link[data-talk-dialog][href="'.self::OPENING.'"]');
+
+        // Requested by htmx, the talk page is only the dialog's content.
+        $client->request('GET', self::OPENING, server: ['HTTP_HX_REQUEST' => 'true']);
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Vary', 'HX-Request');
+        $fragment = (string) $client->getResponse()->getContent();
+        self::assertStringStartsWith('<div class="dialog-header">', trim($fragment));
+        self::assertStringNotContainsString('<html', $fragment);
+        $dialog = new Crawler($fragment, 'http://localhost'.self::OPENING);
+        self::assertSame('Opening Ceremony', $dialog->filter('#talk-dialog-title')->text());
+        self::assertSame(self::OPENING, $dialog->selectLink('Open talk page')->attr('href'));
+        self::assertCount(1, $dialog->filter('.mark-form button#mark-'.$dialog->filter('[data-talk-id]')->attr('data-talk-id').'-attending'));
+        self::assertCount(1, $dialog->filter('.watch-form'));
+        self::assertStringContainsString('Welcome to Example Camp.', $dialog->filter('[aria-labelledby="dialog-abstract-heading"]')->text());
+        self::assertStringContainsString('What to expect in the next two days.', $dialog->filter('[aria-labelledby="dialog-description-heading"]')->text());
+        // Notes and tags stay on the talk page.
+        self::assertCount(0, $dialog->filter('#comments, #tags'));
+
+        // Without htmx, the whole page; caches keep both apart.
+        $client->request('GET', self::OPENING);
+        self::assertResponseHeaderSame('Vary', 'HX-Request');
+        self::assertSelectorExists('#comments');
+    }
+
     public function testMarkRequiresCsrfToken(): void
     {
         [$client] = $this->setUpConference();
