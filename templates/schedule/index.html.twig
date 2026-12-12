@@ -66,28 +66,27 @@
                         {% endfor %}
                     </select>
                 </div>
-                {% if view.tracks is not empty %}
-                    <div class="form-field">
-                        <label class="form-label" for="filter-track">{{ 'schedule.filter.track'|trans }}</label>
-                        <select class="form-control form-control-sm form-control-caret" id="filter-track" name="track">
-                            <option value="">{{ 'schedule.filter.all'|trans }}</option>
-                            {% for track in view.tracks %}
-                                <option value="{{ track }}"{% if filter.track == track %} selected{% endif %}>{{ track }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                {% endif %}
-                {% if view.tags is not empty %}
-                    <div class="form-field">
-                        <label class="form-label" for="filter-tag">{{ 'schedule.filter.tag'|trans }}</label>
-                        <select class="form-control form-control-sm form-control-caret" id="filter-tag" name="tag">
-                            <option value="">{{ 'schedule.filter.all'|trans }}</option>
-                            {% for tag in view.tags %}
-                                <option value="{{ tag }}"{% if filter.tag == tag %} selected{% endif %}>{{ tag }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                {% endif %}
+                {#- Always shown, so the form keeps its layout; disabled with nothing to choose. #}
+                <div class="form-field">
+                    <label class="form-label" for="filter-track">{{ 'schedule.filter.track'|trans }}</label>
+                    <select class="form-control form-control-sm form-control-caret" id="filter-track" name="track"{% if view.tracks is empty %} disabled aria-describedby="filter-track-help"{% endif %}>
+                        <option value="">{{ 'schedule.filter.all'|trans }}</option>
+                        {% for track in view.tracks %}
+                            <option value="{{ track }}"{% if filter.track == track %} selected{% endif %}>{{ track }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if view.tracks is empty %}<div class="form-text" id="filter-track-help">{{ 'schedule.filter.no_tracks'|trans }}</div>{% endif %}
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="filter-tag">{{ 'schedule.filter.tag'|trans }}</label>
+                    <select class="form-control form-control-sm form-control-caret" id="filter-tag" name="tag"{% if view.tags is empty %} disabled aria-describedby="filter-tag-help"{% endif %}>
+                        <option value="">{{ 'schedule.filter.all'|trans }}</option>
+                        {% for tag in view.tags %}
+                            <option value="{{ tag }}"{% if filter.tag == tag %} selected{% endif %}>{{ tag }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if view.tags is empty %}<div class="form-text" id="filter-tag-help">{{ 'schedule.filter.no_tags'|trans }}</div>{% endif %}
+                </div>
             </div>
             <div class="hstack align-items-center gap-3 mt-3">
                 <button class="btn btn-sm btn-solid theme-primary icon-text" type="submit">{{ ux_icon('lucide:list-filter') }} {{ 'schedule.filter.submit'|trans }}</button>

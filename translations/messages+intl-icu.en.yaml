@@ -117,6 +117,8 @@ schedule:
         room: Room
         track: Track
         tag: Tag
+        no_tracks: This schedule has no tracks.
+        no_tags: Tag talks on their pages to filter by your tags.
         all: All
         submit: Filter
         reset: Reset filters
