@@ -102,3 +102,76 @@ document.addEventListener('formdata', (event) => {
         event.formData.set(name, event.formData.getAll(name).at(-1));
     }
 });
+
+/*
+ * Timeline: only the page scrolls vertically, each day sideways. The room
+ * names are copied into the sticky day heading and moved along with the
+ * timeline, as sticky elements can't stick to the page from inside a
+ * sideways scroll container. Below them, a bar shows which part of the rooms
+ * is in view; clicking or dragging it scrolls there. Without JavaScript, the
+ * names stay at the top of the timeline.
+ *
+ * All days have the same columns, so scrolling one day sideways sets the
+ * others to the same position. Days moved this way (is-synced) don't pass
+ * their own scroll events on, which would push back an older position, nor
+ * snap, until scrolling has stopped for a moment.
+ */
+const timelines = [...document.querySelectorAll('[data-timeline]')];
+let settle = null;
+const hoursWidth = (scroller) => scroller.querySelector('.timeline-hour > span')?.offsetWidth ?? 0;
+
+for (const scroller of timelines) {
+    const viewport = scroller.closest('.timeline-day')?.querySelector('.timeline-rooms-viewport');
+    if (!viewport) {
+        continue;
+    }
+    const rooms = viewport.querySelector('.timeline-rooms');
+    const bar = viewport.querySelector('.timeline-bar');
+
+    const update = () => {
+        rooms.style.transform = `translateX(${-scroller.scrollLeft}px)`;
+        const hours = hoursWidth(scroller);
+        const total = scroller.scrollWidth - hours;
+        const shown = scroller.clientWidth - hours;
+        bar.style.setProperty('--timeline-start', String(total > 0 ? scroller.scrollLeft / total : 0));
+        bar.style.setProperty('--timeline-size', String(total > 0 ? Math.min(1, shown / total) : 1));
+        bar.classList.toggle('is-full', shown >= total - 1);
+    };
+
+    scroller.addEventListener('scroll', () => {
+        update();
+        if (scroller.classList.contains('is-synced')) {
+            return;
+        }
+        for (const other of timelines) {
+            if (other !== scroller) {
+                other.classList.add('is-synced');
+                other.scrollLeft = scroller.scrollLeft;
+            }
+        }
+        clearTimeout(settle);
+        settle = setTimeout(() => timelines.forEach((timeline) => timeline.classList.remove('is-synced')), 200);
+    }, { passive: true });
+    window.addEventListener('resize', update);
+
+    // Centers the visible part on the pointer; snapping then aligns a room.
+    const scrollToPointer = (event) => {
+        const track = bar.getBoundingClientRect();
+        const hours = hoursWidth(scroller);
+        const total = scroller.scrollWidth - hours;
+        scroller.scrollLeft = ((event.clientX - track.left) / track.width) * total - (scroller.clientWidth - hours) / 2;
+    };
+    bar.addEventListener('pointerdown', (event) => {
+        bar.setPointerCapture(event.pointerId);
+        scrollToPointer(event);
+    });
+    bar.addEventListener('pointermove', (event) => {
+        if (bar.hasPointerCapture(event.pointerId)) {
+            scrollToPointer(event);
+        }
+    });
+
+    viewport.hidden = false;
+    scroller.closest('.timeline-day').classList.add('has-sticky-rooms');
+    update();
+}

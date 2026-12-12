@@ -263,8 +263,10 @@
         font-size: clamp(1.125rem, 1rem + 0.625vw, 1.25rem);
         position: sticky;
         top: 0;
-        z-index: 1;
-        padding-block: 0.25rem;        background-color: var(--bs-bg-body);
+        /* Above talk rows and timeline items scrolling below it. */
+        z-index: 5;
+        padding-block: 0.25rem;
+        background-color: var(--bs-bg-body);
     }
 
     .schedule-list {
@@ -303,34 +305,156 @@
         text-decoration: line-through;
     }
 
-    /* Timeline: positions are set per page (schedule/_timeline.html.twig). */
+    /*
+     * Timeline: positions are set per page (schedule/_timeline.html.twig).
+     * Only the page scrolls vertically; each day scrolls sideways.
+     */
+    .timeline-day {
+        --timeline-hours: 3.5rem;
+    }
+
+    .timeline-head {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        padding-block: 0.25rem;
+        background-color: var(--bs-bg-body);
+    }
+
+    .timeline-head .day-heading {
+        position: static;
+        margin: 0;
+        padding: 0;
+    }
+
+    /*
+     * The room names, moved along with the timeline by app.js. As wide as the
+     * timeline, for the same room widths, but cut off where the hours are, as
+     * the timeline's hour labels cover the talks scrolling below them.
+     */
+    .timeline-rooms-viewport {
+        container-type: inline-size;
+        overflow: hidden;
+        clip-path: inset(0 0 0 var(--timeline-hours));
+        margin-top: 0.25rem;
+    }
+
+    .timeline-rooms {
+        display: grid;
+        min-width: min-content;
+        will-change: transform;
+    }
+
+    /* Which part of the rooms is in view: a thumb on a track, after the hours. */
+    .timeline-bar {
+        position: relative;
+        height: 0.25rem;
+        margin-block: 0.125rem 0.25rem;
+        margin-inline-start: var(--timeline-hours);
+        border-radius: 1rem;
+        background-color: var(--bs-border-color);
+        cursor: pointer;
+        touch-action: none;
+    }
+
+    .timeline-bar-thumb {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: calc(var(--timeline-start, 0) * 100%);
+        width: calc(var(--timeline-size, 1) * 100%);
+        border-radius: inherit;
+        background-color: var(--bs-primary-fg);
+    }
+
+    /* All rooms in view: nothing to show. */
+    .timeline-bar.is-full {
+        visibility: hidden;
+    }
+
     .timeline-scroll {
+        container-type: inline-size;
         overflow-x: auto;
-        padding-bottom: 0.25rem;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory;
+        /* Rooms snap next to the sticky hours, not below them. */
+        scroll-padding-inline-start: var(--timeline-hours);
+        /* The bar in the day heading shows the position instead. */
+        scrollbar-width: none;
+    }
+
+    .timeline-scroll::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* Scrolled along with another day (app.js): snapping would fight it. */
+    .timeline-scroll.is-synced {
+        scroll-snap-type: none;
     }
 
     .timeline {
-        --timeline-slot: 0.55rem;
+        --timeline-slot: 0.75rem;
+        position: relative;
         display: grid;
         min-width: min-content;
     }
 
+    .timeline,
+    .timeline-rooms {
+        /* Rooms fill the width, but don't get narrower than this; more are cut off and scroll. */
+        --timeline-room: max(14rem, calc((100cqi - var(--timeline-hours)) / var(--rooms, 1)));
+        /* Rooms with overlapping talks get wider, so each lane stays readable. */
+        --timeline-lane-min: 8rem;
+    }
+
+    /* Narrow screens: one room at a time, swiped one by one. */
+    @container (width < 36rem) {
+        .timeline,
+        .timeline-rooms {
+            --timeline-room: calc(100cqi - var(--timeline-hours));
+            --timeline-lane-min: 0px;
+        }
+
+        .timeline-room {
+            scroll-snap-stop: always;
+        }
+    }
+
     .timeline-room {
         grid-row: 1;
+        scroll-snap-align: start;
         padding: 0.25rem 0.5rem;
         font-weight: 600;
         font-size: 0.875rem;
-        border-bottom: 1px solid var(--bs-border-color);
-        overflow-wrap: anywhere;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
+    /* Once the names are in the day heading, the ones in the timeline only mark the snap points. */
+    .timeline-day.has-sticky-rooms .timeline > .timeline-room {
+        height: 0;
+        padding-block: 0;
+        visibility: hidden;
+    }
+
+    /* A light line across all rooms; the label sticks to the start, covering talks scrolling below it. */
     .timeline-hour {
         grid-column: 1 / -1;
-        padding: 0.125rem 0.25rem;
-        border-top: 1px solid var(--bs-border-color);
-        color: var(--bs-fg-2);
-        font-size: 0.8125rem;
-        font-variant-numeric: tabular-nums;
+        border-top: 1px solid color-mix(in srgb, var(--bs-border-color) 60%, transparent);
+
+        & > span {
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            display: block;
+            width: var(--timeline-hours);
+            height: 100%;
+            padding: 0.125rem 0.375rem;
+            color: var(--bs-fg-2);
+            font-size: 0.8125rem;
+            font-variant-numeric: tabular-nums;
+            background-color: var(--bs-bg-body);
+        }
     }
 
     .timeline-item {
@@ -338,10 +462,10 @@
         z-index: 1;
         min-width: 0;
         margin: 1px 2px;
-        padding: 0.2rem 0.4rem;
+        padding: 0.25rem 0.5rem;
         overflow: hidden;
-        font-size: 0.8125rem;
-        line-height: 1.25;
+        font-size: 0.875rem;
+        line-height: 1.3;
         background-color: var(--bs-bg-body);
         background-image: linear-gradient(color-mix(in srgb, currentColor 7%, transparent), color-mix(in srgb, currentColor 7%, transparent));
         border-inline-start: 3px solid var(--bs-border-color);

@@ -5,7 +5,10 @@ namespace App\Schedule\View;
 final readonly class TimelineDay
 {
     /**
-     * @param list<array{name: string|null, column: int, span: int}> $rooms rooms with talks this day; name null for talks without a room
+     * Rooms with talks on any day, the same on all days: the name is null for
+     * talks without a room.
+     *
+     * @param list<array{name: string|null, column: int, span: int}> $rooms
      * @param list<\DateTimeImmutable>                               $hours the full hours shown, the first one at slot 0
      * @param list<TimelineItem>                                     $items
      */
