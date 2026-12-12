@@ -379,6 +379,12 @@ final class ScheduleControllerTest extends WebTestCase
     {
         [$client] = $this->setUpConference();
 
+        // Without tags, the tag filter is there, but disabled, and says why.
+        $client->request('GET', self::SCHEDULE);
+        self::assertSelectorExists('#filter-tag[disabled][aria-describedby="filter-tag-help"]');
+        self::assertSelectorTextContains('#filter-tag-help', 'Tag talks on their pages');
+        self::assertSelectorNotExists('#filter-track[disabled]');
+
         $client->request('GET', self::OPENING);
         $client->submitForm('Add tag', ['label' => '  must   see ']);
         self::assertResponseRedirects(self::OPENING.'#tags');
@@ -393,6 +399,7 @@ final class ScheduleControllerTest extends WebTestCase
 
         $this->assertTitles($client, ['tag' => 'must see'], ['Opening Ceremony']);
         self::assertSelectorExists('#filter-tag option[value="must see"]');
+        self::assertSelectorNotExists('#filter-tag[disabled]');
 
         $client->request('GET', self::OPENING);
         $client->submitForm('Remove tag "must see"');
