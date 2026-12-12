@@ -34,11 +34,14 @@ final class ScheduleViewBuilder
     }
 
     /**
-     * @param string|null $today Y-m-d in the conference's time zone: if the
-     *                           conference has talks that day, the filter
-     *                           defaults to it
+     * @param string|null $today      Y-m-d in the conference's time zone: if the
+     *                                conference has talks that day, the filter
+     *                                defaults to it
+     * @param bool        $mainStages the main stages choice, unless the
+     *                                filter has one: the user's last one, or
+     *                                the default
      */
-    public function build(Conference $conference, User $user, ScheduleFilter $filter, ?string $today = null): ScheduleView
+    public function build(Conference $conference, User $user, ScheduleFilter $filter, ?string $today = null, bool $mainStages = true): ScheduleView
     {
         $marks = $this->marks->findByUserAndConference($user, $conference);
         $watches = $this->watches->findByUserAndConference($user, $conference);
@@ -76,10 +79,17 @@ final class ScheduleViewBuilder
             $filter = $filter->withDefaultDay($today);
         }
 
+        // Only conferences with main stages can be narrowed to them.
+        $hasMainStages = [] !== array_filter($rooms, static fn (Room $room): bool => $room->isMainStage());
+        if ($hasMainStages) {
+            $filter = $filter->withDefaultMainStages($mainStages);
+        }
+        $mainStagesOnly = $hasMainStages && $filter->narrowsToMainStages();
+
         $byDay = [];
         $shown = 0;
         foreach ($rows as $row) {
-            if ($this->matches($row, $filter)) {
+            if ($this->matches($row, $filter) && (!$mainStagesOnly || true === $row->talk->getRoom()?->isMainStage())) {
                 $byDay[$row->talk->getDay()->format('Y-m-d')][] = $row;
                 ++$shown;
             }
@@ -101,6 +111,7 @@ final class ScheduleViewBuilder
             tags: $this->tags->findLabelsByUser($user, $conference),
             inGroup: $this->memberships->isInGroupFor($user, $conference),
             favoriteSpeakerIds: $favoriteIds,
+            hasMainStages: $hasMainStages,
         );
     }
 

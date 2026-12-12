@@ -29,6 +29,14 @@ class Room
     #[ORM\Column]
     private int $position = 0;
 
+    /**
+     * Set by an admin: one of the conference's main stages, which the
+     * schedule can be narrowed to. Kept across imports, which match rooms
+     * by name.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $mainStage = false;
+
     public function __construct(Conference $conference, string $name)
     {
         $this->id = Uuid::v7();
@@ -59,6 +67,16 @@ class Room
     public function getPosition(): int
     {
         return $this->position;
+    }
+
+    public function isMainStage(): bool
+    {
+        return $this->mainStage;
+    }
+
+    public function setMainStage(bool $mainStage): void
+    {
+        $this->mainStage = $mainStage;
     }
 
     public function update(?string $guid, int $position): void

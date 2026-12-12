@@ -30,7 +30,7 @@
     </nav>
 
     {#- Collapsed unless a filter other than the selected tab's is set. #}
-    {% set filter_open = filter.toQuery|filter((value, key) => key != 'day') != (marked_active ? {mark: 'marked'} : {}) %}
+    {% set filter_open = filter.toQuery|filter((value, key) => key != 'day' and key != 'stages') != (marked_active ? {mark: 'marked'} : {}) %}
     <details class="schedule-filter mb-4"{% if filter_open %} open{% endif %}>
         <summary>{{ 'schedule.filter.label'|trans }}</summary>
         <form class="card mt-1" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
@@ -100,11 +100,28 @@
     </details>
 
     {% set list_url = path('app_schedule', filter.toQuery|merge({slug: conference.slug})) %}
-    <div class="hstack align-items-center gap-2 mb-4">
+    <div class="hstack flex-wrap align-items-center gap-3 mb-4">
         <nav class="view-switch btn-group" aria-label="{{ 'schedule.view.label'|trans }}">
             <a class="btn btn-sm {{ timeline is null ? 'btn-solid' : 'btn-outline' }} theme-primary icon-text" href="{{ list_url }}"{% if timeline is null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:list') }} {{ 'schedule.view.list'|trans }}</a>
             <a class="btn btn-sm {{ timeline is not null ? 'btn-solid' : 'btn-outline' }} theme-primary icon-text" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'timeline'})) }}"{% if timeline is not null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:columns-3') }} {{ 'schedule.view.timeline'|trans }}</a>
         </nav>
+        {#- Changing the switch submits its form (see app.js); without JavaScript, the button does. #}
+        {% if view.hasMainStages and filter.mainStagesApplicable %}
+            <form class="main-stages-form" method="get" data-last-value-wins action="{{ path('app_schedule', {slug: conference.slug}) }}">
+                {% for key, value in view_query|filter((value, key) => key != 'stages' and key != 'slug') %}
+                    <input type="hidden" name="{{ key }}" value="{{ value }}">
+                {% endfor %}
+                {#- Unchecked, only this one is sent; checked, the switch's value wins as the later one. #}
+                <input type="hidden" name="stages" value="all">
+                <div class="form-field hstack gap-2">
+                    <div class="switch switch-sm">
+                        <input type="checkbox" name="stages" value="main" id="main-stages" role="switch" switch data-auto-submit{% if filter.mainStages %} checked{% endif %}>
+                    </div>
+                    <label for="main-stages">{{ 'schedule.main_stages'|trans }}</label>
+                    <noscript><button class="btn btn-sm btn-outline theme-primary" type="submit">{{ 'schedule.filter.submit'|trans }}</button></noscript>
+                </div>
+            </form>
+        {% endif %}
         <span class="fg-2 ms-auto" role="status">{{ 'schedule.count'|trans({shown: view.shownCount, total: view.totalCount}) }}</span>
     </div>
 

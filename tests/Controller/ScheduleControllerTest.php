@@ -4,7 +4,10 @@ namespace App\Tests\Controller;
 
 use App\Entity\Conference;
 use App\Entity\ImportTrigger;
+use App\Entity\MarkLevel;
 use App\Entity\Room;
+use App\Entity\Talk;
+use App\Entity\TalkMark;
 use App\Entity\TalkWatch;
 use App\Entity\User;
 use App\Schedule\ScheduleImporter;
@@ -88,6 +91,52 @@ final class ScheduleControllerTest extends WebTestCase
 
         // Invalid values are ignored.
         $this->assertTitles($client, ['room' => 'nope', 'day' => 'tomorrow', 'mark' => 'all of them'], ['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
+    }
+
+    public function testMainStages(): void
+    {
+        [$client, $user] = $this->setUpConference();
+
+        // Without main stages, there is nothing to narrow.
+        $this->assertTitles($client, [], ['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
+        self::assertSelectorNotExists('#main-stages');
+
+        $rooms = self::entityManager()->getRepository(Room::class);
+        $hallA = $rooms->findOneBy(['name' => 'Hall A']);
+        $hallB = $rooms->findOneBy(['name' => 'Hall B']);
+        self::assertNotNull($hallA);
+        self::assertNotNull($hallB);
+        $hallA->setMainStage(true);
+        $talk = self::entityManager()->getRepository(Talk::class)->findOneBy(['title' => 'Mapping the Rails']);
+        self::assertNotNull($talk);
+        self::entityManager()->persist(new TalkMark($user, $talk, MarkLevel::Maybe, new \DateTimeImmutable()));
+        self::entityManager()->flush();
+
+        // With main stages, the schedule starts on them, showing how many talks there are in all.
+        $crawler = $this->assertTitles($client, [], ['Opening Ceremony', 'Soldering Workshop']);
+        self::assertSelectorTextContains('[role="status"]', '2 talks of 3');
+        $switch = $crawler->filter('form.main-stages-form input#main-stages[role="switch"]');
+        self::assertNotNull($switch->attr('checked'));
+        self::assertSelectorTextContains('label[for="main-stages"]', 'Main stages only');
+        // Links keep the choice.
+        self::assertStringContainsString('stages=main', (string) $crawler->filter('.day-tabs .nav-link')->last()->attr('href'));
+
+        // Switched off, the choice is kept the next time.
+        $crawler = $this->assertTitles($client, ['stages' => 'all', 'view' => 'timeline'], []);
+        self::assertCount(3, $crawler->filter('.timeline-item'));
+        self::assertNull($crawler->filter('#main-stages')->attr('checked'));
+        // The form of the switch keeps the other parameters, and sends "all" when unchecked.
+        $form = $crawler->filter('form.main-stages-form');
+        self::assertSame(['view', 'stages', 'stages'], $form->filter('input[name]')->each(static fn ($node): string => (string) $node->attr('name')));
+        $this->assertTitles($client, [], ['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
+        $this->assertTitles($client, ['stages' => 'main'], ['Opening Ceremony', 'Soldering Workshop']);
+
+        // A chosen room and the user's own talks are shown anyway, without the switch.
+        $this->assertTitles($client, ['room' => $hallB->getId()->toRfc4122()], ['Mapping the Rails']);
+        self::assertSelectorNotExists('#main-stages');
+        $this->assertTitles($client, ['mark' => 'marked'], ['Mapping the Rails']);
+        self::assertSelectorNotExists('#main-stages');
+        $this->assertTitles($client, ['mark' => 'unmarked'], ['Opening Ceremony', 'Soldering Workshop']);
     }
 
     public function testDayTabs(): void

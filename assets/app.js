@@ -84,3 +84,21 @@ document.addEventListener('hidden.bs.dialog', (event) => {
         document.querySelector(`#talk-${talkId} a[data-talk-dialog], #tl-${talkId} a[data-talk-dialog]`)?.focus();
     }
 });
+
+// Controls marked with data-auto-submit apply on change, like the main stages switch.
+document.addEventListener('change', (event) => {
+    if (event.target instanceof HTMLInputElement && event.target.matches('[data-auto-submit]')) {
+        event.target.form?.requestSubmit();
+    }
+});
+
+// Forms with a hidden fallback for an unchecked checkbox (data-last-value-wins)
+// send only the value the server uses, the last one, for cleaner URLs.
+document.addEventListener('formdata', (event) => {
+    if (!event.target.matches('form[data-last-value-wins]')) {
+        return;
+    }
+    for (const name of new Set(event.formData.keys())) {
+        event.formData.set(name, event.formData.getAll(name).at(-1));
+    }
+});

@@ -134,6 +134,7 @@ schedule:
         label: Conference days
         all: All
         marked: Marked
+    main_stages: Main stages only
     view:
         label: View
         list: List
@@ -455,6 +456,8 @@ admin:
             active_help: Inactive conferences are not imported automatically.
             groups: Groups
             groups_help: The members of these groups see each other's shared marks and notes at this conference.
+            main_stages: Main stages
+            main_stages_help: For large conferences. If you choose rooms here, users can narrow the schedule to them, and it starts that way.
         refresh:
             never: Never
             '15': Every 15 minutes
