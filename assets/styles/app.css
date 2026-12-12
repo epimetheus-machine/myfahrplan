@@ -263,8 +263,10 @@
         font-size: clamp(1.125rem, 1rem + 0.625vw, 1.25rem);
         position: sticky;
         top: 0;
-        z-index: 1;
-        padding-block: 0.25rem;        background-color: var(--bs-bg-body);
+        /* Above talk rows and timeline items scrolling below it. */
+        z-index: 5;
+        padding-block: 0.25rem;
+        background-color: var(--bs-bg-body);
     }
 
     .schedule-list {
@@ -303,34 +305,153 @@
         text-decoration: line-through;
     }
 
-    /* Timeline: positions are set per page (schedule/_timeline.html.twig). */
+    /*
+     * Timeline: positions are set per page (schedule/_timeline.html.twig).
+     * Each day scrolls in its own box, below the sticky day heading, so that
+     * the room names (top) and hours (start) can stick to the box: sticky
+     * elements stick to their nearest scroll container.
+     */
+    .timeline-head {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.25rem 1rem;
+        padding-block: 0.25rem;
+        margin-bottom: 0.5rem;
+        background-color: var(--bs-bg-body);
+    }
+
+    .timeline-head .day-heading {
+        position: static;
+        margin: 0;
+        padding: 0;
+    }
+
+    .timeline-nav {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-inline-start: auto;
+    }
+
+    .timeline-nav[hidden] {
+        display: none;
+    }
+
+    /* One segment per room; the visible rooms are highlighted. Scales to many rooms. */
+    .timeline-dots {
+        display: flex;
+        gap: 2px;
+        width: clamp(4rem, 20vw, 12rem);
+    }
+
+    .timeline-dot {
+        flex: 1;
+        min-width: 2px;
+        height: 1.5rem;
+        padding: 0;
+        border: 0;
+        background: linear-gradient(var(--bs-border-color), var(--bs-border-color)) center / 100% 0.375rem no-repeat;
+        cursor: pointer;
+    }
+
+    .timeline-dot.active {
+        background-image: linear-gradient(var(--bs-primary-fg, currentColor), var(--bs-primary-fg, currentColor));
+    }
+
+    .timeline-position {
+        min-width: 3.5rem;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+
     .timeline-scroll {
-        overflow-x: auto;
-        padding-bottom: 0.25rem;
+        --timeline-hours: 3.5rem;
+        container-type: inline-size;
+        overflow: auto;
+        /* The height left below the sticky day heading (measured by app.js). */
+        max-height: calc(100dvh - var(--timeline-head-height, 6rem) - 1rem);
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory;
+        /* Rooms snap next to the sticky hours, not below them. */
+        scroll-padding-inline-start: var(--timeline-hours);
+        border: 1px solid var(--bs-border-color);
+        border-radius: 0.375rem;
     }
 
     .timeline {
-        --timeline-slot: 0.55rem;
+        --timeline-slot: 0.75rem;
+        /* Rooms fill the width, but don't get narrower than this; more are cut off and scroll. */
+        --timeline-room: max(14rem, calc((100cqi - var(--timeline-hours)) / var(--rooms, 1)));
+        /* Rooms with overlapping talks get wider, so each lane stays readable. */
+        --timeline-lane-min: 8rem;
+        position: relative;
         display: grid;
         min-width: min-content;
     }
 
-    .timeline-room {
-        grid-row: 1;
-        padding: 0.25rem 0.5rem;
-        font-weight: 600;
-        font-size: 0.875rem;
-        border-bottom: 1px solid var(--bs-border-color);
-        overflow-wrap: anywhere;
+    /* Narrow screens: one room at a time, swiped one by one. */
+    @container (width < 36rem) {
+        .timeline {
+            --timeline-room: calc(100cqi - var(--timeline-hours));
+            --timeline-lane-min: 0px;
+        }
+
+        .timeline-room {
+            scroll-snap-stop: always;
+        }
     }
 
+    .timeline-corner {
+        grid-area: 1 / 1;
+        position: sticky;
+        top: 0;
+        left: 0;
+        z-index: 4;
+        background-color: var(--bs-bg-body);
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    .timeline-room {
+        grid-row: 1;
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        scroll-snap-align: start;
+        padding: 0.375rem 0.5rem;
+        font-weight: 600;
+        font-size: 0.875rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        background-color: var(--bs-bg-body);
+        border-bottom: 1px solid var(--bs-border-color);
+        border-inline-start: 1px solid var(--bs-border-color);
+    }
+
+    /* The line spans all rooms; the label sticks to the start, covering talks scrolling below it. */
     .timeline-hour {
         grid-column: 1 / -1;
-        padding: 0.125rem 0.25rem;
         border-top: 1px solid var(--bs-border-color);
-        color: var(--bs-fg-2);
-        font-size: 0.8125rem;
-        font-variant-numeric: tabular-nums;
+
+        & > span {
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            display: block;
+            width: var(--timeline-hours);
+            height: 100%;
+            padding: 0.125rem 0.375rem;
+            color: var(--bs-fg-2);
+            font-size: 0.8125rem;
+            font-variant-numeric: tabular-nums;
+            background-color: var(--bs-bg-body);
+            border-inline-end: 1px solid var(--bs-border-color);
+        }
     }
 
     .timeline-item {
@@ -338,10 +459,10 @@
         z-index: 1;
         min-width: 0;
         margin: 1px 2px;
-        padding: 0.2rem 0.4rem;
+        padding: 0.25rem 0.5rem;
         overflow: hidden;
-        font-size: 0.8125rem;
-        line-height: 1.25;
+        font-size: 0.875rem;
+        line-height: 1.3;
         background-color: var(--bs-bg-body);
         background-image: linear-gradient(color-mix(in srgb, currentColor 7%, transparent), color-mix(in srgb, currentColor 7%, transparent));
         border-inline-start: 3px solid var(--bs-border-color);

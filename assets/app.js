@@ -102,3 +102,94 @@ document.addEventListener('formdata', (event) => {
         event.formData.set(name, event.formData.getAll(name).at(-1));
     }
 });
+
+/*
+ * Timeline: the room navigation of each day. The dots show how many rooms
+ * there are and which are in view; they and the arrows scroll to a room,
+ * which then snaps into place (see app.css). Without JavaScript, the
+ * timeline still scrolls and snaps; the navigation stays hidden.
+ */
+const smoothScroll = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+
+for (const scroller of document.querySelectorAll('[data-timeline]')) {
+    const head = scroller.parentElement.querySelector('.timeline-head');
+    const nav = head?.querySelector('.timeline-nav');
+    const rooms = [...scroller.querySelectorAll('.timeline-room')];
+    const hours = scroller.querySelector('.timeline-corner');
+
+    // The box takes the height left below the sticky day heading.
+    const measure = () => scroller.style.setProperty('--timeline-head-height', `${head?.offsetHeight ?? 0}px`);
+
+    if (!nav || rooms.length < 2) {
+        measure();
+        window.addEventListener('resize', measure);
+        continue;
+    }
+
+    const dots = [...nav.querySelectorAll('[data-timeline-room]')];
+    const position = nav.querySelector('.timeline-position');
+    const [previous, next] = nav.querySelectorAll('[data-timeline-step]');
+    let shown = [0, 0];
+
+    // Rooms whose middle is in view, next to the sticky hours.
+    const update = () => {
+        const left = scroller.scrollLeft + hours.offsetWidth;
+        const right = scroller.scrollLeft + scroller.clientWidth;
+        const visible = rooms.map((room) => {
+            const middle = room.offsetLeft + room.offsetWidth / 2;
+            return middle >= left && middle <= right;
+        });
+        const first = Math.max(0, visible.indexOf(true));
+        const last = Math.max(first, visible.lastIndexOf(true));
+        shown = [first, last];
+        dots.forEach((dot, index) => {
+            dot.classList.toggle('active', visible[index]);
+            if (visible[index]) {
+                dot.setAttribute('aria-current', 'true');
+            } else {
+                dot.removeAttribute('aria-current');
+            }
+        });
+        position.textContent = `${first === last ? first + 1 : `${first + 1}–${last + 1}`} / ${rooms.length}`;
+        previous.disabled = first === 0;
+        next.disabled = last === rooms.length - 1;
+
+        // Nothing to navigate while all rooms fit.
+        const allShown = previous.disabled && next.disabled;
+        if (nav.hidden !== allShown) {
+            nav.hidden = allShown;
+            measure();
+        }
+    };
+
+    const scrollToRoom = (index) => {
+        const room = rooms[Math.min(Math.max(index, 0), rooms.length - 1)];
+        scroller.scrollTo({ left: room.offsetLeft - hours.offsetWidth, behavior: smoothScroll() });
+    };
+
+    nav.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (button?.dataset.timelineRoom !== undefined) {
+            scrollToRoom(Number(button.dataset.timelineRoom));
+        } else if (button?.dataset.timelineStep !== undefined) {
+            scrollToRoom(shown[0] + Number(button.dataset.timelineStep));
+        }
+    });
+
+    let frame = null;
+    const schedule = () => {
+        frame ??= requestAnimationFrame(() => {
+            frame = null;
+            update();
+        });
+    };
+    scroller.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', () => {
+        measure();
+        schedule();
+    });
+
+    measure();
+    update();
+}
+

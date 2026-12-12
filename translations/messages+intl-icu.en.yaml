@@ -143,6 +143,9 @@ schedule:
         timeline: Timeline
     timeline:
         no_room: No room
+        rooms: Rooms
+        previous: Previous room
+        next: Next room
 
 watch:
     title: Watched
