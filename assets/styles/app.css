@@ -231,18 +231,6 @@
         margin-inline-start: 0.5rem;
     }
 
-    /* Talk dialog: fullscreen on small screens. */
-    @media (max-width: 40rem) {
-        .talk-dialog {
-            --bs-dialog-margin: 0;
-            --bs-dialog-border-radius: 0;
-            width: 100%;
-            max-width: none;
-            height: 100%;
-            max-height: none;
-        }
-    }
-
     .talk-dialog .dialog-header {
         gap: 1rem;
     }
