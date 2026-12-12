@@ -77,11 +77,11 @@
                                 {% if comment.edited %}· {{ 'talk.comment.edited'|trans }}{% endif %}
                             </span>
                             {% if own %}
-                                <span class="icon-text">{{ ux_icon(comment.shared ? 'lucide:users' : 'lucide:lock') }} {{ (comment.shared ? (in_group ? 'talk.comment.is_shared' : 'mark.shared_no_group') : 'talk.comment.is_private')|trans }}</span>
+                                <span class="d-inline-flex align-items-center gap-2">{{ ux_icon(comment.shared ? 'lucide:users' : 'lucide:lock') }} {{ (comment.shared ? (in_group ? 'talk.comment.is_shared' : 'mark.shared_no_group') : 'talk.comment.is_private')|trans }}</span>
                                 <a class="icon-link ms-auto" href="{{ path('app_comment_edit', {id: comment.id}) }}">{{ ux_icon('lucide:pencil') }} {{ 'talk.comment.edit'|trans }}</a>
                                 <form method="post" action="{{ path('app_comment_delete', {id: comment.id}) }}">
                                     <input type="hidden" name="_token" value="{{ csrf_token('comment') }}">
-                                    <button class="btn-reset fg-danger icon-text" type="submit">{{ ux_icon('lucide:trash-2') }} {{ 'talk.comment.delete'|trans }}</button>
+                                    <button class="btn-reset fg-danger d-inline-flex align-items-center gap-2" type="submit">{{ ux_icon('lucide:trash-2') }} {{ 'talk.comment.delete'|trans }}</button>
                                 </form>
                             {% endif %}
                         </footer>

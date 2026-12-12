@@ -28,7 +28,7 @@
     </div>
     {% if not compact and mark and (in_group|default(false) or mark.shared) %}
         <button type="submit" name="visibility" value="{{ mark.shared ? 'private' : 'groups' }}" id="mark-{{ talk.id }}-visibility"
-                class="btn-reset icon-text text-sm mark-visibility" aria-pressed="{{ mark.shared ? 'true' : 'false' }}">
+                class="btn-reset d-inline-flex align-items-center gap-2 text-sm mark-visibility" aria-pressed="{{ mark.shared ? 'true' : 'false' }}">
             {{ ux_icon(mark.shared ? 'lucide:users' : 'lucide:lock') }}
             {{ (mark.shared ? (in_group|default(false) ? 'mark.shared' : 'mark.shared_no_group') : 'mark.private')|trans }}
             <span class="fg-2">· {{ (mark.shared ? 'mark.make_private' : 'mark.share')|trans }}</span>

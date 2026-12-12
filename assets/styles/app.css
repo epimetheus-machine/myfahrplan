@@ -40,12 +40,6 @@
         margin: 0;
     }
 
-    .icon-text {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.375rem;
-    }
-
     .mark-form {
         display: flex;
         flex-wrap: wrap;

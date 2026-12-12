@@ -5,7 +5,7 @@
 {% macro speaker_list(speakers, favorite_ids) %}
     <ul class="list-unstyled speaker-list">
         {% for speaker in speakers %}
-            <li class="icon-text">
+            <li class="d-inline-flex align-items-center gap-2">
                 {% if speaker.id.toRfc4122 in favorite_ids %}<span class="fg-warning" title="{{ 'speaker.favorite_on'|trans }}">{{ ux_icon('lucide:star') }}</span>{% endif %}
                 <a href="{{ path('app_speaker', {id: speaker.id}) }}">{{ speaker.name }}</a>
             </li>
