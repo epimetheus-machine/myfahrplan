@@ -29,27 +29,27 @@
                             {% if app.user %}
                                 {% set unread_notifications = unread_notification_count() %}
                                 <li class="nav-item">
-                                    <a class="nav-link icon-text nav-notifications" href="{{ path('app_notifications') }}"{% if app.current_route == 'app_notifications' %} aria-current="page"{% endif %}>
+                                    <a class="nav-link nav-notifications" href="{{ path('app_notifications') }}"{% if app.current_route == 'app_notifications' %} aria-current="page"{% endif %}>
                                         {{ ux_icon(unread_notifications > 0 ? 'lucide:bell-dot' : 'lucide:bell') }}
                                         <span class="nav-label">{{ 'nav.notifications'|trans }}</span>
                                         {% if unread_notifications > 0 %}<span class="badge badge-solid theme-primary">{{ unread_notifications }}<span class="visually-hidden"> {{ 'nav.notifications_unread'|trans }}</span></span>{% endif %}
                                     </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link icon-text" href="{{ path('app_speakers') }}">{{ ux_icon('lucide:star') }} <span class="nav-label">{{ 'nav.speakers'|trans }}</span></a>
+                                    <a class="nav-link" href="{{ path('app_speakers') }}">{{ ux_icon('lucide:star') }} <span class="nav-label">{{ 'nav.speakers'|trans }}</span></a>
                                 </li>
                                 {% if is_granted('ROLE_ADMIN') %}
                                     <li class="nav-item">
-                                        <a class="nav-link icon-text" href="{{ path('app_admin_conferences') }}">{{ ux_icon('lucide:settings') }} <span class="nav-label">{{ 'nav.admin'|trans }}</span></a>
+                                        <a class="nav-link" href="{{ path('app_admin_conferences') }}">{{ ux_icon('lucide:settings') }} <span class="nav-label">{{ 'nav.admin'|trans }}</span></a>
                                     </li>
                                 {% endif %}
                                 <li class="nav-item">
-                                    <a class="nav-link icon-text" href="{{ path('app_account') }}">{{ ux_icon('lucide:user') }} <span class="nav-label">{{ app.user.displayName }}</span></a>
+                                    <a class="nav-link" href="{{ path('app_account') }}">{{ ux_icon('lucide:user') }} <span class="nav-label">{{ app.user.displayName }}</span></a>
                                 </li>
                                 <li class="nav-item">
                                     <form method="post" action="{{ path('app_logout') }}">
                                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
-                                        <button class="nav-link icon-text" type="submit">{{ ux_icon('lucide:log-out') }} <span class="nav-label">{{ 'nav.logout'|trans }}</span></button>
+                                        <button class="nav-link" type="submit">{{ ux_icon('lucide:log-out') }} <span class="nav-label">{{ 'nav.logout'|trans }}</span></button>
                                     </form>
                                 </li>
                             {% else %}
@@ -59,7 +59,7 @@
                                     </li>
                                 {% endif %}
                                 <li class="nav-item">
-                                    <a class="nav-link icon-text" href="{{ path('app_login') }}">{{ ux_icon('lucide:log-in') }} {{ 'nav.login'|trans }}</a>
+                                    <a class="nav-link" href="{{ path('app_login') }}">{{ ux_icon('lucide:log-in') }} {{ 'nav.login'|trans }}</a>
                                 </li>
                             {% endif %}
                         </ul>

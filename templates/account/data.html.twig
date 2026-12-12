@@ -4,6 +4,6 @@
     <section id="export" aria-labelledby="export-heading">
         <h2 class="visually-hidden" id="export-heading">{{ 'account.export.title'|trans }}</h2>
         <p>{{ 'account.export.lead'|trans }}</p>
-        <a class="btn btn-outline theme-primary icon-text" href="{{ path('app_account_export') }}" download>{{ ux_icon('lucide:download') }} {{ 'account.export.download'|trans }}</a>
+        <a class="btn btn-outline theme-primary" href="{{ path('app_account_export') }}" download>{{ ux_icon('lucide:download') }} {{ 'account.export.download'|trans }}</a>
     </section>
 {% endblock %}

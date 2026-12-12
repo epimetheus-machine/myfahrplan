@@ -16,7 +16,7 @@
             {% set active = watch is not null and watch.isWatched(case) %}
             {#- Stable ids, unique per form (the schedule row and the talk dialog can both be on the page): htmx gives the focus back to the clicked button after the swap. -#}
             <button type="submit" name="{{ kind }}" value="{{ active ? '0' : '1' }}" id="watch-{{ talk.id }}-{{ kind }}{{ compact ? '-compact' }}"
-                    class="btn btn-sm icon-text {{ active ? 'btn-solid theme-primary' : 'btn-outline theme-secondary' }}"
+                    class="btn btn-sm {{ active ? 'btn-solid theme-primary' : 'btn-outline theme-secondary' }}"
                     aria-pressed="{{ active ? 'true' : 'false' }}"
                     title="{{ ('watch.' ~ kind)|trans }}">
                 {{ ux_icon('lucide:' ~ icons[kind]) }}

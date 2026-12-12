@@ -7,7 +7,7 @@
     <input type="hidden" name="_token" value="{{ csrf_token('speaker') }}">
     <input type="hidden" name="favorite" value="{{ is_favorite ? '0' : '1' }}">
     {% if return_to %}<input type="hidden" name="return_to" value="{{ return_to }}">{% endif %}
-    <button type="submit" class="btn btn-sm icon-text {{ is_favorite ? 'btn-solid theme-warning' : 'btn-outline theme-secondary' }}" aria-pressed="{{ is_favorite ? 'true' : 'false' }}">
+    <button type="submit" class="btn btn-sm {{ is_favorite ? 'btn-solid theme-warning' : 'btn-outline theme-secondary' }}" aria-pressed="{{ is_favorite ? 'true' : 'false' }}">
         {{ ux_icon('lucide:star') }} {{ (is_favorite ? 'speaker.favorite_on' : 'speaker.favorite_off')|trans }}
     </button>
 </form>
