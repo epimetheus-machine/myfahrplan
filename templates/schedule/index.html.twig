@@ -89,7 +89,7 @@
                     </div>
                 {% endif %}
             </div>
-            <div class="hstack gap-3 mt-3">
+            <div class="hstack align-items-center gap-3 mt-3">
                 <button class="btn btn-sm btn-solid theme-primary icon-text" type="submit">{{ ux_icon('lucide:list-filter') }} {{ 'schedule.filter.submit'|trans }}</button>
                 {% if filter.active %}
                     <a href="{{ path('app_schedule', {slug: conference.slug, day: filter.toQuery.day ?? null}|merge(timeline is not null ? {view: 'timeline'} : {})) }}">{{ 'schedule.filter.reset'|trans }}</a>
