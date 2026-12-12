@@ -3,18 +3,21 @@
  # downwards. Positions come from App\Schedule\View\TimelineBuilder and are
  # set in a style element with the CSP nonce (style attributes are not allowed).
  #
- # Each day scrolls in its own box, so the room names stay at its top and the
- # hours at its start. Rooms snap into place when scrolling sideways; on narrow
- # screens a room takes the whole width (see app.css). The room navigation is
- # shown by app.js.
+ # Only the page scrolls vertically; each day scrolls sideways, rooms snapping
+ # into place, one room per screen on narrow screens (see app.css). The hours
+ # stick to the start. The room names are in the first row of the timeline;
+ # app.js shows a copy in the sticky day heading instead, moved along with the
+ # timeline (sticky elements can't leave a sideways scroll container), and
+ # a bar showing which part of the rooms is in view.
  # Variables: conference, view, timeline.
  #}
 <style nonce="{{ csp_nonce() }}">
     {%- for day in timeline %}
         {%- set d = loop.index %}
-        #timeline-{{ d }} { --rooms: {{ day.rooms|length }}; grid-template-columns: var(--timeline-hours){% for room in day.rooms %} repeat({{ room.span }}, max(var(--timeline-lane-min), calc(var(--timeline-room) / {{ room.span }}))){% endfor %}; grid-template-rows: auto repeat({{ day.slotCount }}, var(--timeline-slot)); }
+        #timeline-{{ d }}, #timeline-rooms-{{ d }} { --rooms: {{ day.rooms|length }}; grid-template-columns: var(--timeline-hours){% for room in day.rooms %} repeat({{ room.span }}, max(var(--timeline-lane-min), calc(var(--timeline-room) / {{ room.span }}))){% endfor %}; }
+        #timeline-{{ d }} { grid-template-rows: auto repeat({{ day.slotCount }}, var(--timeline-slot)); }
         {%- for room in day.rooms %}
-        #timeline-{{ d }} > .timeline-room-{{ loop.index }} { grid-column: {{ room.column }} / span {{ room.span }}; }
+        #timeline-{{ d }} > .timeline-room-{{ loop.index }}, #timeline-rooms-{{ d }} > .timeline-room-{{ loop.index }} { grid-column: {{ room.column }} / span {{ room.span }}; }
         {%- endfor %}
         {%- for hour in day.hours %}
         #timeline-{{ d }} > .timeline-hour-{{ loop.index }} { grid-row: {{ (loop.index0 * 12) + 2 }} / span 12; }
@@ -30,22 +33,17 @@
     <section class="timeline-day mb-5" aria-labelledby="day-{{ d }}">
         <div class="timeline-head">
             <h2 class="day-heading" id="day-{{ d }}">{{ day.date|format_date('full', timezone: 'UTC') }}</h2>
-            {% if day.rooms|length > 1 %}
-                <nav class="timeline-nav" aria-label="{{ 'schedule.timeline.rooms'|trans }}" hidden>
-                    <button type="button" class="btn btn-sm btn-outline theme-secondary timeline-step" data-timeline-step="-1" aria-label="{{ 'schedule.timeline.previous'|trans }}">{{ ux_icon('lucide:chevron-left') }}</button>
-                    <span class="timeline-dots">
-                        {% for room in day.rooms %}
-                            <button type="button" class="timeline-dot" data-timeline-room="{{ loop.index0 }}" aria-label="{{ room.name ?? 'schedule.timeline.no_room'|trans }}"></button>
-                        {% endfor %}
-                    </span>
-                    <span class="timeline-position fg-2 text-sm" aria-hidden="true"></span>
-                    <button type="button" class="btn btn-sm btn-outline theme-secondary timeline-step" data-timeline-step="1" aria-label="{{ 'schedule.timeline.next'|trans }}">{{ ux_icon('lucide:chevron-right') }}</button>
-                </nav>
-            {% endif %}
+            <div class="timeline-rooms-viewport" aria-hidden="true" hidden>
+                <div class="timeline-rooms" id="timeline-rooms-{{ d }}">
+                    {% for room in day.rooms %}
+                        <div class="timeline-room timeline-room-{{ loop.index }}">{{ room.name ?? 'schedule.timeline.no_room'|trans }}</div>
+                    {% endfor %}
+                </div>
+                <div class="timeline-bar"><span class="timeline-bar-thumb"></span></div>
+            </div>
         </div>
         <div class="timeline-scroll" data-timeline>
             <div class="timeline" id="timeline-{{ d }}">
-                <div class="timeline-corner" aria-hidden="true"></div>
                 {% for room in day.rooms %}
                     <div class="timeline-room timeline-room-{{ loop.index }}" aria-hidden="true">{{ room.name ?? 'schedule.timeline.no_room'|trans }}</div>
                 {% endfor %}

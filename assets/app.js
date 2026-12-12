@@ -104,92 +104,55 @@ document.addEventListener('formdata', (event) => {
 });
 
 /*
- * Timeline: the room navigation of each day. The dots show how many rooms
- * there are and which are in view; they and the arrows scroll to a room,
- * which then snaps into place (see app.css). Without JavaScript, the
- * timeline still scrolls and snaps; the navigation stays hidden.
+ * Timeline: only the page scrolls vertically, each day sideways. The room
+ * names are copied into the sticky day heading and moved along with the
+ * timeline, as sticky elements can't stick to the page from inside a
+ * sideways scroll container. Below them, a bar shows which part of the rooms
+ * is in view; clicking or dragging it scrolls there. Without JavaScript, the
+ * names stay at the top of the timeline.
  */
-const smoothScroll = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
-
 for (const scroller of document.querySelectorAll('[data-timeline]')) {
-    const head = scroller.parentElement.querySelector('.timeline-head');
-    const nav = head?.querySelector('.timeline-nav');
-    const rooms = [...scroller.querySelectorAll('.timeline-room')];
-    const hours = scroller.querySelector('.timeline-corner');
-
-    // The box takes the height left below the sticky day heading.
-    const measure = () => scroller.style.setProperty('--timeline-head-height', `${head?.offsetHeight ?? 0}px`);
-
-    if (!nav || rooms.length < 2) {
-        measure();
-        window.addEventListener('resize', measure);
+    const day = scroller.closest('.timeline-day');
+    const viewport = day?.querySelector('.timeline-rooms-viewport');
+    if (!viewport) {
         continue;
     }
+    const rooms = viewport.querySelector('.timeline-rooms');
+    const bar = viewport.querySelector('.timeline-bar');
+    const hoursWidth = () => scroller.querySelector('.timeline-hour > span')?.offsetWidth ?? 0;
 
-    const dots = [...nav.querySelectorAll('[data-timeline-room]')];
-    const position = nav.querySelector('.timeline-position');
-    const [previous, next] = nav.querySelectorAll('[data-timeline-step]');
-    let shown = [0, 0];
-
-    // Rooms whose middle is in view, next to the sticky hours.
     const update = () => {
-        const left = scroller.scrollLeft + hours.offsetWidth;
-        const right = scroller.scrollLeft + scroller.clientWidth;
-        const visible = rooms.map((room) => {
-            const middle = room.offsetLeft + room.offsetWidth / 2;
-            return middle >= left && middle <= right;
-        });
-        const first = Math.max(0, visible.indexOf(true));
-        const last = Math.max(first, visible.lastIndexOf(true));
-        shown = [first, last];
-        dots.forEach((dot, index) => {
-            dot.classList.toggle('active', visible[index]);
-            if (visible[index]) {
-                dot.setAttribute('aria-current', 'true');
-            } else {
-                dot.removeAttribute('aria-current');
-            }
-        });
-        position.textContent = `${first === last ? first + 1 : `${first + 1}–${last + 1}`} / ${rooms.length}`;
-        previous.disabled = first === 0;
-        next.disabled = last === rooms.length - 1;
-
-        // Nothing to navigate while all rooms fit.
-        const allShown = previous.disabled && next.disabled;
-        if (nav.hidden !== allShown) {
-            nav.hidden = allShown;
-            measure();
-        }
+        rooms.style.transform = `translateX(${-scroller.scrollLeft}px)`;
+        const hours = hoursWidth();
+        const total = scroller.scrollWidth - hours;
+        const shown = scroller.clientWidth - hours;
+        bar.style.setProperty('--timeline-start', String(total > 0 ? scroller.scrollLeft / total : 0));
+        bar.style.setProperty('--timeline-size', String(total > 0 ? Math.min(1, shown / total) : 1));
+        bar.classList.toggle('is-full', shown >= total - 1);
     };
 
-    const scrollToRoom = (index) => {
-        const room = rooms[Math.min(Math.max(index, 0), rooms.length - 1)];
-        scroller.scrollTo({ left: room.offsetLeft - hours.offsetWidth, behavior: smoothScroll() });
+    // Centers the visible part on the pointer; snapping then aligns a room.
+    const scrollToPointer = (event) => {
+        const track = bar.getBoundingClientRect();
+        const ratio = (event.clientX - track.left) / track.width;
+        const hours = hoursWidth();
+        const total = scroller.scrollWidth - hours;
+        scroller.scrollLeft = ratio * total - (scroller.clientWidth - hours) / 2;
     };
-
-    nav.addEventListener('click', (event) => {
-        const button = event.target.closest('button');
-        if (button?.dataset.timelineRoom !== undefined) {
-            scrollToRoom(Number(button.dataset.timelineRoom));
-        } else if (button?.dataset.timelineStep !== undefined) {
-            scrollToRoom(shown[0] + Number(button.dataset.timelineStep));
+    bar.addEventListener('pointerdown', (event) => {
+        bar.setPointerCapture(event.pointerId);
+        scrollToPointer(event);
+    });
+    bar.addEventListener('pointermove', (event) => {
+        if (bar.hasPointerCapture(event.pointerId)) {
+            scrollToPointer(event);
         }
     });
 
-    let frame = null;
-    const schedule = () => {
-        frame ??= requestAnimationFrame(() => {
-            frame = null;
-            update();
-        });
-    };
-    scroller.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', () => {
-        measure();
-        schedule();
-    });
+    scroller.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
 
-    measure();
+    viewport.hidden = false;
+    day.classList.add('has-sticky-rooms');
     update();
 }
-
