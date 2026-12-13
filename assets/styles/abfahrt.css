@@ -340,6 +340,7 @@
             & .abfahrt-train {
                 grid-area: train;
                 align-items: flex-start;
+                margin-bottom: 0.25rem;
             }
 
             & .abfahrt-time {
