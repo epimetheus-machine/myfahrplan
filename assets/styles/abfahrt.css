@@ -7,7 +7,7 @@
     .abfahrt {
         --abfahrt-blue: #192176;
         --abfahrt-hover: rgb(128 148 213);
-        --abfahrt-line: rgb(255 255 255 / 0.25);
+        --abfahrt-line: #fff;
         --abfahrt-muted: rgb(255 255 255 / 0.75);
         --abfahrt-main-stage: #444d60;
         --abfahrt-train: #028485;
