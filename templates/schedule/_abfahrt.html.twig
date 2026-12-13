@@ -73,7 +73,7 @@
                             ohne Halt
                         {%- endif -%}
                     </span>
-                    <a class="abfahrt-destination" href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}" data-talk-dialog>{{ talk.title }}</a>
+                    <a class="abfahrt-destination" href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}" data-talk-dialog data-abfahrt-marquee>{{ talk.title }}</a>
                     {% if not talk.cancelled %}
                         {% set arrival = talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) %}
                         <span class="abfahrt-arrival">{{ talk.startsAt <= now ? 'Abgefahren, Ankunft ' ~ arrival : '→ ' ~ arrival }}</span>
