@@ -210,16 +210,16 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorNotExists('.abfahrt-ticker a');
 
         // How many talks are running, whatever the filter.
-        self::assertStringContainsString('+++ Auf der Konferenz läuft gerade 1 Vortrag.', $crawler->filter('.abfahrt-ticker-text')->text());
+        self::assertStringContainsString('+++ Auf der Konferenz fährt gerade ein Zug.', $crawler->filter('.abfahrt-ticker-text')->text());
         $client->request('GET', self::SCHEDULE.'?day=now&q=nothing&view=fahrplan');
-        self::assertStringContainsString('läuft gerade 1 Vortrag.', $client->getCrawler()->filter('.abfahrt-ticker-text')->text());
+        self::assertStringContainsString('fährt gerade ein Zug.', $client->getCrawler()->filter('.abfahrt-ticker-text')->text());
         // With some rooms as main stages, how many on them.
         $hallA = self::entityManager()->getRepository(Room::class)->findOneBy(['name' => 'Hall A']);
         self::assertNotNull($hallA);
         $hallA->setMainStage(true);
         self::entityManager()->flush();
         $client->request('GET', self::SCHEDULE.'?day=now&stages=all&view=fahrplan');
-        self::assertStringContainsString('läuft gerade 1 Vortrag, davon 1 im Hauptprogramm.', $client->getCrawler()->filter('.abfahrt-ticker-text')->text());
+        self::assertStringContainsString('fährt gerade ein Zug, davon 1 im Hauptprogramm.', $client->getCrawler()->filter('.abfahrt-ticker-text')->text());
 
         // Between talks: no departures, but the board and its heads stay.
         self::mockTime('2026-08-14 12:30:00 UTC');
