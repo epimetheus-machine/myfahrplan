@@ -21,6 +21,7 @@ final class SharingTest extends WebTestCase
 
     private const string SCHEDULE = '/conferences/excamp26';
     private const string OPENING = '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000101';
+    private const string RAILS = '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000102';
 
     private KernelBrowser $client;
     private User $ada;
@@ -99,6 +100,15 @@ final class SharingTest extends WebTestCase
 
         $crawler = $this->client->request('GET', self::SCHEDULE.'?mark=groups');
         self::assertSame(['Opening Ceremony'], $crawler->filter('.talk-title a')->each(static fn ($node): string => $node->text()));
+
+        // The Group tab shows what the group marked, Grace's own private marks included.
+        $crawler = $this->client->request('GET', self::RAILS);
+        $this->client->submit($crawler->filter('.mark-form button[value="maybe"]')->form());
+        $crawler = $this->client->request('GET', self::SCHEDULE.'?day=all');
+        $this->client->click($crawler->filter('.day-tabs')->selectLink('Group')->link());
+        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Group');
+        self::assertSelectorNotExists('details.schedule-filter[open]');
+        self::assertSame(['Opening Ceremony', 'Mapping the Rails'], $this->client->getCrawler()->filter('.talk-title a')->each(static fn ($node): string => $node->text()));
 
         // Bob is in a group, but not with Ada.
         $this->actAs($this->bob);

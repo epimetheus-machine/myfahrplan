@@ -8,19 +8,22 @@
     </header>
 
     {% set view_query = filter.toQuery|merge(timeline is not null ? {view: 'timeline'} : {})|merge({slug: conference.slug}) %}
-    {#- The Mine tab is a mark filter of its own: the other tabs drop it, and keep every other filter. #}
-    {% set all_active = filter.day is null and filter.mark != 'marked' %}
-    {% set marked_active = filter.day is null and filter.mark == 'marked' %}
-    {% set tab_query = marked_active ? view_query|filter((value, key) => key != 'mark') : view_query %}
+    {#- Mine and Group are tabs of their own, mark filters across all days: the other tabs drop them, and keep every other filter. #}
+    {% set mark_tabs = {marked: 'schedule.days.marked'}|merge(view.inGroup ? {groups: 'schedule.days.groups'} : {}) %}
+    {% set mark_tab = filter.day is null and filter.mark in mark_tabs|keys ? filter.mark : null %}
+    {% set tab_query = mark_tab ? view_query|filter((value, key) => key != 'mark') : view_query %}
     {% set all_query = tab_query|merge({day: 'all'}) %}
+    {% set all_active = filter.day is null and mark_tab is null %}
     <nav class="day-tabs mb-4" aria-label="{{ 'schedule.days.label'|trans }}">
         <ul class="nav nav-underline">
             <li class="nav-item">
                 <a class="nav-link{{ all_active ? ' active' }}" href="{{ path('app_schedule', all_query) }}"{% if all_active %} aria-current="page"{% endif %}>{{ 'schedule.days.all'|trans }}</a>
             </li>
-            <li class="nav-item">
-                <a class="nav-link{{ marked_active ? ' active' }}" href="{{ path('app_schedule', all_query|merge({mark: 'marked'})) }}"{% if marked_active %} aria-current="page"{% endif %}>{{ 'schedule.days.marked'|trans }}</a>
-            </li>
+            {% for mark, label in mark_tabs %}
+                <li class="nav-item">
+                    <a class="nav-link{{ mark_tab == mark ? ' active' }}" href="{{ path('app_schedule', all_query|merge({mark: mark})) }}"{% if mark_tab == mark %} aria-current="page"{% endif %}>{{ label|trans }}</a>
+                </li>
+            {% endfor %}
             {% for day in view.allDays %}
                 {% set value = day|date('Y-m-d', 'UTC') %}
                 <li class="nav-item">
@@ -31,7 +34,7 @@
     </nav>
 
     {#- Collapsed unless a filter other than the selected tab's is set. #}
-    {% set filter_open = filter.toQuery|filter((value, key) => key != 'day' and key != 'stages') != (marked_active ? {mark: 'marked'} : {}) %}
+    {% set filter_open = filter.toQuery|filter((value, key) => key != 'day' and key != 'stages') != (mark_tab ? {mark: mark_tab} : {}) %}
     <details class="schedule-filter mb-4"{% if filter_open %} open{% endif %}>
         <summary>{{ 'schedule.filter.label'|trans }}</summary>
         <form class="card mt-1" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
