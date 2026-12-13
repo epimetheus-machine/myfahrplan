@@ -258,6 +258,13 @@
             color: var(--abfahrt-blue);
         }
 
+        /* Below the destination: when it arrives. */
+        & .abfahrt-arrival {
+            margin-top: 0.125rem;
+            color: var(--abfahrt-muted);
+            font-size: 0.875rem;
+        }
+
         /* Notes and symbols above the via stations, in white boxes like on the screens. */
         & .abfahrt-notes {
             display: flex;
@@ -330,7 +337,8 @@
                     "train train"
                     "time platform"
                     "via via"
-                    "destination destination";
+                    "destination destination"
+                    "arrival arrival";
                 padding-block: 1rem 0.75rem;
                 border-bottom: 1px solid var(--abfahrt-line);
 
@@ -371,6 +379,10 @@
 
             & .abfahrt-notes {
                 grid-area: notes;
+            }
+
+            & .abfahrt-arrival {
+                grid-area: arrival;
             }
         }
     }
