@@ -202,6 +202,45 @@ final class ScheduleControllerTest extends WebTestCase
         $this->assertTitles($client, ['day' => 'all', 'q' => 'carol'], ['Mapping the Rails', 'Soldering Workshop']);
     }
 
+    public function testNowTab(): void
+    {
+        [$client] = $this->setUpConference();
+        // 10:15 in the conference's time zone (UTC+2): the opening runs until 10:30, the next talk starts at 11:00.
+        self::mockTime('2026-08-14 08:15:00 UTC');
+
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=a');
+        $tabs = $crawler->filter('.day-tabs .nav-link');
+        self::assertSame(['All', 'Mine', 'Now', 'Fri, 14 Aug', 'Sat, 15 Aug'], $tabs->each(static fn ($node): string => $node->text()));
+        // Like a day tab, it keeps the other filters.
+        self::assertSame(self::SCHEDULE.'?day=now&q=a', $tabs->eq(2)->attr('href'));
+
+        // Running and starting within the hour; the tab alone doesn't open the filter.
+        $crawler = $this->assertTitles($client, ['day' => 'now'], ['Opening Ceremony', 'Mapping the Rails']);
+        self::assertSelectorTextSame('.day-tabs .nav-link.active[aria-current="page"]', 'Now');
+        self::assertSelectorNotExists('details.schedule-filter[open]');
+        self::assertSame('now', $crawler->filter('#filter-day option[selected]')->attr('value'));
+
+        // Load more reaches the next talk, the next day at 14:00, back at the last talk shown.
+        $more = (string) $crawler->selectLink('Load more')->attr('href');
+        $last = $crawler->filter('.talk-row')->last()->attr('id');
+        self::assertSame(self::SCHEDULE.'?day=now&hours=28#'.$last, $more);
+        $crawler = $this->assertTitles($client, ['day' => 'now', 'hours' => '28'], ['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
+        self::assertSelectorNotExists('a:contains("Load more")');
+        // Other tabs drop the hours.
+        self::assertSame(self::SCHEDULE.'?day=2026-08-15', $crawler->filter('.day-tabs .nav-link')->last()->attr('href'));
+
+        // Between talks: nothing now, Load more still reaches the next one.
+        self::mockTime('2026-08-14 12:30:00 UTC');
+        $crawler = $this->assertTitles($client, ['day' => 'now'], []);
+        self::assertSelectorTextContains('main', 'No talks are running right now or starting soon.');
+        self::assertSame(self::SCHEDULE.'?day=now&hours=24', $crawler->selectLink('Load more')->attr('href'));
+
+        // Before the conference, there is no Now tab.
+        self::mockTime('2026-08-14 06:30:00 UTC');
+        $crawler = $client->request('GET', self::SCHEDULE);
+        self::assertSame(['All', 'Mine', 'Fri, 14 Aug', 'Sat, 15 Aug'], $crawler->filter('.day-tabs .nav-link')->each(static fn ($node): string => $node->text()));
+    }
+
     public function testMarkTalkWithoutJavaScript(): void
     {
         [$client] = $this->setUpConference();

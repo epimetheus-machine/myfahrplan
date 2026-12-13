@@ -11,7 +11,8 @@
     {#- Mine and Group are tabs of their own, mark filters across all days: the other tabs drop them, and keep every other filter. #}
     {% set mark_tabs = {marked: 'schedule.days.marked'}|merge(view.inGroup ? {groups: 'schedule.days.groups'} : {}) %}
     {% set mark_tab = filter.day is null and filter.mark in mark_tabs|keys ? filter.mark : null %}
-    {% set tab_query = mark_tab ? view_query|filter((value, key) => key != 'mark') : view_query %}
+    {% set tab_query = (mark_tab ? view_query|filter((value, key) => key != 'mark') : view_query)|filter((value, key) => key != 'hours') %}
+    {% set now_tab = view.nowAvailable or filter.now %}
     {% set all_query = tab_query|merge({day: 'all'}) %}
     {% set all_active = filter.day is null and mark_tab is null %}
     <nav class="day-tabs mb-4" aria-label="{{ 'schedule.days.label'|trans }}">
@@ -24,6 +25,11 @@
                     <a class="nav-link{{ mark_tab == mark ? ' active' }}" href="{{ path('app_schedule', all_query|merge({mark: mark})) }}"{% if mark_tab == mark %} aria-current="page"{% endif %}>{{ label|trans }}</a>
                 </li>
             {% endfor %}
+            {% if now_tab %}
+                <li class="nav-item">
+                    <a class="nav-link{{ filter.now ? ' active' }}" href="{{ path('app_schedule', tab_query|merge({day: 'now'})) }}"{% if filter.now %} aria-current="page"{% endif %}>{{ 'schedule.days.now'|trans }}</a>
+                </li>
+            {% endif %}
             {% for day in view.allDays %}
                 {% set value = day|date('Y-m-d', 'UTC') %}
                 <li class="nav-item">
@@ -34,7 +40,7 @@
     </nav>
 
     {#- Collapsed unless a filter other than the selected tab's is set. #}
-    {% set filter_open = filter.toQuery|filter((value, key) => key != 'day' and key != 'stages') != (mark_tab ? {mark: mark_tab} : {}) %}
+    {% set filter_open = filter.toQuery|filter((value, key) => key not in ['day', 'stages', 'hours']) != (mark_tab ? {mark: mark_tab} : {}) %}
     <details class="schedule-filter mb-4"{% if filter_open %} open{% endif %}>
         <summary>{{ 'schedule.filter.label'|trans }}</summary>
         <form class="card mt-1" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
@@ -56,6 +62,7 @@
                     <label class="form-label" for="filter-day">{{ 'schedule.filter.day'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-day" name="day">
                         <option value="all">{{ 'schedule.filter.all'|trans }}</option>
+                        {% if now_tab %}<option value="now"{% if filter.now %} selected{% endif %}>{{ 'schedule.days.now'|trans }}</option>{% endif %}
                         {% for day in view.allDays %}
                             <option value="{{ day|date('Y-m-d', 'UTC') }}"{% if filter.day == day|date('Y-m-d', 'UTC') %} selected{% endif %}>{{ day|format_date('medium', timezone: 'UTC') }}</option>
                         {% endfor %}
@@ -129,7 +136,7 @@
     </div>
 
     {% if view.days is empty %}
-        <p class="fg-2">{{ (view.totalCount == 0 ? 'schedule.empty' : 'schedule.no_match')|trans }}</p>
+        <p class="fg-2">{{ (view.totalCount == 0 ? 'schedule.empty' : (filter.now ? 'schedule.now.empty' : 'schedule.no_match'))|trans }}</p>
     {% endif %}
 
     {% set return_to = app.request.requestUri %}
@@ -180,6 +187,14 @@
                 </ol>
             </section>
         {% endfor %}
+    {% endif %}
+
+    {% if filter.now and view.moreHours %}
+        {#- Back at the last talk shown so far, the next ones follow below it. #}
+        {% set last_talk = view.days is empty ? null : (view.days|last).rows|last.talk %}
+        <p class="mt-4">
+            <a class="btn btn-sm btn-outline theme-primary" href="{{ path('app_schedule', view_query|merge({hours: view.moreHours})) }}{{ last_talk ? (timeline is not null ? '#tl-' : '#talk-') ~ last_talk.id }}">{{ ux_icon('lucide:chevrons-down') }} {{ 'schedule.now.more'|trans }}</a>
+        </p>
     {% endif %}
 
     {#- With JavaScript, talk links with data-talk-dialog open the talk in here (see app.js). #}

@@ -140,6 +140,10 @@ schedule:
         all: All
         marked: Mine
         groups: Group
+        now: Now
+    now:
+        empty: No talks are running right now or starting soon.
+        more: Load more
     main_stages: Main stages only
     view:
         label: View

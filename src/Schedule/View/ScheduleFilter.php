@@ -24,12 +24,16 @@ final readonly class ScheduleFilter
     public const string UNWATCHED = 'unwatched';
     /** The day value for all days, in place of the default day. */
     public const string ALL_DAYS = 'all';
+    /** The day value for the talks running now and starting in the next hours. */
+    public const string NOW = 'now';
+    /** The most hours ahead the now view can show: a week. */
+    public const int MAX_HOURS = 168;
     /** Values of the stages parameter: only the main stages, or all rooms. */
     public const string STAGES_MAIN = 'main';
     public const string STAGES_ALL = 'all';
 
     public function __construct(
-        /** Conference day, Y-m-d; null for all days. */
+        /** Conference day, Y-m-d, or NOW; null for all days. */
         public ?string $day = null,
         /** Room id. */
         public ?string $room = null,
@@ -46,6 +50,8 @@ final readonly class ScheduleFilter
          * if not chosen, for the remembered or default choice.
          */
         public ?bool $mainStages = null,
+        /** With NOW: the talks starting in this many hours are shown, besides the running ones. */
+        public int $hours = 1,
     ) {
     }
 
@@ -65,7 +71,8 @@ final readonly class ScheduleFilter
         $mark = $value('mark');
         $markValues = [self::MARKED, self::UNMARKED, self::WATCHED, self::UNWATCHED, self::GROUPS, self::FAVORITES, ...array_map(static fn (MarkLevel $level): string => $level->value, MarkLevel::cases())];
 
-        $validDay = null !== $day && 1 === preg_match('/^\d{4}-\d{2}-\d{2}$/', $day);
+        $validDay = null !== $day && (self::NOW === $day || 1 === preg_match('/^\d{4}-\d{2}-\d{2}$/', $day));
+        $hours = filter_var($query->get('hours'), \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => self::MAX_HOURS]]);
 
         return new self(
             day: $validDay ? $day : null,
@@ -81,6 +88,7 @@ final readonly class ScheduleFilter
                 self::STAGES_ALL => false,
                 default => null,
             },
+            hours: \is_int($hours) ? $hours : 1,
         );
     }
 
@@ -90,6 +98,14 @@ final readonly class ScheduleFilter
     public function isActive(): bool
     {
         return null !== $this->room || null !== $this->track || null !== $this->mark || null !== $this->tag || null !== $this->query;
+    }
+
+    /**
+     * Whether the talks running now and coming up next are shown.
+     */
+    public function isNow(): bool
+    {
+        return self::NOW === $this->day;
     }
 
     /**
@@ -105,7 +121,7 @@ final readonly class ScheduleFilter
      */
     public function withDefaultMainStages(bool $mainStages): self
     {
-        return null !== $this->mainStages ? $this : new self($this->day, $this->room, $this->track, $this->mark, $this->tag, $this->query, $this->dayChosen, $mainStages);
+        return null !== $this->mainStages ? $this : new self($this->day, $this->room, $this->track, $this->mark, $this->tag, $this->query, $this->dayChosen, $mainStages, $this->hours);
     }
 
     /**
@@ -142,6 +158,7 @@ final readonly class ScheduleFilter
             'tag' => $this->tag,
             'q' => $this->query,
             'stages' => null === $this->mainStages ? null : ($this->mainStages ? self::STAGES_MAIN : self::STAGES_ALL),
+            'hours' => $this->isNow() && $this->hours > 1 ? (string) $this->hours : null,
         ], static fn (?string $value): bool => null !== $value);
     }
 }
