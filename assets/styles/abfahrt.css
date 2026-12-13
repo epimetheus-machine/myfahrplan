@@ -57,6 +57,11 @@
             font-variant-numeric: tabular-nums;
         }
 
+        /* The colon blinks once a second. */
+        & .abfahrt-clock-colon {
+            animation: abfahrt-blink 1s steps(1, end) infinite;
+        }
+
         /* The running text, in inverted colors. */
         & .abfahrt-ticker {
             container-type: inline-size;
@@ -85,6 +90,10 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
+            & .abfahrt-clock-colon {
+                animation: none;
+            }
+
             & .abfahrt-ticker {
                 white-space: normal;
             }
@@ -343,6 +352,12 @@
                 grid-area: note;
                 justify-self: start;
             }
+        }
+    }
+
+    @keyframes abfahrt-blink {
+        50% {
+            opacity: 0;
         }
     }
 

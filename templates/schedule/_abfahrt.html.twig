@@ -19,7 +19,7 @@
     <div class="abfahrt-header">
         <p class="abfahrt-title"><b>Abfahrt</b> <i lang="en">Departure</i></p>
         <p class="abfahrt-station">{{ conference.title }}</p>
-        <time class="abfahrt-clock" datetime="{{ now|date('c') }}">{{ now|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}</time>
+        <time class="abfahrt-clock" datetime="{{ now|date('c') }}">{{ now|format_datetime(pattern: 'HH', timezone: time_zone) }}<span class="abfahrt-clock-colon">:</span>{{ now|format_datetime(pattern: 'mm', timezone: time_zone) }}</time>
     </div>
 
     {#- Twice, so the text runs on without a gap (see abfahrt.css). #}
