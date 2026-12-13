@@ -1,0 +1,106 @@
+{#
+ # The schedule as a railway timetable poster, an easter egg after
+ # c3-fahrplan-druck by Felix Divo and Anton P. Braun (see fahrplan.css).
+ # Bilingual like the real thing: German first, then English.
+ # Variables: conference, fahrplan, view.
+ #}
+{% set time_zone = conference.timeZone %}
+<div class="fahrplan" lang="de">
+    {#- Valid on the day shown, or for the whole conference. #}
+    {% set valid_on = filter.now ? now|date('Y-m-d', time_zone) : filter.day %}
+    {% if valid_on is null and conference.startDate and conference.endDate and conference.startDate != conference.endDate %}
+        <p class="fahrplan-dates"><span class="fahrplan-valid"><b>Gültig vom</b> <i lang="en">Valid from</i></span>{{ conference.startDate|date('d.m.Y', 'UTC') }} – {{ conference.endDate|date('d.m.Y', 'UTC') }}</p>
+    {% elseif valid_on ?? conference.startDate %}
+        <p class="fahrplan-dates"><span class="fahrplan-valid"><b>Gültig am</b> <i lang="en">Valid on</i></span>{{ (valid_on ?? conference.startDate)|date('d.m.Y', 'UTC') }}</p>
+    {% endif %}
+    <p class="fahrplan-title">
+        <span class="fahrplan-departure"><b>Abfahrt</b> <i lang="en">Departure</i> <i lang="fr">Départ</i></span>
+        <b class="fahrplan-station">{{ conference.title }}</b>
+    </p>
+
+    {#- Repeated above every column; as many fit as there are columns (see fahrplan.css). #}
+    <div class="fahrplan-heads" aria-hidden="true">
+        {% for i in 1..8 %}
+            <div class="fahrplan-head">
+                <div><b>Zeit</b><br><i>Time</i></div>
+                <div><b>Zug</b><br><i>Train</i></div>
+                <div><b>Richtung</b><br><i>Destination</i></div>
+                <div class="fahrplan-head-platform"><b>Gleis</b><br><i>Platform</i></div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="fahrplan-columns">
+        {% for section in fahrplan.sections %}
+            {% for row in section.rows %}
+                {% set talk = row.talk %}
+                {#- The bar stays together with the first train below it. #}
+                {% if loop.first %}<div class="fahrplan-group"><h2 class="fahrplan-bar">{{ section.label }}</h2>{% endif %}
+                <div class="fahrplan-row{{ talk.cancelled ? ' is-cancelled' }}" id="fp-{{ talk.id }}">
+                    <time class="fahrplan-time" datetime="{{ talk.startsAt|date('c') }}">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}</time>
+                    <div class="fahrplan-train{{ row.mainStage ? ' is-main-stage' }}"><b title="{{ talk.track ?? 'Not a Track' }}">{{ row.trackCode }}</b>&#8239;<span>{{ row.trainNumber }}</span>
+                        {%- if row.short or row.nightTrain or row.lettersOnly %}<span class="fahrplan-symbols">
+                            {%- if row.short %}<span title="S-Bahn">{{ ux_icon('fahrplan:s-bahn', {role: 'img', 'aria-label': 'S-Bahn'}) }}</span>{% endif -%}
+                            {%- if row.nightTrain %}<span title="Nachtzug">{{ ux_icon('lucide:bed', {role: 'img', 'aria-label': 'Nachtzug'}) }}</span>{% endif -%}
+                            {%- if row.lettersOnly %}<span title="Wagenreihung A–Z">{{ ux_icon('lucide:letters', {role: 'img', 'aria-label': 'Wagenreihung A–Z'}) }}</span>{% endif -%}
+                        </span>{% endif -%}
+                    </div>
+                    <div class="fahrplan-route">
+                        <a class="fahrplan-destination" href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}" data-talk-dialog>{{ talk.title }} {{ ux_icon('lucide:circle-dot', {class: 'fahrplan-stop', 'aria-hidden': 'true'}) }}</a>
+                        {% if talk.cancelled %}<span class="fahrplan-cancelled">Fällt aus <i lang="en">Cancelled</i></span>{% endif %}
+                        <span class="fahrplan-stations">
+                            {%- if talk.persons is not empty -%}
+                                {{ talk.persons|map(person => person.name)|join(', ') }}
+                            {%- else -%}
+                                <i>ohne Halt</i>
+                            {%- endif %} (&#8239;→&#8239;{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}&#8239;)
+                        </span>
+                    </div>
+                    <div class="fahrplan-platform"{% if talk.room %} title="{{ talk.room.name }}"{% endif %}>{% if row.platform %}<span class="visually-hidden">Gleis </span>{{ row.platform }}{% endif %}</div>
+                </div>
+                {% if loop.first %}</div>{% endif %}
+            {% endfor %}
+        {% endfor %}
+
+        <div class="fahrplan-legend">
+            <h2 class="fahrplan-bar">Zeichenerklärung <i lang="en">Explanations</i> <i lang="fr">Légende</i></h2>
+            <div class="fahrplan-legend-body">
+                <h3>Zuggattungen <i lang="en">Train categories</i></h3>
+                <table>
+                    {% for track, code in fahrplan.trackCodes %}
+                        <tr><th scope="row">{{ code }}</th><td lang="">{{ track }}</td></tr>
+                    {% endfor %}
+                    <tr><th scope="row">NAT</th><td lang="en">Not a Track</td></tr>
+                </table>
+                {% if fahrplan.platforms|filter(room => room.mainStage) is not empty %}
+                    <p><b class="is-main-stage">Rote Zugnummer</b>: Fernverkehr, hält auf einer Hauptbühne. <i lang="en">Red train number: main stage.</i></p>
+                {% endif %}
+
+                {% if fahrplan.platforms is not empty %}
+                    <h3>Gleise <i lang="en">Platforms</i></h3>
+                    <table>
+                        {% for room in fahrplan.platforms %}
+                            <tr><th scope="row">{{ loop.index }}</th><td lang="">{{ room.name }}</td></tr>
+                        {% endfor %}
+                    </table>
+                {% endif %}
+
+                <h3>Symbole <i lang="en">Symbols</i></h3>
+                <table>
+                    <tr><th scope="row">{{ ux_icon('lucide:circle-dot', {class: 'fahrplan-stop', 'aria-label': 'Haltepunkt'}) }}</th><td>bis hier sind alle Halte angegeben</td></tr>
+                    <tr><th scope="row"><span class="fahrplan-symbols">{{ ux_icon('fahrplan:s-bahn', {role: 'img', 'aria-label': 'S-Bahn'}) }}</span></th><td>S-Bahn: kurze Fahrt, höchstens {{ constant('App\\Schedule\\View\\Fahrplan\\FahrplanBuilder::SHORT_MINUTES') }} Minuten <i lang="en">Short ride</i></td></tr>
+                    <tr><th scope="row"><span class="fahrplan-symbols">{{ ux_icon('lucide:bed', {role: 'img', 'aria-label': 'Nachtzug'}) }}</span></th><td>Nachtzug: lange Fahrt, mindestens {{ constant('App\\Schedule\\View\\Fahrplan\\FahrplanBuilder::NIGHT_TRAIN_MINUTES') }} Minuten <i lang="en">Night train</i></td></tr>
+                    <tr><th scope="row"><span class="fahrplan-symbols">{{ ux_icon('lucide:letters', {role: 'img', 'aria-label': 'Wagenreihung A–Z'}) }}</span></th><td>Wagenreihung A–Z: Titel nur aus Buchstaben <i lang="en">Letters only</i></td></tr>
+                </table>
+
+                <p>Angaben mit Gewähr – Änderungen und Irrtümer vorbehalten. Berichtigt werden nur Fahrpläne, die neu geladen werden.</p>
+                <p>
+                    Datenstand:
+                    {% if conference.scheduleVersion %}{{ conference.scheduleVersion }}, {% endif %}
+                    {%- if conference.lastSuccessfulImportAt %} {{ conference.lastSuccessfulImportAt|format_datetime(pattern: 'dd.MM.yyyy HH:mm', timezone: time_zone) }}{% endif %}
+                </p>
+                <p>Nach dem Vorbild von <a href="https://github.com/felixdivo/c3-fahrplan-druck" rel="noopener">c3-fahrplan-druck</a> von Felix und Anton.</p>
+            </div>
+        </div>
+    </div>
+</div>

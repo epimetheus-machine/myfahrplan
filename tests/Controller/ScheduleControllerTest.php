@@ -143,6 +143,44 @@ final class ScheduleControllerTest extends WebTestCase
         $this->assertTitles($client, ['mark' => 'unmarked'], ['Opening Ceremony', 'Soldering Workshop']);
     }
 
+    public function testFahrplanView(): void
+    {
+        [$client] = $this->setUpConference();
+
+        $crawler = $client->request('GET', self::SCHEDULE.'?day=all&stages=all&view=fahrplan');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('link[href*="fahrplan"][rel="stylesheet"]');
+        self::assertSelectorExists('.view-switch a[aria-current="page"][title="Fahrplan"]');
+        self::assertSame(['Tag 1', 'Tag 2'], $crawler->filter('.fahrplan .fahrplan-bar')->slice(0, 2)->each(static fn ($node): string => $node->text()));
+        self::assertSame(
+            ['10:00 CMM 101 Opening Ceremony Alice Example ( → 10:30 ) Gleis 1', '11:00 SCN 102 Mapping the Rails Bob Builder, Carol Example ( → 12:00 ) Gleis 2'],
+            $crawler->filter('.fahrplan-row')->slice(0, 2)->each(static fn ($node): string => preg_replace('/\s+/u', ' ', $node->text()) ?? ''),
+        );
+        self::assertSelectorTextContains('.fahrplan-legend tr', 'CMMCommunity');
+        self::assertSelectorTextContains('.fahrplan-legend', 'S-Bahn: kurze Fahrt, höchstens 10 Minuten');
+        self::assertSelectorTextContains('.fahrplan-legend', 'Nachtzug: lange Fahrt, mindestens 90 Minuten');
+        self::assertSelectorTextContains('.fahrplan-legend', 'Wagenreihung A–Z: Titel nur aus Buchstaben');
+        self::assertCount(3, $crawler->filter('.fahrplan-row [title="Wagenreihung A–Z"]'));
+        self::assertSelectorNotExists('.fahrplan-row [title="S-Bahn"]');
+        self::assertSame(['Soldering Workshop'], $crawler->filter('.fahrplan-row:has([title="Nachtzug"]) .fahrplan-destination')->each(static fn ($node): string => trim($node->text())));
+        // The train category's track.
+        self::assertSelectorExists('.fahrplan-row .fahrplan-train b[title="Community"]');
+        // The platform's room.
+        self::assertSelectorExists('.fahrplan-row .fahrplan-platform[title="Hall A"]');
+        self::assertSelectorTextSame('.fahrplan-dates', 'Gültig vom Valid from14.08.2026 – 15.08.2026');
+        // The filter form and the tabs keep the view.
+        self::assertSelectorExists('form[role="search"] input[name="view"][value="fahrplan"]');
+        self::assertStringContainsString('view=fahrplan', (string) $crawler->filter('.day-tabs .nav-link')->last()->attr('href'));
+
+        // A single day.
+        $client->request('GET', self::SCHEDULE.'?day=2026-08-15&view=fahrplan');
+        self::assertSelectorTextSame('.fahrplan-dates', 'Gültig am Valid on15.08.2026');
+
+        // Other views do not load its stylesheet.
+        $client->request('GET', self::SCHEDULE);
+        self::assertSelectorNotExists('link[href*="fahrplan"]');
+    }
+
     public function testDayTabs(): void
     {
         [$client] = $this->setUpConference();
