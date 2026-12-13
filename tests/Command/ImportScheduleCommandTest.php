@@ -38,7 +38,7 @@ final class ImportScheduleCommandTest extends KernelTestCase
         ScheduleServer::queueContent('nope');
 
         self::assertSame(Command::FAILURE, $tester->execute([]));
-        self::assertStringContainsString('excamp26: failed: The file is neither a schedule.xml nor a schedule.json.', $tester->getDisplay());
+        self::assertStringContainsString('excamp26: failed: The file is neither a schedule.xml, a schedule.json nor an iCalendar file.', $tester->getDisplay());
     }
 
     public function testUnknownConference(): void

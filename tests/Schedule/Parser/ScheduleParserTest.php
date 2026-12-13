@@ -6,6 +6,7 @@ use App\Schedule\InvalidScheduleException;
 use App\Schedule\Model\ParsedPerson;
 use App\Schedule\Model\ParsedSchedule;
 use App\Schedule\Model\ParsedTalk;
+use App\Schedule\Parser\IcsScheduleParser;
 use App\Schedule\Parser\JsonScheduleParser;
 use App\Schedule\Parser\ScheduleParser;
 use App\Schedule\Parser\XmlScheduleParser;
@@ -20,7 +21,7 @@ final class ScheduleParserTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->parser = new ScheduleParser(new XmlScheduleParser(), new JsonScheduleParser());
+        $this->parser = new ScheduleParser(new XmlScheduleParser(), new JsonScheduleParser(), new IcsScheduleParser());
     }
 
     /**
@@ -110,7 +111,7 @@ final class ScheduleParserTest extends TestCase
      */
     public static function invalidSchedules(): iterable
     {
-        yield 'neither format' => ['Hello world', 'neither a schedule.xml nor a schedule.json'];
+        yield 'neither format' => ['Hello world', 'neither a schedule.xml, a schedule.json nor an iCalendar file'];
         yield 'broken xml' => ['<schedule><conference>', 'The XML file could not be read'];
         yield 'other xml' => ['<html><body/></html>', 'its root element is <html>'];
         yield 'xml without title' => ['<schedule><version>1</version><conference><acronym>x</acronym></conference></schedule>', 'no conference title'];
@@ -197,6 +198,86 @@ final class ScheduleParserTest extends TestCase
         // Pentabarf gives abstracts as HTML; the app stores them as Markdown.
         self::assertSame("Welcome and **opening** talk.\n\n- See the [website](https://example.org/)\n- Run `make`", $talk->abstract);
         self::assertNull($talk->description);
+    }
+
+    public function testParsesIndicoIcs(): void
+    {
+        $schedule = $this->parser->parse(ScheduleServer::fixture('indico.ics'));
+
+        self::assertSame(ScheduleFormat::Ics, $schedule->format);
+        self::assertSame([], $schedule->warnings);
+        self::assertNull($schedule->title);
+        self::assertNull($schedule->timeZone);
+        self::assertSame('2026-03-03', $schedule->startDate?->format('Y-m-d'));
+        self::assertSame('2026-03-04', $schedule->endDate?->format('Y-m-d'));
+        self::assertSame(['Example University', 'Lecture Hall 1'], array_map(static fn ($room): string => $room->name, $schedule->rooms));
+        self::assertCount(2, $schedule->talks);
+
+        [$talk, $tour] = $schedule->talks;
+        self::assertSame('Research Software in Practice: Lessons from Ten Years of Maintaining Scientific Code', $talk->title);
+        self::assertSame('2026-03-03T09:00:00+00:00', $talk->start->format(\DATE_ATOM));
+        self::assertSame(30, $talk->durationMinutes);
+        // Indico appends the venue to the room.
+        self::assertSame('Lecture Hall 1', $talk->room);
+        self::assertSame('https://events.example.org/event/12/contributions/101/', $talk->url);
+        self::assertSame('indico-contribution-101@events.example.org', $talk->sourceId);
+        // Speakers come from the description's first line, without affiliations.
+        self::assertSame(['Ada Lovelace', 'Grace Hopper'], array_map(static fn (ParsedPerson $person): string => $person->name, $talk->persons));
+        self::assertSame("First paragraph, with a comma.\n\nSecond paragraph.", $talk->abstract);
+
+        self::assertSame([], $tour->persons);
+        self::assertNull($tour->abstract);
+        self::assertSame(90, $tour->durationMinutes);
+
+        // The guid is derived from the UID, so it stays the same between imports.
+        self::assertTrue($talk->guid->equals($this->parser->parse(ScheduleServer::fixture('indico.ics'))->talks[0]->guid));
+    }
+
+    public function testParsesIcs(): void
+    {
+        $schedule = $this->parser->parse(<<<'ICS'
+            BEGIN:VCALENDAR
+            VERSION:2.0
+            PRODID:-//Example//Planner//EN
+            X-WR-CALNAME:Example Conference
+            X-WR-TIMEZONE:Europe/Berlin
+            BEGIN:VEVENT
+            UID:5f3c1e2a-7b8d-4c9e-a0f1-000000000201
+            SUMMARY:Keynote
+            DTSTART;TZID=Europe/Berlin:20260601T100000
+            DURATION:PT45M
+            LOCATION:Hall (Main)
+            CATEGORIES:Opening,Plenary
+            DESCRIPTION:Hello.
+            END:VEVENT
+            BEGIN:VEVENT
+            UID:all-day@example.org
+            SUMMARY:Excursion
+            DTSTART;VALUE=DATE:20260602
+            END:VEVENT
+            BEGIN:VEVENT
+            UID:no-start@example.org
+            SUMMARY:Sometime
+            END:VEVENT
+            END:VCALENDAR
+            ICS);
+
+        self::assertSame('Example Conference', $schedule->title);
+        self::assertSame('Europe/Berlin', $schedule->timeZone);
+        self::assertSame([
+            'Skipped the talk "Excursion": it lasts all day.',
+            'Skipped the talk "Sometime": it has no valid start time.',
+        ], $schedule->warnings);
+        self::assertCount(1, $schedule->talks);
+
+        $keynote = $schedule->talks[0];
+        self::assertSame('5f3c1e2a-7b8d-4c9e-a0f1-000000000201', $keynote->guid->toRfc4122());
+        self::assertSame('2026-06-01T08:00:00+00:00', $keynote->start->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM));
+        self::assertSame(45, $keynote->durationMinutes);
+        // Only Indico's locations end with the venue.
+        self::assertSame('Hall (Main)', $keynote->room);
+        self::assertSame('Opening', $keynote->track);
+        self::assertSame('Hello.', $keynote->abstract);
     }
 
     /**

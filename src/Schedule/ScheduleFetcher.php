@@ -29,7 +29,7 @@ final class ScheduleFetcher
             throw new ScheduleFetchException('Only http and https URLs are supported.');
         }
 
-        $headers = ['Accept' => 'application/json, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5'];
+        $headers = ['Accept' => 'application/json, application/xml;q=0.9, text/xml;q=0.9, text/calendar;q=0.9, */*;q=0.5'];
         if (null !== $etag) {
             $headers['If-None-Match'] = $etag;
         }

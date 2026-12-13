@@ -8,4 +8,7 @@ enum ScheduleFormat: string
     case Xml = 'xml';
     /** c3voc schedule.json, also exported by frab and pretalx. */
     case Json = 'json';
+
+    /** iCalendar with one event per talk, e.g. from Indico. */
+    case Ics = 'ics';
 }

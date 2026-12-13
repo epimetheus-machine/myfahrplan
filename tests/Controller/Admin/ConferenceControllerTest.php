@@ -114,7 +114,7 @@ final class ConferenceControllerTest extends WebTestCase
         $client->submitForm('Import now');
         $client->followRedirect();
 
-        self::assertSelectorTextContains('.alert', 'The schedule could not be imported: The file is neither a schedule.xml nor a schedule.json.');
+        self::assertSelectorTextContains('.alert', 'The schedule could not be imported: The file is neither a schedule.xml, a schedule.json nor an iCalendar file.');
         self::assertSelectorTextContains('tbody', 'Failed');
     }
 

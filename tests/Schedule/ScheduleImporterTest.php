@@ -93,6 +93,32 @@ final class ScheduleImporterTest extends KernelTestCase
         self::assertSame('Europe/Berlin', $conference->getTimeZone());
     }
 
+    public function testCreateConferenceFromIcs(): void
+    {
+        ScheduleServer::queueFixture('indico.ics');
+
+        $conference = $this->importer()->createConference('https://events.example.org/event/12/event.ics?scope=contribution', 60, timeZone: 'Europe/Berlin');
+
+        // The file has no title, so the URL is used.
+        self::assertSame('events.example.org/event/12/event.ics', $conference->getTitle());
+        self::assertSame('events-example-org-event-12-event-ics', $conference->getSlug());
+        self::assertSame('Europe/Berlin', $conference->getTimeZone());
+        self::assertSame('2026-03-03', $conference->getStartDate()?->format('Y-m-d'));
+        self::assertCount(2, $this->entityManager()->getRepository(Talk::class)->findBy(['conference' => $conference]));
+    }
+
+    public function testIcsWithNewTimestampIsUnchanged(): void
+    {
+        ScheduleServer::queueFixture('indico.ics');
+        $conference = $this->importer()->createConference(ScheduleServer::URL, 60);
+
+        // Indico sets DTSTAMP to the time of the download.
+        ScheduleServer::queueFixture('indico.ics', ['DTSTAMP:20261213T150400Z' => 'DTSTAMP:20261214T080000Z']);
+        $import = $this->importer()->import($conference, ImportTrigger::Scheduled);
+
+        self::assertSame(ImportStatus::Unchanged, $import->getStatus());
+    }
+
     public function testSlugsAreUnique(): void
     {
         ScheduleServer::queueFixture('example.xml');
@@ -228,7 +254,7 @@ final class ScheduleImporterTest extends KernelTestCase
         $import = $this->importer()->import($conference, ImportTrigger::Scheduled);
 
         self::assertSame(ImportStatus::Failed, $import->getStatus());
-        self::assertSame('The file is neither a schedule.xml nor a schedule.json.', $import->getError());
+        self::assertSame('The file is neither a schedule.xml, a schedule.json nor an iCalendar file.', $import->getError());
         self::assertEquals($lastSuccess, $conference->getLastSuccessfulImportAt());
         self::assertNotNull($conference->getLastImportAt());
     }
