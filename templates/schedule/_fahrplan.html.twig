@@ -38,7 +38,9 @@
                 {% if loop.first %}<div class="fahrplan-group"><h2 class="fahrplan-bar">{{ section.label }}</h2>{% endif %}
                 <div class="fahrplan-row{{ talk.cancelled ? ' is-cancelled' }}" id="fp-{{ talk.id }}">
                     <time class="fahrplan-time" datetime="{{ talk.startsAt|date('c') }}">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}</time>
-                    <div class="fahrplan-train{{ row.mainStage ? ' is-main-stage' }}"><b title="{{ talk.track ?? 'Not a Track' }}">{{ row.trackCode }}</b>&#8239;<span>{{ row.trainNumber }}</span></div>
+                    <div class="fahrplan-train{{ row.mainStage ? ' is-main-stage' }}"><b title="{{ talk.track ?? 'Not a Track' }}">{{ row.trackCode }}</b>&#8239;<span>{{ row.trainNumber }}</span>
+                        {%- if row.short %}<span class="fahrplan-s-bahn" title="S-Bahn">{{ ux_icon('fahrplan:s-bahn', {role: 'img', 'aria-label': 'S-Bahn'}) }}</span>{% endif -%}
+                    </div>
                     <div class="fahrplan-route">
                         {% set words = talk.title|split(' ') %}
                         <a class="fahrplan-destination" href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}" data-talk-dialog>{{ words|slice(0, -1)|join(' ') }} <span class="fahrplan-last-word">{{ words|last }}&#8239;{{ ux_icon('lucide:circle-dot', {class: 'fahrplan-stop', 'aria-hidden': 'true'}) }}</span></a>
@@ -83,6 +85,7 @@
                 <h3>Symbole <i lang="en">Symbols</i></h3>
                 <table>
                     <tr><th scope="row">{{ ux_icon('lucide:circle-dot', {class: 'fahrplan-stop', 'aria-label': 'Haltepunkt'}) }}</th><td>bis hier sind alle Halte angegeben</td></tr>
+                    <tr><th scope="row"><span class="fahrplan-s-bahn">{{ ux_icon('fahrplan:s-bahn', {role: 'img', 'aria-label': 'S-Bahn'}) }}</span></th><td>S-Bahn: kurze Fahrt, höchstens {{ constant('App\\Schedule\\View\\Fahrplan\\FahrplanBuilder::SHORT_MINUTES') }} Minuten <i lang="en">Short ride</i></td></tr>
                 </table>
 
                 <p>Angaben mit Gewähr – Änderungen und Irrtümer vorbehalten. Berichtigt werden nur Fahrpläne, die neu geladen werden.</p>

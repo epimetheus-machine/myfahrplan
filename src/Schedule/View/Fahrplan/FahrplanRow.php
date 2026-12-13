@@ -14,6 +14,8 @@ final readonly class FahrplanRow
         public ?int $platform,
         /** Main stage talks are long-distance trains, with a red number. */
         public bool $mainStage,
+        /** Short talks are commuter trains: S-Bahn. */
+        public bool $short = false,
     ) {
     }
 }

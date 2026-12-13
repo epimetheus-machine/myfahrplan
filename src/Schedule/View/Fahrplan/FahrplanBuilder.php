@@ -18,6 +18,9 @@ final class FahrplanBuilder
     /** Hours per bar on a single day, as on a printed timetable. */
     private const int HOURS_PER_SECTION = 3;
 
+    /** Talks this short, or shorter, are commuter trains (S-Bahn). */
+    public const int SHORT_MINUTES = 10;
+
     private const array FILLER_WORDS = ['a', 'an', 'and', 'at', 'for', 'in', 'of', 'on', 'the', 'to', 'und', 'with'];
 
     public function build(ScheduleView $view, \DateTimeZone $timeZone): Fahrplan
@@ -48,6 +51,7 @@ final class FahrplanBuilder
                     self::trainNumber($talk),
                     null === $room ? null : ($platforms[$room->getId()->toRfc4122()] ?? null),
                     $room?->isMainStage() ?? false,
+                    $talk->getDurationMinutes() <= self::SHORT_MINUTES,
                 );
 
                 $last = array_key_last($sections);

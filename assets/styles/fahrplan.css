@@ -157,6 +157,18 @@
             }
         }
 
+        /* The S-Bahn sign of short talks, below the train number. */
+        & .fahrplan-s-bahn svg {
+            display: block;
+            width: 1.125rem;
+            height: 1.125rem;
+            margin-top: 0.25rem;
+        }
+
+        & .fahrplan-legend .fahrplan-s-bahn svg {
+            margin-top: 0;
+        }
+
         & .is-main-stage {
             color: var(--fahrplan-red);
         }
