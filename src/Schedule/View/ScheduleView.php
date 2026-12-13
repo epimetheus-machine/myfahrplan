@@ -7,17 +7,19 @@ use App\Entity\Room;
 final readonly class ScheduleView
 {
     /**
-     * @param list<ScheduleDay>        $days               the talks that match the filter, by day
+     * @param list<ScheduleDay>        $days                  the talks that match the filter, by day
      * @param list<\DateTimeImmutable> $allDays
      * @param list<Room>               $rooms
      * @param list<string>             $tracks
-     * @param list<string>             $tags               the user's tags in this conference
-     * @param bool                     $inGroup            whether the user is in a group for the conference
-     * @param list<string>             $favoriteSpeakerIds the user's favorite speaker identities
-     * @param bool                     $hasMainStages      whether the schedule can be narrowed to main stages
-     * @param \DateTimeImmutable|null  $firstStart         when the first talk starts, null without talks
-     * @param \DateTimeImmutable|null  $lastEnd            when the last talk ends, null without talks
-     * @param int|null                 $moreHours          in the now view: the hours to show the next talks after those shown, if any
+     * @param list<string>             $tags                  the user's tags in this conference
+     * @param bool                     $inGroup               whether the user is in a group for the conference
+     * @param list<string>             $favoriteSpeakerIds    the user's favorite speaker identities
+     * @param bool                     $hasMainStages         whether the schedule can be narrowed to main stages
+     * @param \DateTimeImmutable|null  $firstStart            when the first talk starts, null without talks
+     * @param \DateTimeImmutable|null  $lastEnd               when the last talk ends, null without talks
+     * @param int|null                 $moreHours             in the now view: the hours to show the next talks after those shown, if any
+     * @param int|null                 $runningCount          in the now view: the talks running, whatever the filter
+     * @param int|null                 $runningMainStageCount in the now view: those on main stages, if only some rooms are
      */
     public function __construct(
         /** The filter applied, with the default day if one applied. */
@@ -35,6 +37,8 @@ final readonly class ScheduleView
         public ?\DateTimeImmutable $firstStart = null,
         public ?\DateTimeImmutable $lastEnd = null,
         public ?int $moreHours = null,
+        public ?int $runningCount = null,
+        public ?int $runningMainStageCount = null,
     ) {
     }
 }

@@ -1,7 +1,7 @@
 {#
  # The Fahrplan view on the Now tab: a blue departure board, after the
  # departure screens in German stations (see abfahrt.css).
- # Variables: conference, fahrplan, filter, now.
+ # Variables: conference, fahrplan, filter, now, view.
  #}
 {% set time_zone = conference.timeZone %}
 {#- The running text: the data's age, notices and the cancelled trains; each with an optional link. #}
@@ -12,6 +12,11 @@
 {#- An edge case for the 40th Chaos Communication Congress. #}
 {% if conference.slug == '40c3' %}
     {% set messages = messages|merge([{text: 'Fahrradmitnahme nicht gestattet', href: 'https://events.ccc.de/congress/2026/infos/guide-moving.de/'}]) %}
+{% endif %}
+{% if view.runningCount is not null %}
+    {% set running = view.runningCount == 0 ? 'laufen gerade keine Vorträge' : (view.runningCount == 1 ? 'läuft gerade 1 Vortrag' : 'laufen gerade ' ~ view.runningCount ~ ' Vorträge') %}
+    {% set main_stages = view.runningCount > 0 and view.runningMainStageCount is not null ? ', davon ' ~ view.runningMainStageCount ~ ' im Hauptprogramm' : '' %}
+    {% set messages = messages|merge([{text: 'Auf der Konferenz ' ~ running ~ main_stages ~ '.'}]) %}
 {% endif %}
 {% for section in fahrplan.sections %}
     {% for row in section.rows|filter(row => row.talk.cancelled) %}

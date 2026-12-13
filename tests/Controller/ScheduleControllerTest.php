@@ -207,6 +207,18 @@ final class ScheduleControllerTest extends WebTestCase
         // A notice only for the 40th Congress.
         self::assertSelectorNotExists('.abfahrt-ticker a');
 
+        // How many talks are running, whatever the filter.
+        self::assertStringContainsString('+++ Auf der Konferenz läuft gerade 1 Vortrag.', $crawler->filter('.abfahrt-ticker-text')->text());
+        $client->request('GET', self::SCHEDULE.'?day=now&q=nothing&view=fahrplan');
+        self::assertStringContainsString('läuft gerade 1 Vortrag.', $client->getCrawler()->filter('.abfahrt-ticker-text')->text());
+        // With some rooms as main stages, how many on them.
+        $hallA = self::entityManager()->getRepository(Room::class)->findOneBy(['name' => 'Hall A']);
+        self::assertNotNull($hallA);
+        $hallA->setMainStage(true);
+        self::entityManager()->flush();
+        $client->request('GET', self::SCHEDULE.'?day=now&stages=all&view=fahrplan');
+        self::assertStringContainsString('läuft gerade 1 Vortrag, davon 1 im Hauptprogramm.', $client->getCrawler()->filter('.abfahrt-ticker-text')->text());
+
         // Between talks: no departures, but the board and its heads stay.
         self::mockTime('2026-08-14 12:30:00 UTC');
         $client->request('GET', self::SCHEDULE.'?day=now&stages=all&view=fahrplan');
@@ -214,6 +226,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorExists('.abfahrt-heads');
         self::assertSelectorTextSame('.abfahrt-empty', 'Keine Abfahrten gefunden Aktuell liegen keine Informationen zu geplanten Abfahrten innerhalb der nächsten Stunde vor. Bitte versuchen Sie es später erneut.');
         self::assertSelectorTextNotContains('main', 'No talks are running right now');
+        self::assertSelectorTextContains('.abfahrt-ticker-text', 'Auf der Konferenz laufen gerade keine Vorträge.');
         // Before the conference, too, over the hours loaded.
         self::mockTime('2026-07-14 06:30:00 UTC');
         $client->request('GET', self::SCHEDULE.'?day=now&hours=2&stages=all&view=fahrplan');
