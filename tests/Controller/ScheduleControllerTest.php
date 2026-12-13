@@ -195,10 +195,12 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorNotExists('.fahrplan');
         self::assertSelectorTextSame('.abfahrt-clock', '10:15');
         self::assertSame(
-            ['CMM 101 10:00 Alice Example Opening Ceremony Abgefahren, Ankunft 10:30 Gleis 1', 'SCN 102 11:00 Bob Builder · Carol Example Mapping the Rails Gleis 2'],
+            ['CMM 101 10:00 Alice Example Opening Ceremony Gleis 1', 'SCN 102 11:00 Bob Builder · Carol Example Mapping the Rails Gleis 2'],
             $crawler->filter('.abfahrt-row')->each(static fn ($node): string => trim(preg_replace('/\s+/u', ' ', $node->text()) ?? '')),
         );
         self::assertSelectorExists('.abfahrt-row .abfahrt-platform[title="Hall A"]');
+        // The opening has departed.
+        self::assertSame(['Opening Ceremony'], $crawler->filter('.abfahrt-row.is-departed .abfahrt-destination')->each(static fn ($node): string => $node->text()));
         // The running text, twice for the loop, but read once.
         self::assertSame(1, $crawler->filter('.abfahrt-ticker-text:not([aria-hidden])')->count());
         self::assertStringStartsWith('+++ Willkommen in Example Camp 2026 +++ Datenstand ', $crawler->filter('.abfahrt-ticker-text')->text());

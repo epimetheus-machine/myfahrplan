@@ -39,7 +39,8 @@
     {% for section in fahrplan.sections %}
         {% for row in section.rows %}
             {% set talk = row.talk %}
-            <div class="abfahrt-row{{ talk.cancelled ? ' is-cancelled' }}" id="fp-{{ talk.id }}">
+            {#- Talks that already started have departed. #}
+            <div class="abfahrt-row{{ talk.cancelled ? ' is-cancelled' }}{{ talk.startsAt <= now ? ' is-departed' }}" id="fp-{{ talk.id }}">
                 <div class="abfahrt-when">
                     <div class="abfahrt-train">
                         <span class="abfahrt-train-name{{ row.mainStage ? ' is-main-stage' }}"><b title="{{ talk.track ?? 'Not a Track' }}">{{ row.trackCode }}</b>&#8239;{{ row.trainNumber }}</span>
@@ -62,8 +63,6 @@
                     <a class="abfahrt-destination" href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}" data-talk-dialog>{{ talk.title }}</a>
                     {% if talk.cancelled %}
                         <span class="abfahrt-message">Fällt aus <i lang="en">Cancelled</i></span>
-                    {% elseif talk.startsAt <= now %}
-                        <span class="abfahrt-note">Abgefahren, Ankunft {{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}</span>
                     {% endif %}
                 </div>
                 <div class="abfahrt-platform"{% if talk.room %} title="{{ talk.room.name }}"{% endif %}>{% if row.platform %}<span class="visually-hidden">Gleis </span>{{ row.platform }}{% endif %}</div>

@@ -234,9 +234,15 @@
             outline-offset: -2px;
         }
 
+        /* Departed: the time in a white box. */
+        & .is-departed .abfahrt-time {
+            padding: 0 0.25rem;
+            background: #fff;
+            color: var(--abfahrt-blue);
+        }
+
         /* Notes below the destination, as white boxes like on the screens. */
-        & .abfahrt-message,
-        & .abfahrt-note {
+        & .abfahrt-message {
             align-self: start;
             margin-top: 0.25rem;
             padding: 0 0.375rem;
@@ -247,11 +253,6 @@
             background: #fff;
             color: var(--abfahrt-blue);
             font-weight: bold;
-        }
-
-        & .abfahrt-note {
-            color: var(--abfahrt-muted);
-            padding: 0;
         }
 
         & .is-cancelled {
@@ -319,7 +320,7 @@
 
             & .abfahrt-time {
                 grid-area: time;
-                text-align: left;
+                justify-self: start;
             }
 
             & .abfahrt-platform {
@@ -335,8 +336,7 @@
                 grid-area: destination;
             }
 
-            & .abfahrt-message,
-            & .abfahrt-note {
+            & .abfahrt-message {
                 grid-area: note;
                 justify-self: start;
             }
