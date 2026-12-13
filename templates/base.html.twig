@@ -53,7 +53,10 @@
                                 </button>
                                 <dialog class="drawer drawer-end" id="nav-drawer" aria-labelledby="nav-drawer-title">
                                     <div class="drawer-header">
-                                        <div class="drawer-title" id="nav-drawer-title">{{ app.user.displayName }}</div>
+                                        <div class="drawer-title d-flex align-items-center gap-2">
+                                            {{ include('user/_avatar.html.twig', {user: app.user, size: 'sm'}) }}
+                                            <span id="nav-drawer-title">{{ app.user.displayName }}</span>
+                                        </div>
                                         <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="{{ 'nav.close_menu'|trans }}"></button>
                                     </div>
                                     <div class="drawer-body">
