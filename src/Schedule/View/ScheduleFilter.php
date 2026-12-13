@@ -14,7 +14,7 @@ final readonly class ScheduleFilter
 {
     public const string MARKED = 'marked';
     public const string UNMARKED = 'unmarked';
-    /** Talks that fellow group members marked and shared. */
+    /** Talks the user marked, or fellow group members marked and shared. */
     public const string GROUPS = 'groups';
     /** Talks of the user's favorite speakers. */
     public const string FAVORITES = 'favorites';
@@ -114,7 +114,7 @@ final readonly class ScheduleFilter
      */
     public function isMainStagesApplicable(): bool
     {
-        $ownTalks = null !== $this->mark && !\in_array($this->mark, [self::UNMARKED, self::UNWATCHED, self::GROUPS, self::FAVORITES], true);
+        $ownTalks = null !== $this->mark && !\in_array($this->mark, [self::UNMARKED, self::UNWATCHED, self::FAVORITES], true);
 
         return null === $this->room && !$ownTalks;
     }

@@ -138,7 +138,7 @@ final class ScheduleViewBuilder
             ScheduleFilter::UNMARKED => null === $row->mark,
             ScheduleFilter::WATCHED => null !== $row->watch,
             ScheduleFilter::UNWATCHED => null === $row->watch,
-            ScheduleFilter::GROUPS => [] !== $row->groupMarks,
+            ScheduleFilter::GROUPS => null !== $row->mark || [] !== $row->groupMarks,
             ScheduleFilter::FAVORITES => $row->favoriteSpeaker,
             default => $row->mark?->getLevel()->value === $filter->mark,
         };

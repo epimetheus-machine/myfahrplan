@@ -244,14 +244,6 @@
 
     /* Schedule */
 
-    .filter-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-        gap: 0.75rem 1rem;
-        /* Fields keep their height when another one in the row has a note below it. */
-        align-items: start;
-    }
-
     .day-heading {
         /* One step below the page heading (.text-xl). */
         font-size: clamp(1.125rem, 1rem + 0.625vw, 1.25rem);

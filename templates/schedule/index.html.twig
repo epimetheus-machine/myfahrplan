@@ -8,29 +8,33 @@
     </header>
 
     {% set view_query = filter.toQuery|merge(timeline is not null ? {view: 'timeline'} : {})|merge({slug: conference.slug}) %}
-    {#- All drops the Marked filter; the day tabs keep every filter. #}
-    {% set all_query = view_query|filter((value, key) => key != 'mark' or value != 'marked')|merge({day: 'all'}) %}
-    {% set all_active = filter.day is null and filter.mark != 'marked' %}
-    {% set marked_active = filter.day is null and filter.mark == 'marked' %}
+    {#- Mine and Group are tabs of their own, mark filters across all days: the other tabs drop them, and keep every other filter. #}
+    {% set mark_tabs = {marked: 'schedule.days.marked'}|merge(view.inGroup ? {groups: 'schedule.days.groups'} : {}) %}
+    {% set mark_tab = filter.day is null and filter.mark in mark_tabs|keys ? filter.mark : null %}
+    {% set tab_query = mark_tab ? view_query|filter((value, key) => key != 'mark') : view_query %}
+    {% set all_query = tab_query|merge({day: 'all'}) %}
+    {% set all_active = filter.day is null and mark_tab is null %}
     <nav class="day-tabs mb-4" aria-label="{{ 'schedule.days.label'|trans }}">
         <ul class="nav nav-underline">
             <li class="nav-item">
                 <a class="nav-link{{ all_active ? ' active' }}" href="{{ path('app_schedule', all_query) }}"{% if all_active %} aria-current="page"{% endif %}>{{ 'schedule.days.all'|trans }}</a>
             </li>
-            <li class="nav-item">
-                <a class="nav-link{{ marked_active ? ' active' }}" href="{{ path('app_schedule', all_query|merge({mark: 'marked'})) }}"{% if marked_active %} aria-current="page"{% endif %}>{{ 'schedule.days.marked'|trans }}</a>
-            </li>
+            {% for mark, label in mark_tabs %}
+                <li class="nav-item">
+                    <a class="nav-link{{ mark_tab == mark ? ' active' }}" href="{{ path('app_schedule', all_query|merge({mark: mark})) }}"{% if mark_tab == mark %} aria-current="page"{% endif %}>{{ label|trans }}</a>
+                </li>
+            {% endfor %}
             {% for day in view.allDays %}
                 {% set value = day|date('Y-m-d', 'UTC') %}
                 <li class="nav-item">
-                    <a class="nav-link{{ filter.day == value ? ' active' }}" href="{{ path('app_schedule', view_query|merge({day: value})) }}"{% if filter.day == value %} aria-current="page"{% endif %}>{{ day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') }}</a>
+                    <a class="nav-link{{ filter.day == value ? ' active' }}" href="{{ path('app_schedule', tab_query|merge({day: value})) }}"{% if filter.day == value %} aria-current="page"{% endif %}>{{ day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') }}</a>
                 </li>
             {% endfor %}
         </ul>
     </nav>
 
     {#- Collapsed unless a filter other than the selected tab's is set. #}
-    {% set filter_open = filter.toQuery|filter((value, key) => key != 'day' and key != 'stages') != (marked_active ? {mark: 'marked'} : {}) %}
+    {% set filter_open = filter.toQuery|filter((value, key) => key != 'day' and key != 'stages') != (mark_tab ? {mark: mark_tab} : {}) %}
     <details class="schedule-filter mb-4"{% if filter_open %} open{% endif %}>
         <summary>{{ 'schedule.filter.label'|trans }}</summary>
         <form class="card mt-1" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
@@ -38,8 +42,8 @@
             {% if timeline is not null %}<input type="hidden" name="view" value="timeline">{% endif %}
             <label class="form-label" for="filter-q">{{ 'schedule.filter.search'|trans }}</label>
             <input class="form-control form-control-sm" id="filter-q" type="search" name="q" value="{{ filter.query }}">
-            <div class="filter-grid mt-3">
-                <div class="form-field">
+            <div class="row gy-3 align-items-start mt-3">
+                <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
                     <label class="form-label" for="filter-mark">{{ 'schedule.filter.mark'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-mark" name="mark">
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
@@ -48,7 +52,7 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="form-field">
+                <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
                     <label class="form-label" for="filter-day">{{ 'schedule.filter.day'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-day" name="day">
                         <option value="all">{{ 'schedule.filter.all'|trans }}</option>
@@ -57,7 +61,7 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="form-field">
+                <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
                     <label class="form-label" for="filter-room">{{ 'schedule.filter.room'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-room" name="room">
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
@@ -67,7 +71,7 @@
                     </select>
                 </div>
                 {#- Always shown, so the form keeps its layout; disabled with nothing to choose. #}
-                <div class="form-field">
+                <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
                     <label class="form-label" for="filter-track">{{ 'schedule.filter.track'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-track" name="track"{% if view.tracks is empty %} disabled aria-describedby="filter-track-help"{% endif %}>
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
@@ -77,7 +81,7 @@
                     </select>
                     {% if view.tracks is empty %}<div class="form-text" id="filter-track-help">{{ 'schedule.filter.no_tracks'|trans }}</div>{% endif %}
                 </div>
-                <div class="form-field">
+                <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
                     <label class="form-label" for="filter-tag">{{ 'schedule.filter.tag'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-tag" name="tag"{% if view.tags is empty %} disabled aria-describedby="filter-tag-help"{% endif %}>
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
