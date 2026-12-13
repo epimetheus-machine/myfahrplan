@@ -228,7 +228,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorExists('.abfahrt-heads');
         self::assertSelectorTextSame('.abfahrt-empty', 'Keine Abfahrten gefunden Aktuell liegen keine Informationen zu geplanten Abfahrten innerhalb der nächsten Stunde vor. Bitte versuchen Sie es später erneut.');
         self::assertSelectorTextNotContains('main', 'No talks are running right now');
-        self::assertSelectorTextContains('.abfahrt-ticker-text', 'Auf der Konferenz laufen gerade keine Vorträge.');
+        self::assertSelectorTextContains('.abfahrt-ticker-text', 'Auf der Konferenz fahren gerade keine Züge.');
         // Before the conference, too, over the hours loaded.
         self::mockTime('2026-07-14 06:30:00 UTC');
         $client->request('GET', self::SCHEDULE.'?day=now&hours=2&stages=all&view=fahrplan');
