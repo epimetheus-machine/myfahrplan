@@ -232,7 +232,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextSame('#timeline-1 > .timeline-hour.is-now', '10:00');
 
         // Load more reaches the next talk, the next day at 14:00, back at the last talk shown.
-        $more = (string) $crawler->selectLink('Load more')->attr('href');
+        $more = (string) $crawler->selectLink('Load more…')->attr('href');
         $last = $crawler->filter('.talk-row')->last()->attr('id');
         self::assertSame(self::SCHEDULE.'?day=now&hours=28#'.$last, $more);
         $crawler = $this->assertTitles($client, ['day' => 'now', 'hours' => '28'], ['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
@@ -244,7 +244,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::mockTime('2026-08-14 12:30:00 UTC');
         $crawler = $this->assertTitles($client, ['day' => 'now'], []);
         self::assertSelectorTextContains('main', 'No talks are running right now or starting soon.');
-        self::assertSame(self::SCHEDULE.'?day=now&hours=24', $crawler->selectLink('Load more')->attr('href'));
+        self::assertSame(self::SCHEDULE.'?day=now&hours=24', $crawler->selectLink('Load more…')->attr('href'));
 
         // Before and after the conference, the tab says when it starts or ended.
         self::mockTime('2026-08-14 06:30:00 UTC');

@@ -213,7 +213,7 @@
         {#- Back at the last talk shown so far, the next ones follow below it. #}
         {% set last_talk = view.days is empty ? null : (view.days|last).rows|last.talk %}
         <p class="mt-4 text-center">
-            <a class="btn btn-sm btn-outline theme-primary" href="{{ path('app_schedule', view_query|merge({hours: view.moreHours})) }}{{ last_talk ? (timeline is not null ? '#tl-' : '#talk-') ~ last_talk.id }}">{{ ux_icon('lucide:chevrons-down') }} {{ 'schedule.now.more'|trans }}</a>
+            <a class="btn btn-sm btn-outline theme-primary" href="{{ path('app_schedule', view_query|merge({hours: view.moreHours})) }}{{ last_talk ? (timeline is not null ? '#tl-' : '#talk-') ~ last_talk.id }}">{{ 'schedule.now.more'|trans }}</a>
         </p>
     {% endif %}
 

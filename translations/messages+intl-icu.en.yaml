@@ -146,7 +146,7 @@ schedule:
         before: 'The first talk starts in {duration}.'
         after: 'The conference ended {duration} ago.'
         duration: '{unit, select, day {{count, plural, one {# day} other {# days}}} hour {{count, plural, one {# hour} other {# hours}}} minute {{count, plural, one {# minute} other {# minutes}}} other {{count, plural, one {# second} other {# seconds}}}}'
-        more: Load more
+        more: Load more…
     main_stages: Main stages only
     view:
         label: View
