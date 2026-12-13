@@ -159,6 +159,8 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('.fahrplan-legend tr', 'CMMCommunity');
         // The train category's track.
         self::assertSelectorExists('.fahrplan-row .fahrplan-train b[title="Community"]');
+        // The platform's room.
+        self::assertSelectorExists('.fahrplan-row .fahrplan-platform[title="Hall A"]');
         // The filter form and the tabs keep the view.
         self::assertSelectorExists('form[role="search"] input[name="view"][value="fahrplan"]');
         self::assertStringContainsString('view=fahrplan', (string) $crawler->filter('.day-tabs .nav-link')->last()->attr('href'));

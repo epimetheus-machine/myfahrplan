@@ -47,7 +47,7 @@
                             {%- endif %} (&#8239;→&#8239;{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}&#8239;)
                         </span>
                     </div>
-                    <div class="fahrplan-platform">{% if row.platform %}<span class="visually-hidden">Gleis </span>{{ row.platform }}{% endif %}</div>
+                    <div class="fahrplan-platform"{% if talk.room %} title="{{ talk.room.name }}"{% endif %}>{% if row.platform %}<span class="visually-hidden">Gleis </span>{{ row.platform }}{% endif %}</div>
                 </div>
                 {% if loop.first %}</div>{% endif %}
             {% endfor %}
