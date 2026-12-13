@@ -2,6 +2,7 @@
 
 namespace App\Schedule\Parser;
 
+use App\Text\HtmlToMarkdown;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -36,6 +37,19 @@ final class Values
         }
 
         return null === $maxLength ? $value : mb_substr($value, 0, $maxLength);
+    }
+
+    /**
+     * A talk text as Markdown: some schedules, such as Pentabarf's, give it as HTML.
+     */
+    public static function richText(mixed $value): ?string
+    {
+        $text = self::text($value);
+        if (null === $text || !HtmlToMarkdown::isHtml($text)) {
+            return $text;
+        }
+
+        return self::text(HtmlToMarkdown::convert($text));
     }
 
     /**

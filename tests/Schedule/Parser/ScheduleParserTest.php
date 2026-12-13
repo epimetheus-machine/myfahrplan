@@ -181,6 +181,24 @@ final class ScheduleParserTest extends TestCase
         self::assertSame('Opening', $this->parser->parse($content)->talks[0]->title);
     }
 
+    public function testParsesPentabarf(): void
+    {
+        $schedule = $this->parser->parse(ScheduleServer::fixture('pentabarf.xml'));
+
+        self::assertSame([], $schedule->warnings);
+        self::assertSame('ExampleCon 2026', $schedule->title);
+        self::assertSame('Europe/Brussels', $schedule->timeZone);
+        self::assertCount(1, $schedule->talks);
+
+        $talk = $schedule->talks[0];
+        self::assertSame('Welcome to ExampleCon', $talk->title);
+        self::assertSame('Main Hall', $talk->room);
+        self::assertSame(['Example Staff'], array_map(static fn (ParsedPerson $person): string => $person->name, $talk->persons));
+        // Pentabarf gives abstracts as HTML; the app stores them as Markdown.
+        self::assertSame("Welcome and **opening** talk.\n\n- See the [website](https://example.org/)\n- Run `make`", $talk->abstract);
+        self::assertNull($talk->description);
+    }
+
     /**
      * @return array<string, mixed>
      */
