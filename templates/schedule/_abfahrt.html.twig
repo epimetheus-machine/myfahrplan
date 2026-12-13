@@ -67,7 +67,8 @@
                     {% endif %}
                     <span class="abfahrt-via">
                         {%- if talk.persons is not empty -%}
-                            {{ talk.persons|map(person => person.name)|join(' · ') }}
+                            {#- Like via stations: each followed by a dash. #}
+                            {{ talk.persons|map(person => person.name)|join(' – ') }} –
                         {%- else -%}
                             ohne Halt
                         {%- endif -%}
