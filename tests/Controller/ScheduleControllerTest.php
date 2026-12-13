@@ -228,8 +228,6 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextSame('.day-heading', 'Friday, August 14, 2026 · 10:15');
         // A line at the current time, labelled in the hours column.
         self::assertSelectorTextSame('#timeline-1 > .timeline-now-label', '10:15');
-        // The current hour has a background.
-        self::assertSelectorTextSame('#timeline-1 > .timeline-hour.is-now', '10:00');
 
         // Load more reaches the next talk, the next day at 14:00, back at the last talk shown.
         $more = (string) $crawler->selectLink('Load more…')->attr('href');

@@ -461,12 +461,6 @@
         }
     }
 
-    /* The now view: the current hour, behind the talks. */
-    .timeline-hour.is-now,
-    .timeline-hour.is-now > span {
-        background-color: color-mix(in srgb, var(--bs-danger-fg) 5%, var(--bs-bg-body));
-    }
-
     /*
      * The now view: a line at the current time across the rooms, behind the
      * talks, so it doesn't strike through them; the time in the hours column.

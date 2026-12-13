@@ -54,9 +54,8 @@
                 {% for room in day.rooms %}
                     <div class="timeline-room timeline-room-{{ loop.index }}" aria-hidden="true">{{ room.name ?? 'schedule.timeline.no_room'|trans }}</div>
                 {% endfor %}
-                {% set now_hour = loop.first and now_slot is not null ? (now_slot / 12)|round(0, 'floor') + 1 : null %}
                 {% for hour in day.hours %}
-                    <div class="timeline-hour timeline-hour-{{ loop.index }}{{ loop.index == now_hour ? ' is-now' }}" aria-hidden="true"><span>{{ hour|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
+                    <div class="timeline-hour timeline-hour-{{ loop.index }}" aria-hidden="true"><span>{{ hour|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
                 {% endfor %}
                 {% if loop.first and now_slot is not null %}
                     <div class="timeline-now" aria-hidden="true"></div>
