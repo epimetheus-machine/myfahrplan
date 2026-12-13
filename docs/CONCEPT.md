@@ -1,8 +1,8 @@
 # myFahrplan – Concept
 
 myFahrplan is a personal schedule planner for **conference visitors**. It imports
-conference schedules in the formats produced by [frab](https://github.com/frab/frab)
-and [pretalx](https://pretalx.com/), and lets people mark talks, follow speakers across
+conference schedules in the formats produced by [frab](https://github.com/frab/frab),
+[pretalx](https://pretalx.com/) and Pentabarf, and lets people mark talks, follow speakers across
 events, write notes, share their plans with groups and subscribe to their plan as a
 calendar.
 

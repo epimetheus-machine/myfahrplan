@@ -3,8 +3,8 @@
 A personal schedule planner for conference visitors.
 
 myFahrplan imports conference schedules in the formats produced by
-[frab](https://github.com/frab/frab) and [pretalx](https://pretalx.com/)
-(`schedule.xml`, `schedule.json`) and lets you:
+[frab](https://github.com/frab/frab), [pretalx](https://pretalx.com/) and
+Pentabarf (`schedule.xml`, `schedule.json`), such as FOSDEM's, and lets you:
 
 - mark talks as *maybe*, *attending* or *watch later*,
 - write private notes and tag talks,
@@ -69,7 +69,7 @@ and nothing is stored for them; changing `APP_SECRET` invalidates links already 
 ### Conferences
 
 Admins add conferences under *Admin → Conferences* with the URL of the
-conference's `schedule.xml` or `schedule.json`, as exported by frab or pretalx. The
+conference's `schedule.xml` or `schedule.json`, as exported by frab, pretalx or Pentabarf. The
 schedule is imported right away, and then again in the chosen interval by the
 `worker` container. Talks that disappear from the schedule are kept and marked as
 cancelled.

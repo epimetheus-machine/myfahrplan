@@ -443,7 +443,7 @@ admin:
         title: Conferences
         none: No conferences yet.
         add: Add conference
-        add_lead: Enter the URL of the conference's schedule.xml or schedule.json, as exported by frab or pretalx. The schedule is imported right away.
+        add_lead: Enter the URL of the conference's schedule.xml or schedule.json, as exported by frab, pretalx or Pentabarf (e.g. FOSDEM). The schedule is imported right away.
         create: Add and import
         save: Save settings
         settings: Settings
