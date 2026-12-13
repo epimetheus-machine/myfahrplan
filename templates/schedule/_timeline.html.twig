@@ -12,7 +12,13 @@
  # columns, so scrolling one day sideways scrolls the others along.
  # Variables: conference, view, timeline, filter, now.
  #}
+{#- In the now view, the current time as a line across the first day: its 5-minute slot, and how far into it. #}
+{%- set now_slot = filter.now and timeline is not empty ? (now.timestamp - (timeline|first).hours|first.timestamp) / 300 : -1 %}
+{%- set now_slot = now_slot >= 0 and now_slot < (timeline|first).slotCount ? now_slot : null %}
 <style nonce="{{ csp_nonce() }}">
+    {%- if now_slot is not null %}
+        #timeline-1 > .timeline-now { grid-row: {{ now_slot|round(0, 'floor') + 2 }}; --now-offset: {{ now_slot - now_slot|round(0, 'floor') }}; }
+    {%- endif %}
     {%- for day in timeline %}
         {%- set d = loop.index %}
         #timeline-{{ d }}, #timeline-rooms-{{ d }} { --rooms: {{ day.rooms|length }}; grid-template-columns: var(--timeline-hours){% for room in day.rooms %} repeat({{ room.span }}, max(var(--timeline-lane-min), calc(var(--timeline-room) / {{ room.span }}))){% endfor %}; }
@@ -51,6 +57,9 @@
                 {% for hour in day.hours %}
                     <div class="timeline-hour timeline-hour-{{ loop.index }}" aria-hidden="true"><span>{{ hour|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
                 {% endfor %}
+                {% if loop.first and now_slot is not null %}
+                    <div class="timeline-now" aria-hidden="true"><span>{{ now|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
+                {% endif %}
                 {% for item in day.items %}
                     {% set row = item.row %}
                     {% set talk = row.talk %}
