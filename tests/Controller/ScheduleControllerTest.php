@@ -203,7 +203,9 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSame(['Opening Ceremony'], $crawler->filter('.abfahrt-row.is-departed .abfahrt-destination')->each(static fn ($node): string => $node->text()));
         // The running text, twice for the loop, but read once.
         self::assertSame(1, $crawler->filter('.abfahrt-ticker-text:not([aria-hidden])')->count());
-        self::assertStringStartsWith('+++ Willkommen in Example Camp 2026 +++ Datenstand ', $crawler->filter('.abfahrt-ticker-text')->text());
+        self::assertStringStartsWith('+++ Datenstand ', $crawler->filter('.abfahrt-ticker-text')->text());
+        // A notice only for the 40th Congress.
+        self::assertSelectorNotExists('.abfahrt-ticker a');
 
         // Between talks: no departures, but the board and its heads stay.
         self::mockTime('2026-08-14 12:30:00 UTC');
@@ -227,7 +229,18 @@ final class ScheduleControllerTest extends WebTestCase
         self::getContainer()->get(ScheduleImporter::class)->import($conference, ImportTrigger::Manual);
         $crawler = $client->request('GET', self::SCHEDULE.'?day=now&stages=all&view=fahrplan');
         self::assertSelectorTextContains('.abfahrt-row.is-cancelled', 'Fällt aus');
-        self::assertStringContainsString('+++ SCN 102 nach Mapping the Rails fällt heute aus +++', $crawler->filter('.abfahrt-ticker-text')->text());
+        self::assertStringEndsWith('+++ SCN 102 nach Mapping the Rails fällt heute aus', $crawler->filter('.abfahrt-ticker-text')->text());
+    }
+
+    public function testAbfahrtNoticeAtTheCongress(): void
+    {
+        [$client] = $this->setUpConference(['<acronym>excamp26</acronym>' => '<acronym>40c3</acronym>']);
+        self::mockTime('2026-08-14 08:15:00 UTC');
+
+        $client->request('GET', '/conferences/40c3?day=now&view=fahrplan');
+        self::assertSelectorTextSame('.abfahrt-ticker-text:not([aria-hidden]) a[href="https://events.ccc.de/congress/2026/infos/guide-moving.de/"]', 'Fahrradmitnahme nicht gestattet');
+        // The copy for the loop is out of the tab order.
+        self::assertSelectorExists('.abfahrt-ticker-text[aria-hidden] a[tabindex="-1"]');
     }
 
     public function testDayTabs(): void

@@ -84,6 +84,10 @@
             }
         }
 
+        & .abfahrt-ticker a:hover {
+            text-decoration: underline;
+        }
+
         /* At least as wide as the board, so the second copy follows seamlessly. */
         & .abfahrt-ticker-text {
             min-width: 100cqi;

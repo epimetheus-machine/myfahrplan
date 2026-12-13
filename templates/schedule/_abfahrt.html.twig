@@ -4,17 +4,20 @@
  # Variables: conference, fahrplan, filter, now.
  #}
 {% set time_zone = conference.timeZone %}
-{#- The running text: a welcome, the cancelled trains and the data's age. #}
-{% set messages = ['Willkommen in ' ~ conference.title] %}
+{#- The running text: the data's age, notices and the cancelled trains; each with an optional link. #}
+{% set messages = [] %}
+{% if conference.lastSuccessfulImportAt %}
+    {% set messages = messages|merge([{text: 'Datenstand ' ~ conference.lastSuccessfulImportAt|format_datetime(pattern: 'dd.MM.yyyy HH:mm', timezone: time_zone)}]) %}
+{% endif %}
+{#- An edge case for the 40th Chaos Communication Congress. #}
+{% if conference.slug == '40c3' %}
+    {% set messages = messages|merge([{text: 'Fahrradmitnahme nicht gestattet', href: 'https://events.ccc.de/congress/2026/infos/guide-moving.de/'}]) %}
+{% endif %}
 {% for section in fahrplan.sections %}
     {% for row in section.rows|filter(row => row.talk.cancelled) %}
-        {% set messages = messages|merge([row.trackCode ~ ' ' ~ row.trainNumber ~ ' nach ' ~ row.talk.title ~ ' fällt heute aus']) %}
+        {% set messages = messages|merge([{text: row.trackCode ~ ' ' ~ row.trainNumber ~ ' nach ' ~ row.talk.title ~ ' fällt heute aus'}]) %}
     {% endfor %}
 {% endfor %}
-{% if conference.lastSuccessfulImportAt %}
-    {% set messages = messages|merge(['Datenstand ' ~ conference.lastSuccessfulImportAt|format_datetime(pattern: 'dd.MM.yyyy HH:mm', timezone: time_zone)]) %}
-{% endif %}
-{% set ticker = '+++ ' ~ messages|join(' +++ ') ~ ' ' %}
 <div class="abfahrt" lang="de">
     <div class="abfahrt-header">
         <p class="abfahrt-title"><b>Abfahrt</b> <i lang="en">Departure</i></p>
@@ -25,8 +28,11 @@
     {#- Twice, so the text runs on without a gap (see abfahrt.css). #}
     <div class="abfahrt-ticker">
         <div class="abfahrt-ticker-track">
-            <p class="abfahrt-ticker-text">{{ ticker }}</p>
-            <p class="abfahrt-ticker-text" aria-hidden="true">{{ ticker }}</p>
+            {% for hidden in [false, true] %}
+                <p class="abfahrt-ticker-text"{% if hidden %} aria-hidden="true"{% endif %}>
+                    {%- for message in messages %}+++ {% if message.href is defined %}<a href="{{ message.href }}"{% if hidden %} tabindex="-1"{% endif %}>{{ message.text }}</a>{% else %}{{ message.text }}{% endif %} {% endfor -%}
+                </p>
+            {% endfor %}
         </div>
     </div>
 
