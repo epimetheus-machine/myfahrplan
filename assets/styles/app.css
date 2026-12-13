@@ -486,7 +486,17 @@
         /* Above the hours. */
         z-index: 3;
 
+        /* The line under the label, across the hours column, so it reaches the label. */
+        &::before {
+            content: "";
+            position: absolute;
+            inset-inline: 0;
+            top: 0;
+            border-top: 2px solid var(--bs-danger-bg);
+        }
+
         & > span {
+            position: relative;
             translate: 0 -50%;
         }
     }
