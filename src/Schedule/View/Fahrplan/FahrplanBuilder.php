@@ -56,6 +56,7 @@ final class FahrplanBuilder
                     $room?->isMainStage() ?? false,
                     $talk->getDurationMinutes() <= self::SHORT_MINUTES,
                     $talk->getDurationMinutes() >= self::NIGHT_TRAIN_MINUTES,
+                    1 === preg_match('/^[a-z ]+$/i', $talk->getTitle()),
                 );
 
                 $last = array_key_last($sections);

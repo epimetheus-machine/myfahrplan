@@ -90,6 +90,16 @@ final class FahrplanBuilderTest extends KernelTestCase
         );
     }
 
+    public function testTitlesOfOnlyLetters(): void
+    {
+        $fahrplan = $this->fahrplan(new ScheduleFilter(), ['Mapping the Rails' => 'Mapping the Rails, again']);
+
+        self::assertSame(
+            [[true, false], [true]],
+            array_map(static fn (FahrplanSection $section): array => array_map(static fn (FahrplanRow $row): bool => $row->lettersOnly, $section->rows), $fahrplan->sections),
+        );
+    }
+
     public function testTrainNumberWithoutNumericId(): void
     {
         $fahrplan = $this->fahrplan(new ScheduleFilter(), ['id="101"' => 'id="opening"']);

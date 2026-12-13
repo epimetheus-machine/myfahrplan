@@ -18,6 +18,8 @@ final readonly class FahrplanRow
         public bool $short = false,
         /** Long talks are night trains. */
         public bool $nightTrain = false,
+        /** Titles of only the letters A to Z, like the ABC of a coach sequence. */
+        public bool $lettersOnly = false,
     ) {
     }
 }
