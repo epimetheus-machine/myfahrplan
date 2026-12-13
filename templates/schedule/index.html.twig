@@ -39,8 +39,8 @@
             {% if timeline is not null %}<input type="hidden" name="view" value="timeline">{% endif %}
             <label class="form-label" for="filter-q">{{ 'schedule.filter.search'|trans }}</label>
             <input class="form-control form-control-sm" id="filter-q" type="search" name="q" value="{{ filter.query }}">
-            <div class="filter-grid mt-3">
-                <div class="form-field">
+            <div class="row gy-3 align-items-start mt-3">
+                <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
                     <label class="form-label" for="filter-mark">{{ 'schedule.filter.mark'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-mark" name="mark">
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
@@ -49,7 +49,7 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="form-field">
+                <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
                     <label class="form-label" for="filter-day">{{ 'schedule.filter.day'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-day" name="day">
                         <option value="all">{{ 'schedule.filter.all'|trans }}</option>
@@ -58,7 +58,7 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="form-field">
+                <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
                     <label class="form-label" for="filter-room">{{ 'schedule.filter.room'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-room" name="room">
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
@@ -68,7 +68,7 @@
                     </select>
                 </div>
                 {#- Always shown, so the form keeps its layout; disabled with nothing to choose. #}
-                <div class="form-field">
+                <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
                     <label class="form-label" for="filter-track">{{ 'schedule.filter.track'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-track" name="track"{% if view.tracks is empty %} disabled aria-describedby="filter-track-help"{% endif %}>
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
@@ -78,7 +78,7 @@
                     </select>
                     {% if view.tracks is empty %}<div class="form-text" id="filter-track-help">{{ 'schedule.filter.no_tracks'|trans }}</div>{% endif %}
                 </div>
-                <div class="form-field">
+                <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
                     <label class="form-label" for="filter-tag">{{ 'schedule.filter.tag'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-tag" name="tag"{% if view.tags is empty %} disabled aria-describedby="filter-tag-help"{% endif %}>
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
