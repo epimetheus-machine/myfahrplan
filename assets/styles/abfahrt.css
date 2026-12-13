@@ -14,6 +14,7 @@
         --abfahrt-row-columns: 7rem 1fr 4rem;
 
         display: flow-root;
+        padding-bottom: 1.5rem;
         color-scheme: dark;
         background: var(--abfahrt-blue);
         color: #fff;
