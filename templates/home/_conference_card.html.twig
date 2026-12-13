@@ -11,7 +11,7 @@
             {% endif %}
         </p>
         {% if group_names[id] is defined %}
-            <p class="fg-2 text-sm mb-0 mt-1 icon-text">{{ ux_icon('lucide:users') }} {{ 'dashboard.groups'|trans({count: group_names[id]|length, groups: group_names[id]|join(', ')}) }}</p>
+            <p class="fg-2 text-sm mb-0 mt-1 d-inline-flex align-items-center gap-2">{{ ux_icon('lucide:users') }} {{ 'dashboard.groups'|trans({count: group_names[id]|length, groups: group_names[id]|join(', ')}) }}</p>
         {% endif %}
     </div>
 </li>

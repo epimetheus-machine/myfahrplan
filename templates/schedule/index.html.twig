@@ -89,7 +89,7 @@
                 </div>
             </div>
             <div class="hstack align-items-center gap-3 mt-3">
-                <button class="btn btn-sm btn-solid theme-primary icon-text" type="submit">{{ ux_icon('lucide:list-filter') }} {{ 'schedule.filter.submit'|trans }}</button>
+                <button class="btn btn-sm btn-solid theme-primary" type="submit">{{ ux_icon('lucide:list-filter') }} {{ 'schedule.filter.submit'|trans }}</button>
                 {% if filter.active %}
                     <a href="{{ path('app_schedule', {slug: conference.slug, day: filter.toQuery.day ?? null}|merge(timeline is not null ? {view: 'timeline'} : {})) }}">{{ 'schedule.filter.reset'|trans }}</a>
                 {% endif %}
@@ -101,8 +101,8 @@
     {% set list_url = path('app_schedule', filter.toQuery|merge({slug: conference.slug})) %}
     <div class="hstack flex-wrap align-items-center gap-3 mb-4">
         <nav class="view-switch btn-group" aria-label="{{ 'schedule.view.label'|trans }}">
-            <a class="btn btn-sm {{ timeline is null ? 'btn-solid' : 'btn-outline' }} theme-primary icon-text" href="{{ list_url }}"{% if timeline is null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:list') }} {{ 'schedule.view.list'|trans }}</a>
-            <a class="btn btn-sm {{ timeline is not null ? 'btn-solid' : 'btn-outline' }} theme-primary icon-text" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'timeline'})) }}"{% if timeline is not null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:columns-3') }} {{ 'schedule.view.timeline'|trans }}</a>
+            <a class="btn btn-sm {{ timeline is null ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ list_url }}"{% if timeline is null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:list') }} {{ 'schedule.view.list'|trans }}</a>
+            <a class="btn btn-sm {{ timeline is not null ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'timeline'})) }}"{% if timeline is not null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:columns-3') }} {{ 'schedule.view.timeline'|trans }}</a>
         </nav>
         {#- Changing the switch submits its form (see app.js); without JavaScript, the button does. #}
         {% if view.hasMainStages and filter.mainStagesApplicable %}
@@ -155,7 +155,7 @@
                                 <p class="fg-2 text-sm mb-0">
                                     {{ include('talk/_meta.html.twig') }}
                                     {% if row.commentCount %}
-                                        <span class="icon-text ms-2" title="{{ 'schedule.comments'|trans({count: row.commentCount}) }}">{{ ux_icon('lucide:message-square') }} {{ row.commentCount }}</span>
+                                        <span class="d-inline-flex align-items-center gap-2 ms-2" title="{{ 'schedule.comments'|trans({count: row.commentCount}) }}">{{ ux_icon('lucide:message-square') }} {{ row.commentCount }}</span>
                                     {% endif %}
                                     {% if row.groupMarks is not empty %}
                                         {{ include('schedule/_group_marks.html.twig', {marks: row.groupMarks, size: 'xs', max: 5}) }}

@@ -18,7 +18,7 @@
             {% set active = current == level %}
             {#- Stable ids, unique per form (the schedule row and the talk dialog can both be on the page): htmx gives the focus back to the clicked button after the swap. -#}
             <button type="submit" name="level" value="{{ active ? 'none' : level.value }}" id="mark-{{ talk.id }}-{{ level.value }}{{ compact ? '-compact' }}"
-                    class="btn btn-sm icon-text {{ active ? 'btn-solid theme-' ~ themes[level.value] : 'btn-outline theme-secondary' }}"
+                    class="btn btn-sm {{ active ? 'btn-solid theme-' ~ themes[level.value] : 'btn-outline theme-secondary' }}"
                     aria-pressed="{{ active ? 'true' : 'false' }}"
                     title="{{ ('mark.' ~ level.value)|trans }}">
                 {{ ux_icon('lucide:' ~ icons[level.value]) }}
@@ -28,7 +28,7 @@
     </div>
     {% if not compact and mark and (in_group|default(false) or mark.shared) %}
         <button type="submit" name="visibility" value="{{ mark.shared ? 'private' : 'groups' }}" id="mark-{{ talk.id }}-visibility"
-                class="btn-reset icon-text text-sm mark-visibility" aria-pressed="{{ mark.shared ? 'true' : 'false' }}">
+                class="btn-reset d-inline-flex align-items-center gap-2 text-sm mark-visibility" aria-pressed="{{ mark.shared ? 'true' : 'false' }}">
             {{ ux_icon(mark.shared ? 'lucide:users' : 'lucide:lock') }}
             {{ (mark.shared ? (in_group|default(false) ? 'mark.shared' : 'mark.shared_no_group') : 'mark.private')|trans }}
             <span class="fg-2">· {{ (mark.shared ? 'mark.make_private' : 'mark.share')|trans }}</span>

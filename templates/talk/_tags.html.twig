@@ -8,7 +8,7 @@
                           hx-post="{{ path('app_talk_tag_delete', {id: talk.id}) }}" hx-target="#talk-tags" hx-swap="outerHTML">
                         <input type="hidden" name="_token" value="{{ csrf_token('talk') }}">
                         <input type="hidden" name="label" value="{{ tag }}">
-                        <span class="badge badge-subtle theme-primary icon-text">
+                        <span class="badge badge-subtle theme-primary">
                             {{ ux_icon('lucide:tag') }} {{ tag }}
                             <button type="submit" class="btn-reset tag-remove" title="{{ 'talk.tags.remove'|trans({tag: tag}) }}">
                                 {{ ux_icon('lucide:x') }}<span class="visually-hidden">{{ 'talk.tags.remove'|trans({tag: tag}) }}</span>

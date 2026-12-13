@@ -25,7 +25,7 @@
 
     <form class="mb-5" method="post" action="{{ path('app_admin_conference_import', {id: conference.id}) }}">
         <input type="hidden" name="_token" value="{{ csrf_token('import-conference') }}">
-        <button class="btn btn-outline theme-primary icon-text" type="submit">{{ ux_icon('lucide:download') }} {{ 'admin.conference.import_now'|trans }}</button>
+        <button class="btn btn-outline theme-primary" type="submit">{{ ux_icon('lucide:download') }} {{ 'admin.conference.import_now'|trans }}</button>
     </form>
 
     <section class="mb-5 narrow" aria-labelledby="settings-heading">

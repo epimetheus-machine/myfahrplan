@@ -40,12 +40,6 @@
         margin: 0;
     }
 
-    .icon-text {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.375rem;
-    }
-
     .mark-form {
         display: flex;
         flex-wrap: wrap;
@@ -521,16 +515,6 @@
     }
 
     @media (max-width: 40rem) {
-        /* Icons only in the top navigation; the labels stay for screen readers. */
-        .navbar .nav-label {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
-            white-space: nowrap;
-        }
-
         .talk-row {
             grid-template-columns: 3.25rem 1fr;
         }

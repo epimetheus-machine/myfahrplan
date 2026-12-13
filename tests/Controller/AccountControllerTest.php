@@ -66,7 +66,7 @@ final class AccountControllerTest extends WebTestCase
         $client->submitForm('Save profile', ['profile[displayName]' => '']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('nav a[href="/account"]', 'Ada');
+        self::assertSelectorTextContains('#nav-drawer-title', 'Ada');
     }
 
     public function testChangePassword(): void

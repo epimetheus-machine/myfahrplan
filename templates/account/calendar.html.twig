@@ -10,7 +10,7 @@
                 <div class="vstack gap-2 w-100">
                     <p class="mb-0">{{ 'account.calendar.created'|trans }}</p>
                     <input class="form-control font-monospace user-select-all" id="calendar-url" type="text" value="{{ url }}" readonly aria-label="{{ 'account.calendar.url'|trans }}">
-                    <a class="icon-text" href="{{ url|replace({'https://': 'webcal://', 'http://': 'webcal://'}) }}">{{ ux_icon('lucide:calendar-plus') }} {{ 'account.calendar.subscribe'|trans }}</a>
+                    <a class="icon-link" href="{{ url|replace({'https://': 'webcal://', 'http://': 'webcal://'}) }}">{{ ux_icon('lucide:calendar-plus') }} {{ 'account.calendar.subscribe'|trans }}</a>
                 </div>
             </div>
         {% endfor %}
