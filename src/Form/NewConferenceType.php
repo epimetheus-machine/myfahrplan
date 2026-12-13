@@ -6,6 +6,7 @@ use App\Form\Model\NewConferenceData;
 use App\Repository\GroupRepository;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\Extension\Core\Type\TimezoneType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -39,6 +40,12 @@ final class NewConferenceType extends AbstractType
             ->add('slug', TextType::class, [
                 'label' => 'admin.conference.field.slug',
                 'help' => 'admin.conference.field.slug_help_new',
+                'required' => false,
+            ])
+            ->add('timeZone', TimezoneType::class, [
+                'label' => 'admin.conference.field.time_zone',
+                'help' => 'admin.conference.field.time_zone_help',
+                'placeholder' => 'admin.conference.field.time_zone_placeholder',
                 'required' => false,
             ]);
         ConferenceType::addGroups($builder, $this->groups->findAllOrderedByName());

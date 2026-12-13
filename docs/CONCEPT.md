@@ -2,7 +2,7 @@
 
 myFahrplan is a personal schedule planner for **conference visitors**. It imports
 conference schedules in the formats produced by [frab](https://github.com/frab/frab),
-[pretalx](https://pretalx.com/) and Pentabarf, and lets people mark talks, follow speakers across
+[pretalx](https://pretalx.com/) and Pentabarf, as well as iCalendar files (e.g. from Indico), and lets people mark talks, follow speakers across
 events, write notes, share their plans with groups and subscribe to their plan as a
 calendar.
 
@@ -42,6 +42,10 @@ imports and never interact with the tool.
 - Supported formats, detected from the content:
   - frab `schedule.xml` (structure of the c3voc `schedule.xml.xsd`)
   - c3voc `schedule.json` (structure of the c3voc JSON schema)
+  - iCalendar with one event per talk, e.g. Indico's `event.ics?scope=contribution`.
+    It has no conference title, tracks or speaker IDs: the title falls back to the
+    URL, the time zone to the one set for the conference, and speakers are read
+    from Indico's "Speakers:" line in the description.
 
   Real exports often deviate a little from the schemas, so they are read leniently
   rather than validated: a talk that cannot be read (no title, no start time) is

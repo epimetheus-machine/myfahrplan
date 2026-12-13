@@ -16,7 +16,7 @@ final readonly class ParsedSchedule
      */
     public function __construct(
         public ScheduleFormat $format,
-        public string $title,
+        public ?string $title,
         public ?string $acronym,
         public ?string $version,
         public ?string $timeZone,

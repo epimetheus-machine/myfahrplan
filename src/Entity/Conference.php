@@ -137,6 +137,11 @@ class Conference
         return $this->timeZone;
     }
 
+    public function setTimeZone(string $timeZone): void
+    {
+        $this->timeZone = $timeZone;
+    }
+
     public function getDateTimeZone(): \DateTimeZone
     {
         return new \DateTimeZone($this->timeZone);

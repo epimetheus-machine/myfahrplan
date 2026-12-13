@@ -1,0 +1,27 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//CERN//INDICO//EN
+BEGIN:VEVENT
+SUMMARY:Research Software in Practice: Lessons from Ten Years of Maintaini
+ ng Scientific Code
+DTSTART:20260303T090000Z
+DTEND:20260303T093000Z
+DTSTAMP:20261213T150400Z
+UID:indico-contribution-101@events.example.org
+DESCRIPTION:Speakers: Ada Lovelace (Institute of Computing (IoC)\, Example 
+ University)\, Grace Hopper\n\nFirst paragraph\, with a comma.\n\nSecond pa
+ ragraph.\n\nhttps://events.example.org/event/12/contributions/101/
+LOCATION:Lecture Hall 1 (Example University )
+URL:https://events.example.org/event/12/contributions/101/
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Guided Tour
+DTSTART:20260304T150000Z
+DTEND:20260304T163000Z
+DTSTAMP:20261213T150400Z
+UID:indico-contribution-102@events.example.org
+DESCRIPTION:https://events.example.org/event/12/contributions/102/
+LOCATION:Example University
+URL:https://events.example.org/event/12/contributions/102/
+END:VEVENT
+END:VCALENDAR

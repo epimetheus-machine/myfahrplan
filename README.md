@@ -4,7 +4,9 @@ A personal schedule planner for conference visitors.
 
 myFahrplan imports conference schedules in the formats produced by
 [frab](https://github.com/frab/frab), [pretalx](https://pretalx.com/) and
-Pentabarf (`schedule.xml`, `schedule.json`), such as FOSDEM's, and lets you:
+Pentabarf (`schedule.xml`, `schedule.json`), such as FOSDEM's, as well as
+iCalendar files with one event per talk, such as those of
+[Indico](https://getindico.io/), and lets you:
 
 - mark talks as *maybe*, *attending* or *watch later*,
 - write private notes and tag talks,
@@ -69,8 +71,10 @@ and nothing is stored for them; changing `APP_SECRET` invalidates links already 
 ### Conferences
 
 Admins add conferences under *Admin → Conferences* with the URL of the
-conference's `schedule.xml` or `schedule.json`, as exported by frab, pretalx or Pentabarf. The
-schedule is imported right away, and then again in the chosen interval by the
+conference's `schedule.xml` or `schedule.json`, as exported by frab, pretalx or Pentabarf,
+or of an iCalendar file. For Indico, that is the event's URL followed by
+`/event.ics?scope=contribution`. iCalendar files rarely name the conference or
+its time zone, so set those when adding the conference. The schedule is imported right away, and then again in the chosen interval by the
 `worker` container. Talks that disappear from the schedule are kept and marked as
 cancelled.
 
