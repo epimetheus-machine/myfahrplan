@@ -108,6 +108,11 @@
         padding: 0.1em 0.45em;
     }
 
+    /* Lined up with the text of the drawer's links. */
+    .theme-switch {
+        padding-inline: 0.5rem;
+    }
+
     .notification {
         display: grid;
         grid-template-columns: 1.5rem 1fr;

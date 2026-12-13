@@ -24,6 +24,9 @@ final class SecurityControllerTest extends WebTestCase
         $client->followRedirect();
         self::assertSelectorTextContains('#nav-drawer-title', 'Ada');
         self::assertNotNull(self::findUser('ada@example.org')?->getLastLoginAt());
+        // The theme switch, which app.js shows, starts with the system's theme.
+        self::assertSelectorExists('#nav-drawer .theme-switch[hidden] input[name="theme"][value="system"][checked]');
+        self::assertSelectorCount(3, '#nav-drawer input[name="theme"]');
     }
 
     public function testLoginWithWrongPassword(): void

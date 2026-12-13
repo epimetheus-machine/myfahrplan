@@ -4,6 +4,10 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="light dark">
+        {#- Applies the theme chosen in the menu (see app.js) before the page is drawn, so it does not flash. #}
+        <script nonce="{{ csp_nonce() }}">
+            try { const theme = localStorage.getItem('theme'); if (theme === 'light' || theme === 'dark') document.documentElement.dataset.bsTheme = theme; } catch {}
+        </script>
         {# htmx would otherwise inject an inline <style> element, which the CSP blocks. #}
         <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
         <title>{% block title %}{{ 'app.name'|trans }}{% endblock %}</title>
@@ -73,6 +77,20 @@
                                                 </li>
                                             {% endif %}
                                         </ul>
+                                        <hr class="my-2">
+                                        {#- Shown by app.js, which stores the choice on this device. #}
+                                        <fieldset class="theme-switch" hidden>
+                                            <legend class="text-sm fg-2">{{ 'nav.theme.label'|trans }}</legend>
+                                            <div class="btn-group">
+                                                {% for theme, icon in {system: 'sun-moon', light: 'sun', dark: 'moon'} %}
+                                                    <label class="btn btn-sm btn-outline btn-check theme-secondary">
+                                                        <input type="radio" name="theme" value="{{ theme }}" autocomplete="off"{% if theme == 'system' %} checked{% endif %}>
+                                                        {{ ux_icon('lucide:' ~ icon, {'aria-hidden': 'true'}) }}
+                                                        {{ ('nav.theme.' ~ theme)|trans }}
+                                                    </label>
+                                                {% endfor %}
+                                            </div>
+                                        </fieldset>
                                         <hr class="my-2">
                                         <form method="post" action="{{ path('app_logout') }}">
                                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">

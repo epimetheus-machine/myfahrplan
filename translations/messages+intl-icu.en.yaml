@@ -15,6 +15,11 @@ nav:
     speakers: Speakers
     notifications: Notifications
     notifications_unread: unread
+    theme:
+        label: Theme
+        system: System
+        light: Light
+        dark: Dark
 
 notification:
     title: Notifications
