@@ -32,6 +32,45 @@ document.addEventListener('htmx:beforeSwap', (event) => {
 document.addEventListener('htmx:responseError', () => window.location.reload());
 
 /*
+ * Theme: "system" follows the device's setting; light or dark is stored on
+ * this device, because it depends on where the device is used (such as a dark
+ * conference room). The inline script in base.html.twig applies it early.
+ */
+const themeInputs = document.querySelectorAll('input[name="theme"]');
+const applyTheme = (theme) => {
+    const forced = theme === 'light' || theme === 'dark';
+    if (forced) {
+        document.documentElement.dataset.bsTheme = theme;
+    } else {
+        delete document.documentElement.dataset.bsTheme;
+    }
+    themeInputs.forEach((input) => { input.checked = input.value === (forced ? theme : 'system'); });
+};
+const storedTheme = () => { try { return localStorage.getItem('theme'); } catch { return null; } };
+applyTheme(storedTheme());
+themeInputs.forEach((input) => {
+    input.closest('fieldset').hidden = false;
+    input.addEventListener('change', () => {
+        try {
+            if (input.value === 'system') {
+                localStorage.removeItem('theme');
+            } else {
+                localStorage.setItem('theme', input.value);
+            }
+        } catch {
+            // Without storage, the choice lasts until the next page.
+        }
+        applyTheme(input.value);
+    });
+});
+// Keep other open tabs in step.
+window.addEventListener('storage', (event) => {
+    if (event.key === 'theme') {
+        applyTheme(event.newValue);
+    }
+});
+
+/*
  * Talk dialog: on the schedule, links with data-talk-dialog load the talk's
  * essentials into #talk-dialog and open it. They stay normal links: without
  * JavaScript, and when opened in a new tab or window (modifier keys, middle
