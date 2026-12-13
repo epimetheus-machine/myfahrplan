@@ -198,6 +198,7 @@ final class ConferenceControllerTest extends WebTestCase
             'conference[title]' => 'Example Camp',
             'conference[slug]' => 'camp-2026',
             'conference[refreshInterval]' => 'never',
+            'conference[timeZone]' => 'Europe/Brussels',
             'conference[active]' => false,
         ]);
         self::assertResponseRedirects('/admin/conferences/'.$conference->getId());
@@ -210,6 +211,7 @@ final class ConferenceControllerTest extends WebTestCase
         self::assertNotNull($conference);
         self::assertNull($conference->getRefreshInterval());
         self::assertFalse($conference->isActive());
+        self::assertSame('Europe/Brussels', $conference->getTimeZone());
     }
 
     public function testSlugMustBeUnique(): void

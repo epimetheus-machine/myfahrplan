@@ -60,7 +60,7 @@ final class ConferenceController extends AbstractController
                 $form->get('slug')->addError(new FormError($this->translator->trans('conference.slug.taken', domain: 'validators')));
             } else {
                 try {
-                    $conference = $this->importer->createConference($data->scheduleUrl, $data->refreshInterval, $data->title, $data->slug);
+                    $conference = $this->importer->createConference($data->scheduleUrl, $data->refreshInterval, $data->title, $data->slug, $data->timeZone);
                     foreach ($data->groups as $group) {
                         $group->addConference($conference);
                     }

@@ -23,6 +23,9 @@ final class NewConferenceData
     #[Assert\Regex(pattern: ConferenceType::SLUG_PATTERN, message: 'conference.slug.invalid')]
     public ?string $slug = null;
 
+    #[Assert\Timezone]
+    public ?string $timeZone = null;
+
     /** @var list<Group> groups whose members plan the conference together */
     public array $groups = [];
 }

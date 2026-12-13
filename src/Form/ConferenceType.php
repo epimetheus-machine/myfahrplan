@@ -10,6 +10,7 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\Extension\Core\Type\TimezoneType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -49,6 +50,11 @@ final class ConferenceType extends AbstractType
                 'constraints' => [new Assert\NotBlank(), new Assert\Url(protocols: ['http', 'https'], requireTld: true), new Assert\Length(max: 2000)],
             ]);
         self::addRefreshInterval($builder);
+        $builder->add('timeZone', TimezoneType::class, [
+            'label' => 'admin.conference.field.time_zone',
+            'help' => 'admin.conference.field.time_zone_help',
+            'constraints' => [new Assert\NotBlank(), new Assert\Timezone()],
+        ]);
         $builder->add('active', CheckboxType::class, [
             'label' => 'admin.conference.field.active',
             'help' => 'admin.conference.field.active_help',

@@ -75,6 +75,24 @@ final class ScheduleImporterTest extends KernelTestCase
         self::assertNull($conference->getRefreshInterval());
     }
 
+    public function testTimeZoneIsUsedWhenScheduleNamesNone(): void
+    {
+        ScheduleServer::queueContent(str_replace('"time_zone_name": "Europe/Berlin",', '', ScheduleServer::fixture('example.json')));
+
+        $conference = $this->importer()->createConference(ScheduleServer::URL, 60, timeZone: 'America/New_York');
+
+        self::assertSame('America/New_York', $conference->getTimeZone());
+    }
+
+    public function testTimeZoneFromScheduleTakesPrecedence(): void
+    {
+        ScheduleServer::queueFixture('example.json');
+
+        $conference = $this->importer()->createConference(ScheduleServer::URL, 60, timeZone: 'America/New_York');
+
+        self::assertSame('Europe/Berlin', $conference->getTimeZone());
+    }
+
     public function testSlugsAreUnique(): void
     {
         ScheduleServer::queueFixture('example.xml');

@@ -44,7 +44,7 @@ final class ScheduleImporter
      * @throws ScheduleFetchException
      * @throws InvalidScheduleException
      */
-    public function createConference(string $scheduleUrl, ?int $refreshInterval, ?string $title = null, ?string $slug = null): Conference
+    public function createConference(string $scheduleUrl, ?int $refreshInterval, ?string $title = null, ?string $slug = null, ?string $timeZone = null): Conference
     {
         $result = $this->fetcher->fetch($scheduleUrl);
         $content = $result->content ?? throw new ScheduleFetchException('The server answered "304 Not Modified" without a schedule.');
@@ -61,6 +61,10 @@ final class ScheduleImporter
             $refreshInterval,
             $now,
         );
+        if (null !== $timeZone) {
+            // A time zone in the schedule takes precedence.
+            $conference->setTimeZone($timeZone);
+        }
         $import = new ScheduleImport($conference, ImportTrigger::Manual, $now);
 
         $this->entityManager->beginTransaction();

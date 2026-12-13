@@ -463,6 +463,9 @@ admin:
             slug: Short name
             slug_help: Used in URLs. Lowercase letters, digits and hyphens.
             slug_help_new: Used in URLs. Leave empty to create one from the acronym in the schedule.
+            time_zone: Time zone
+            time_zone_help: For schedules that do not name one, such as most iCalendar files. A time zone in the schedule takes precedence.
+            time_zone_placeholder: From the schedule, else UTC
             schedule_url: Schedule URL
             schedule_url_help: A schedule.xml or schedule.json, e.g. https://pretalx.example.org/conf/schedule/export/schedule.json
             refresh_interval: Import automatically
