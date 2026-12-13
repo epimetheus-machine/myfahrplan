@@ -150,9 +150,8 @@
             text-align: end;
         }
 
-        /* A row: the whole of it opens the talk. Time, title and platform line up at the bottom. */
+        /* A row: time, title and platform line up at the bottom. */
         & .abfahrt-row {
-            position: relative;
             align-items: end;
 
             & > * {
@@ -161,11 +160,6 @@
                 flex-direction: column;
                 justify-content: flex-end;
                 padding: 1rem 0 0.5rem;
-            }
-
-            &:hover,
-            &:focus-within {
-                background: var(--abfahrt-hover);
             }
         }
 
@@ -218,20 +212,10 @@
             font-weight: bold;
             line-height: 1.15;
 
-            &::after {
-                content: "";
-                position: absolute;
-                inset: 0;
-            }
-
+            &:hover,
             &:focus-visible {
-                outline: none;
+                color: var(--abfahrt-hover);
             }
-        }
-
-        & .abfahrt-row:has(.abfahrt-destination:focus-visible) {
-            outline: 2px solid #fff;
-            outline-offset: -2px;
         }
 
         /* No departures: a white box in the middle. */
