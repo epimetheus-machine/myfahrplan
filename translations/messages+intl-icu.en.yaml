@@ -443,7 +443,7 @@ admin:
         title: Conferences
         none: No conferences yet.
         add: Add conference
-        add_lead: Enter the URL of the conference's schedule.xml or schedule.json, as exported by frab, pretalx or Pentabarf (e.g. FOSDEM). The schedule is imported right away.
+        add_lead: Enter the URL of the conference's schedule.xml or schedule.json, as exported by frab, pretalx or Pentabarf (e.g. FOSDEM), or of an iCalendar file with one event per talk (e.g. Indico). The schedule is imported right away.
         create: Add and import
         save: Save settings
         settings: Settings
@@ -467,7 +467,7 @@ admin:
             time_zone_help: For schedules that do not name one, such as most iCalendar files. A time zone in the schedule takes precedence.
             time_zone_placeholder: From the schedule, else UTC
             schedule_url: Schedule URL
-            schedule_url_help: A schedule.xml or schedule.json, e.g. https://pretalx.example.org/conf/schedule/export/schedule.json
+            schedule_url_help: A schedule.xml, schedule.json or iCalendar file, e.g. https://pretalx.example.org/conf/schedule/export/schedule.json or, for Indico, https://indico.example.org/event/123/event.ics?scope=contribution
             refresh_interval: Import automatically
             active: Active
             active_help: Inactive conferences are not imported automatically.
