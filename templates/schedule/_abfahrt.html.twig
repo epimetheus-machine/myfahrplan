@@ -14,7 +14,7 @@
     {% set messages = messages|merge([{text: 'Fahrradmitnahme nicht gestattet', href: 'https://events.ccc.de/congress/2026/infos/guide-moving.de/'}]) %}
 {% endif %}
 {% if view.runningCount is not null %}
-    {% set running = view.runningCount == 0 ? 'laufen gerade keine Vorträge' : (view.runningCount == 1 ? 'läuft gerade 1 Vortrag' : 'laufen gerade ' ~ view.runningCount ~ ' Vorträge') %}
+    {% set running = view.runningCount == 0 ? 'fahren gerade keine Züge' : (view.runningCount == 1 ? 'fährt gerade ein Zug' : 'fahren gerade ' ~ view.runningCount ~ ' Züge') %}
     {% set main_stages = view.runningCount > 0 and view.runningMainStageCount is not null ? ', davon ' ~ view.runningMainStageCount ~ ' im Hauptprogramm' : '' %}
     {% set messages = messages|merge([{text: 'Auf der Konferenz ' ~ running ~ main_stages ~ '.'}]) %}
 {% endif %}
