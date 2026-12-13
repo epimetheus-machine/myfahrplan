@@ -22,7 +22,7 @@ final class SecurityControllerTest extends WebTestCase
         self::assertResponseRedirects('http://localhost/');
 
         $client->followRedirect();
-        self::assertSelectorTextContains('nav a[href="/account"]', 'Ada');
+        self::assertSelectorTextContains('nav [data-bs-toggle="menu"]', 'Ada');
         self::assertNotNull(self::findUser('ada@example.org')?->getLastLoginAt());
     }
 
@@ -65,7 +65,7 @@ final class SecurityControllerTest extends WebTestCase
 
         $client->followRedirect();
         self::assertSelectorExists('nav a[href="/login"]');
-        self::assertSelectorNotExists('nav a[href="/account"]');
+        self::assertSelectorNotExists('nav [data-bs-toggle="menu"]');
     }
 
     public function testLoggedInUserIsRedirectedFromLoginPage(): void

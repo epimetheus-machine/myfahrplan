@@ -20,7 +20,7 @@
         <div class="app-shell">
             <header class="border-bottom">
                 <nav class="navbar navbar-expand" aria-label="{{ 'nav.label'|trans }}">
-                    <div class="xl:container">
+                    <div class="xl:container flex-wrap">
                         <a class="navbar-brand icon-link" href="{{ path('app_home') }}">
                             {{ ux_icon('lucide:calendar-check') }}
                             {{ 'app.name'|trans }}
@@ -37,19 +37,19 @@
                                 <li class="nav-item">
                                     <a class="nav-link" href="{{ path('app_speakers') }}">{{ 'nav.speakers'|trans }}</a>
                                 </li>
-                                {% if is_granted('ROLE_ADMIN') %}
-                                    <li class="nav-item">
-                                        <a class="nav-link" href="{{ path('app_admin_conferences') }}">{{ 'nav.admin'|trans }}</a>
-                                    </li>
-                                {% endif %}
                                 <li class="nav-item">
-                                    <a class="nav-link" href="{{ path('app_account') }}">{{ app.user.displayName }}</a>
-                                </li>
-                                <li class="nav-item">
-                                    <form method="post" action="{{ path('app_logout') }}">
-                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
-                                        <button class="nav-link" type="submit">{{ 'nav.logout'|trans }}</button>
-                                    </form>
+                                    <button class="nav-link" type="button" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">{{ app.user.displayName }} {{ ux_icon('lucide:chevron-down', {'aria-hidden': 'true'}) }}</button>
+                                    <div class="menu">
+                                        <a class="menu-item" href="{{ path('app_account') }}"{% if app.current_route == 'app_account' %} aria-current="page"{% endif %}>{{ 'nav.settings'|trans }}</a>
+                                        {% if is_granted('ROLE_ADMIN') %}
+                                            <a class="menu-item" href="{{ path('app_admin_conferences') }}">{{ 'nav.admin'|trans }}</a>
+                                        {% endif %}
+                                        <hr class="menu-divider">
+                                        <form method="post" action="{{ path('app_logout') }}">
+                                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                                            <button class="menu-item" type="submit">{{ ux_icon('lucide:log-out', {'aria-hidden': 'true'}) }} {{ 'nav.logout'|trans }}</button>
+                                        </form>
+                                    </div>
                                 </li>
                             {% else %}
                                 {% if registration_mode.allowsOpenRegistration() %}

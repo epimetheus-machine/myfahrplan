@@ -9,6 +9,7 @@ nav:
     logout: Log out
     register: Register
     admin: Admin
+    settings: Settings
     speakers: Speakers
     notifications: Notifications
     notifications_unread: unread
