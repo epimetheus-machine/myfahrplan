@@ -55,6 +55,48 @@
             font-variant-numeric: tabular-nums;
         }
 
+        /* The running text, in inverted colors. */
+        & .abfahrt-ticker {
+            container-type: inline-size;
+            overflow: hidden;
+            background: #fff;
+            color: var(--abfahrt-blue);
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        & .abfahrt-ticker-track {
+            display: flex;
+            width: max-content;
+            animation: abfahrt-ticker 45s linear infinite;
+
+            &:hover {
+                animation-play-state: paused;
+            }
+        }
+
+        /* At least as wide as the board, so the second copy follows seamlessly. */
+        & .abfahrt-ticker-text {
+            min-width: 100cqi;
+            padding: 0.25rem 0;
+            padding-inline-start: clamp(0.75rem, 3vw, 1.5rem);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            & .abfahrt-ticker {
+                white-space: normal;
+            }
+
+            & .abfahrt-ticker-track {
+                width: auto;
+                animation: none;
+            }
+
+            & .abfahrt-ticker-text[aria-hidden] {
+                display: none;
+            }
+        }
+
         & .abfahrt-heads,
         & .abfahrt-row {
             display: grid;
@@ -216,6 +258,12 @@
             & .abfahrt-heads > :nth-child(2) {
                 display: none;
             }
+        }
+    }
+
+    @keyframes abfahrt-ticker {
+        to {
+            transform: translateX(-50%);
         }
     }
 }

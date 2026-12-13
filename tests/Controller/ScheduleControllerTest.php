@@ -199,6 +199,19 @@ final class ScheduleControllerTest extends WebTestCase
             $crawler->filter('.abfahrt-row')->each(static fn ($node): string => trim(preg_replace('/\s+/u', ' ', $node->text()) ?? '')),
         );
         self::assertSelectorExists('.abfahrt-row .abfahrt-platform[title="Hall A"]');
+        // The running text, twice for the loop, but read once.
+        self::assertSame(1, $crawler->filter('.abfahrt-ticker-text:not([aria-hidden])')->count());
+        self::assertStringStartsWith('+++ Willkommen in Example Camp 2026 +++ Datenstand ', $crawler->filter('.abfahrt-ticker-text')->text());
+
+        // A cancelled talk, shown because it is marked, is in the running text.
+        $client->submit($client->request('GET', self::SCHEDULE.'?q=rails')->filter('.talk-row button[value="maybe"]')->form());
+        ScheduleServer::queueFixture('example.xml', ['5f3c1e2a-7b8d-4c9e-a0f1-000000000102' => '5f3c1e2a-7b8d-4c9e-a0f1-000000000202']);
+        $conference = self::entityManager()->getRepository(Conference::class)->findOneBy(['slug' => 'excamp26']);
+        self::assertNotNull($conference);
+        self::getContainer()->get(ScheduleImporter::class)->import($conference, ImportTrigger::Manual);
+        $crawler = $client->request('GET', self::SCHEDULE.'?day=now&stages=all&view=fahrplan');
+        self::assertSelectorTextContains('.abfahrt-row.is-cancelled', 'Fällt aus');
+        self::assertStringContainsString('+++ SCN 102 nach Mapping the Rails fällt heute aus +++', $crawler->filter('.abfahrt-ticker-text')->text());
     }
 
     public function testDayTabs(): void

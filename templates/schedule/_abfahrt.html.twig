@@ -4,11 +4,30 @@
  # Variables: conference, fahrplan, now.
  #}
 {% set time_zone = conference.timeZone %}
+{#- The running text: a welcome, the cancelled trains and the data's age. #}
+{% set messages = ['Willkommen in ' ~ conference.title] %}
+{% for section in fahrplan.sections %}
+    {% for row in section.rows|filter(row => row.talk.cancelled) %}
+        {% set messages = messages|merge([row.trackCode ~ ' ' ~ row.trainNumber ~ ' nach ' ~ row.talk.title ~ ' fällt heute aus']) %}
+    {% endfor %}
+{% endfor %}
+{% if conference.lastSuccessfulImportAt %}
+    {% set messages = messages|merge(['Datenstand ' ~ conference.lastSuccessfulImportAt|format_datetime(pattern: 'dd.MM.yyyy HH:mm', timezone: time_zone)]) %}
+{% endif %}
+{% set ticker = '+++ ' ~ messages|join(' +++ ') ~ ' ' %}
 <div class="abfahrt" lang="de">
     <div class="abfahrt-header">
         <p class="abfahrt-title"><b>Abfahrt</b> <i lang="en">Departure</i></p>
         <p class="abfahrt-station">{{ conference.title }}</p>
         <time class="abfahrt-clock" datetime="{{ now|date('c') }}">{{ now|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}</time>
+    </div>
+
+    {#- Twice, so the text runs on without a gap (see abfahrt.css). #}
+    <div class="abfahrt-ticker">
+        <div class="abfahrt-ticker-track">
+            <p class="abfahrt-ticker-text">{{ ticker }}</p>
+            <p class="abfahrt-ticker-text" aria-hidden="true">{{ ticker }}</p>
+        </div>
     </div>
 
     <div class="abfahrt-heads" aria-hidden="true">
