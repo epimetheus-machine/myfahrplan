@@ -60,7 +60,7 @@
     .watch-form .btn-group {
         max-width: 100%;
 
-        & > .btn {
+        &>.btn {
             white-space: normal;
         }
     }
@@ -70,7 +70,7 @@
         opacity: 0.6;
     }
 
-    .group-mark-list li + li {
+    .group-mark-list li+li {
         margin-top: 0.5rem;
     }
 
@@ -94,12 +94,12 @@
         vertical-align: -0.125em;
     }
 
-    .speaker-talks li + li,
-    .speaker-list li + li {
+    .speaker-talks li+li,
+    .speaker-list li+li {
         margin-top: 0.5rem;
     }
 
-    .speaker-talks .is-cancelled > a {
+    .speaker-talks .is-cancelled>a {
         text-decoration: line-through;
     }
 
@@ -178,18 +178,41 @@
         --bs-avatar-color: var(--bs-white);
     }
 
-    .avatar-color-1 { --bs-avatar-bg: var(--bs-blue-700); }
-    .avatar-color-2 { --bs-avatar-bg: var(--bs-indigo-600); }
-    .avatar-color-3 { --bs-avatar-bg: var(--bs-violet-700); }
-    .avatar-color-4 { --bs-avatar-bg: var(--bs-purple-700); }
-    .avatar-color-5 { --bs-avatar-bg: var(--bs-pink-700); }
-    .avatar-color-6 { --bs-avatar-bg: var(--bs-red-700); }
-    .avatar-color-7 { --bs-avatar-bg: var(--bs-brown-700); }
-    .avatar-color-8 { --bs-avatar-bg: var(--bs-pewter-700); }
+    .avatar-color-1 {
+        --bs-avatar-bg: var(--bs-blue-700);
+    }
+
+    .avatar-color-2 {
+        --bs-avatar-bg: var(--bs-indigo-600);
+    }
+
+    .avatar-color-3 {
+        --bs-avatar-bg: var(--bs-violet-700);
+    }
+
+    .avatar-color-4 {
+        --bs-avatar-bg: var(--bs-purple-700);
+    }
+
+    .avatar-color-5 {
+        --bs-avatar-bg: var(--bs-pink-700);
+    }
+
+    .avatar-color-6 {
+        --bs-avatar-bg: var(--bs-red-700);
+    }
+
+    .avatar-color-7 {
+        --bs-avatar-bg: var(--bs-brown-700);
+    }
+
+    .avatar-color-8 {
+        --bs-avatar-bg: var(--bs-pewter-700);
+    }
 
     /* Smaller than Bootstrap's sizes, for the timeline. */
     .avatar-2xs,
-    .avatar-stack-2xs > .avatar {
+    .avatar-stack-2xs>.avatar {
         --bs-avatar-size: 1.125rem;
         --bs-avatar-border-width: 1px;
         --bs-avatar-status-size: 0.5rem;
@@ -414,6 +437,7 @@
 
     /* Narrow screens: one room at a time, swiped one by one. */
     @container (width < 36rem) {
+
         .timeline,
         .timeline-rooms {
             --timeline-room: calc(100cqi - var(--timeline-hours));
@@ -437,7 +461,7 @@
     }
 
     /* Once the names are in the day heading, the ones in the timeline only mark the snap points. */
-    .timeline-day.has-sticky-rooms .timeline > .timeline-room {
+    .timeline-day.has-sticky-rooms .timeline>.timeline-room {
         height: 0;
         padding-block: 0;
         visibility: hidden;
@@ -448,7 +472,7 @@
         grid-column: 1 / -1;
         border-top: 1px solid color-mix(in srgb, var(--bs-border-color) 60%, transparent);
 
-        & > span {
+        &>span {
             position: sticky;
             left: 0;
             z-index: 2;
@@ -495,9 +519,10 @@
             border-top: 2px solid var(--bs-danger-bg);
         }
 
-        & > span {
+        &>span {
             position: relative;
-            translate: 0 -50%;
+            translate: 0 calc(-50% - 2px);
+            /* factor in the border width */
         }
     }
 
@@ -603,7 +628,7 @@
         overflow-wrap: anywhere;
     }
 
-    .markdown > :last-child {
+    .markdown> :last-child {
         margin-bottom: 0;
     }
 
