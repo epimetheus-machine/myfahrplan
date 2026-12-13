@@ -291,6 +291,24 @@
         text-decoration: line-through;
     }
 
+    /* The now view: a line between the running talks and the next ones. */
+    .now-marker {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.25rem 0.5rem;
+        color: var(--bs-danger-fg);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+
+        &::after {
+            content: "";
+            flex: 1;
+            border-top: 2px solid currentColor;
+        }
+    }
+
     /*
      * Timeline: positions are set per page (schedule/_timeline.html.twig).
      * Only the page scrolls vertically; each day scrolls sideways.

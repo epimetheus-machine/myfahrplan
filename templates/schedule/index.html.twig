@@ -155,12 +155,20 @@
     {% if timeline is not null %}
         {{ include('schedule/_timeline.html.twig') }}
     {% else %}
+        {#- In the now view, a line between the running talks and the next ones. #}
+        {% set now_marked = not filter.now %}
         {% for day in view.days %}
             <section class="mb-5" aria-labelledby="day-{{ loop.index }}">
                 <h2 class="mb-3 day-heading" id="day-{{ loop.index }}">{{ day.date|format_date('full', timezone: 'UTC') }}{% if filter.now and loop.first %}{{ include('schedule/_now_time.html.twig') }}{% endif %}</h2>
                 <ol class="list-unstyled schedule-list">
                     {% for row in day.rows %}
                         {% set talk = row.talk %}
+                        {% if not now_marked and talk.startsAt > now %}
+                            {% set now_marked = true %}
+                            {% if not (loop.first and loop.parent.loop.first) %}
+                                <li class="now-marker"><span>{{ 'schedule.days.now'|trans }} · <time datetime="{{ now|date('c') }}">{{ now|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time></span></li>
+                            {% endif %}
+                        {% endif %}
                         {#- The mark color comes from the mark form (see app.css), so it follows htmx updates. -#}
                         <li class="talk-row{{ talk.cancelled ? ' is-cancelled' }}{{ row.favoriteSpeaker ? ' has-favorite-speaker' }}" id="talk-{{ talk.id }}">
                             <div class="talk-time">
