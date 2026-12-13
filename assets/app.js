@@ -214,3 +214,44 @@ for (const scroller of timelines) {
     scroller.closest('.timeline-day').classList.add('has-sticky-rooms');
     update();
 }
+
+/*
+ * Departure board: a title too long for its line runs like the running
+ * text, repeated and separated by "+++", at the same speed whatever its
+ * length. Checked again whenever the line changes width. Without
+ * JavaScript it ends in an ellipsis; with reduced motion it wraps.
+ */
+const marqueeSpeed = 50; // pixels per second
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+const runMarquee = (link) => {
+    link.dataset.title ??= link.textContent.trim();
+    const title = link.dataset.title;
+    link.classList.remove('is-running');
+    link.replaceChildren(title);
+    if (reducedMotion.matches || link.scrollWidth <= link.clientWidth) {
+        return;
+    }
+
+    const label = document.createElement('span');
+    label.className = 'visually-hidden';
+    label.textContent = title;
+    const track = document.createElement('span');
+    track.className = 'abfahrt-marquee';
+    track.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 2; i++) {
+        const copy = document.createElement('span');
+        copy.textContent = `${title} +++`;
+        track.append(copy);
+    }
+    link.replaceChildren(label, track);
+    link.classList.add('is-running');
+    track.style.setProperty('--abfahrt-marquee-duration', `${track.scrollWidth / 2 / marqueeSpeed}s`);
+};
+
+const marquees = document.querySelectorAll('[data-abfahrt-marquee]');
+if (marquees.length > 0) {
+    const observer = new ResizeObserver((entries) => entries.forEach((entry) => runMarquee(entry.target)));
+    marquees.forEach((link) => observer.observe(link));
+    reducedMotion.addEventListener('change', () => marquees.forEach(runMarquee));
+}

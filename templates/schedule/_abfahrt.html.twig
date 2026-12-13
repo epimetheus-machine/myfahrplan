@@ -1,0 +1,99 @@
+{#
+ # The Fahrplan view on the Now tab: a blue departure board, after the
+ # departure screens in German stations (see abfahrt.css).
+ # Variables: conference, fahrplan, filter, now, view.
+ #}
+{% set time_zone = conference.timeZone %}
+{#- The running text: the data's age, notices and the cancelled trains; each with an optional link. #}
+{% set messages = [] %}
+{% if conference.lastSuccessfulImportAt %}
+    {% set messages = messages|merge([{text: 'Datenstand ' ~ conference.lastSuccessfulImportAt|format_datetime(pattern: 'dd.MM.yyyy HH:mm', timezone: time_zone)}]) %}
+{% endif %}
+{#- An edge case for the 40th Chaos Communication Congress. #}
+{% if conference.slug == '40c3' %}
+    {% set messages = messages|merge([{text: 'Fahrradmitnahme nicht gestattet', href: 'https://events.ccc.de/congress/2026/infos/guide-moving.de/'}]) %}
+{% endif %}
+{% if view.runningCount is not null %}
+    {% set running = view.runningCount == 0 ? 'fahren gerade keine Züge' : (view.runningCount == 1 ? 'fährt gerade ein Zug' : 'fahren gerade ' ~ view.runningCount ~ ' Züge') %}
+    {% set main_stages = view.runningCount > 0 and view.runningMainStageCount is not null ? ', davon ' ~ view.runningMainStageCount ~ ' im Hauptprogramm' : '' %}
+    {% set messages = messages|merge([{text: 'Auf der Konferenz ' ~ running ~ main_stages ~ '.'}]) %}
+{% endif %}
+{% for section in fahrplan.sections %}
+    {% for row in section.rows|filter(row => row.talk.cancelled) %}
+        {% set messages = messages|merge([{text: row.trackCode ~ ' ' ~ row.trainNumber ~ ' nach ' ~ row.talk.title ~ ' fällt heute aus'}]) %}
+    {% endfor %}
+{% endfor %}
+{#- Shown only with reduced motion (see abfahrt.css). #}
+<div class="alert theme-info mb-3 abfahrt-reduced-motion" role="note">{{ 'schedule.abfahrt.reduced_motion'|trans }}</div>
+<div class="abfahrt" lang="de">
+    <div class="abfahrt-header">
+        <p class="abfahrt-title"><b>Abfahrt</b> <i lang="en">Departure</i></p>
+        <p class="abfahrt-station">{{ conference.title }}</p>
+        <time class="abfahrt-clock" datetime="{{ now|date('c') }}">{{ now|format_datetime(pattern: 'HH', timezone: time_zone) }}<span class="abfahrt-clock-colon">:</span>{{ now|format_datetime(pattern: 'mm', timezone: time_zone) }}</time>
+    </div>
+
+    {#- Twice, so the text runs on without a gap (see abfahrt.css). #}
+    <div class="abfahrt-ticker">
+        <div class="abfahrt-ticker-track">
+            {% for hidden in [false, true] %}
+                <p class="abfahrt-ticker-text"{% if hidden %} aria-hidden="true"{% endif %}>
+                    {%- for message in messages %}+++ {% if message.href is defined %}<a href="{{ message.href }}"{% if hidden %} tabindex="-1"{% endif %}>{{ message.text }}</a>{% else %}{{ message.text }}{% endif %} {% endfor -%}
+                </p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="abfahrt-heads" aria-hidden="true">
+        <div class="abfahrt-head-when"><span>Zug</span> <span class="abfahrt-head-time">Zeit</span></div>
+        <div class="abfahrt-head-route"><span>Über</span> <span>Ziel</span></div>
+        <div class="abfahrt-head-platform">Gleis</div>
+    </div>
+
+    {% if fahrplan.sections is empty %}
+        {#- Before, after or between talks: the board stays, with a note. #}
+        <div class="abfahrt-empty" role="status">
+            <p><b>Keine Abfahrten gefunden</b></p>
+            <p>Aktuell liegen keine Informationen zu geplanten Abfahrten innerhalb der nächsten {{ filter.hours == 1 ? 'Stunde' : filter.hours ~ ' Stunden' }} vor. Bitte versuchen Sie es später erneut.</p>
+        </div>
+    {% endif %}
+
+    {% for section in fahrplan.sections %}
+        {% for row in section.rows %}
+            {% set talk = row.talk %}
+            {#- Talks that already started have departed. #}
+            <div class="abfahrt-row{{ talk.cancelled ? ' is-cancelled' }}{{ talk.startsAt <= now ? ' is-departed' }}" id="fp-{{ talk.id }}">
+                <div class="abfahrt-when">
+                    <div class="abfahrt-train">
+                        <span class="abfahrt-train-name{{ row.mainStage ? ' is-main-stage' }}"><b title="{{ talk.track ?? 'Not a Track' }}">{{ row.trackCode }}</b>&#8239;{{ row.trainNumber }}</span>
+                    </div>
+                    <time class="abfahrt-time" datetime="{{ talk.startsAt|date('c') }}">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}</time>
+                </div>
+                <div class="abfahrt-route">
+                    {#- Notes and symbols in white boxes, above the via stations. #}
+                    {% if talk.cancelled or row.short or row.nightTrain or row.lettersOnly %}
+                        <span class="abfahrt-notes">
+                            {%- if talk.cancelled %}<span class="abfahrt-message">Fällt aus <i lang="en">Cancelled</i></span>{% endif -%}
+                            {%- if row.short %}<span class="abfahrt-symbol" title="S-Bahn">{{ ux_icon('fahrplan:s-bahn', {role: 'img', 'aria-label': 'S-Bahn'}) }}</span>{% endif -%}
+                            {%- if row.nightTrain %}<span class="abfahrt-symbol" title="Nachtzug">{{ ux_icon('lucide:bed', {role: 'img', 'aria-label': 'Nachtzug'}) }}</span>{% endif -%}
+                            {%- if row.lettersOnly %}<span class="abfahrt-symbol" title="Wagenreihung A–Z">{{ ux_icon('lucide:letters', {role: 'img', 'aria-label': 'Wagenreihung A–Z'}) }}</span>{% endif -%}
+                        </span>
+                    {% endif %}
+                    <span class="abfahrt-via">
+                        {%- if talk.persons is not empty -%}
+                            {#- Like via stations: each followed by a dash. #}
+                            {{ talk.persons|map(person => person.name)|join(' – ') }} –
+                        {%- else -%}
+                            ohne Halt
+                        {%- endif -%}
+                    </span>
+                    <a class="abfahrt-destination" href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}" data-talk-dialog data-abfahrt-marquee>{{ talk.title }}</a>
+                    {% if not talk.cancelled %}
+                        {% set arrival = talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) %}
+                        <span class="abfahrt-arrival">{{ talk.startsAt <= now ? 'Abgefahren, Ankunft ' ~ arrival : '→ ' ~ arrival }}</span>
+                    {% endif %}
+                </div>
+                <div class="abfahrt-platform"{% if talk.room %} title="{{ talk.room.name }}"{% endif %}>{% if row.platform %}<span class="visually-hidden">Gleis </span>{{ row.platform }}{% endif %}</div>
+            </div>
+        {% endfor %}
+    {% endfor %}
+</div>

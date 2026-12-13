@@ -1,0 +1,430 @@
+/*
+ * The Fahrplan view on the Now tab: a blue departure board, after the
+ * departure screens in German stations. Linked only on that view, and
+ * everything is scoped to .abfahrt. The board stays blue in light mode.
+ */
+@layer custom {
+    /* A note above the board, only for reduced motion: it doesn't run then. */
+    @media (prefers-reduced-motion: no-preference) {
+        .abfahrt-reduced-motion {
+            display: none;
+        }
+    }
+
+    .abfahrt {
+        --abfahrt-blue: #192176;
+        --abfahrt-hover: rgb(128 148 213);
+        --abfahrt-line: #fff;
+        --abfahrt-muted: rgb(255 255 255 / 0.75);
+        --abfahrt-main-stage: #444d60;
+        --abfahrt-train: #028485;
+        --abfahrt-row-columns: 7rem minmax(0, 1fr) 4rem;
+
+        display: flow-root;
+        padding-bottom: 1.5rem;
+        color-scheme: dark;
+        background: var(--abfahrt-blue);
+        color: #fff;
+        line-height: 1.25;
+
+        & p {
+            margin: 0;
+        }
+
+        & a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        /* Abfahrt, station and clock. */
+        & .abfahrt-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 0.25rem 1.5rem;
+            padding: 1rem clamp(0.75rem, 3vw, 1.5rem);
+        }
+
+        & .abfahrt-title {
+            font-size: 1.75rem;
+
+            & i {
+                font-weight: normal;
+                color: var(--abfahrt-muted);
+            }
+        }
+
+        & .abfahrt-station {
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+
+        & .abfahrt-clock {
+            margin-left: auto;
+            font-size: 1.75rem;
+            font-weight: bold;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* The colon blinks once a second. */
+        & .abfahrt-clock-colon {
+            animation: abfahrt-blink 1s steps(1, end) infinite;
+        }
+
+        /* The running text, in inverted colors. */
+        & .abfahrt-ticker {
+            container-type: inline-size;
+            overflow: hidden;
+            background: #fff;
+            color: var(--abfahrt-blue);
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        & .abfahrt-ticker-track {
+            display: flex;
+            width: max-content;
+            animation: abfahrt-ticker 45s linear infinite;
+
+            &:hover {
+                animation-play-state: paused;
+            }
+        }
+
+        & .abfahrt-ticker a:hover {
+            text-decoration: underline;
+        }
+
+        /* At least as wide as the board, so the second copy follows seamlessly. */
+        & .abfahrt-ticker-text {
+            min-width: 100cqi;
+            padding: 0.25rem 0;
+            padding-inline-start: clamp(0.75rem, 3vw, 1.5rem);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            & .abfahrt-clock-colon {
+                animation: none;
+            }
+
+            & .abfahrt-ticker {
+                white-space: normal;
+            }
+
+            & .abfahrt-ticker-track {
+                width: auto;
+                animation: none;
+            }
+
+            & .abfahrt-ticker-text[aria-hidden] {
+                display: none;
+            }
+
+            & .abfahrt-row .abfahrt-destination {
+                white-space: normal;
+            }
+        }
+
+        & .abfahrt-heads,
+        & .abfahrt-row {
+            display: grid;
+            grid-template-columns: var(--abfahrt-row-columns);
+            gap: 0 1.5rem;
+            padding-inline: clamp(0.75rem, 3vw, 1.5rem);
+        }
+
+        /* Lines below each column, with gaps between them, as on the screens. */
+        & .abfahrt-heads > *,
+        & .abfahrt-row > * {
+            border-bottom: 1px solid var(--abfahrt-line);
+        }
+
+        & .abfahrt-heads {
+            align-items: end;
+            padding-top: 1rem;
+            color: var(--abfahrt-muted);
+            font-size: 0.875rem;
+
+            & > * {
+                padding-bottom: 0.375rem;
+            }
+
+            & span {
+                display: block;
+            }
+        }
+
+        & .abfahrt-head-when,
+        & .abfahrt-when {
+            text-align: right;
+        }
+
+        /* The platform at the end. */
+        & .abfahrt-head-platform,
+        & .abfahrt-platform {
+            align-items: flex-end;
+            text-align: end;
+        }
+
+        /* A row: time, title and platform line up at the bottom. */
+        & .abfahrt-row {
+            align-items: end;
+
+            & > * {
+                align-self: stretch;
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-end;
+                padding: 1rem 0 0.5rem;
+            }
+        }
+
+        /* The train above the time. */
+        & .abfahrt-when {
+            align-items: flex-end;
+            gap: 0.25rem;
+        }
+
+        & .abfahrt-time {
+            font-size: 1.75rem;
+            font-weight: bold;
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        & .abfahrt-train {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            font-size: 0.875rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Trains in a teal box, like regional trains on the screens. */
+        & .abfahrt-train-name {
+            padding: 0.0625rem 0.375rem;
+            border-radius: 0.25rem;
+            background: var(--abfahrt-train);
+            color: #fff;
+        }
+
+        /* Main stages: long-distance trains, in a gray box. */
+        & .abfahrt-train-name.is-main-stage {
+            background: var(--abfahrt-main-stage);
+        }
+
+        & .abfahrt-route {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        /* Above the destination: the persons on the way. */
+        & .abfahrt-via {
+            color: var(--abfahrt-muted);
+        }
+
+        /* On one line; too long, it runs (see app.js), else it ends in an ellipsis. */
+        & .abfahrt-destination {
+            min-width: 0;
+            overflow: hidden;
+            font-size: 1.75rem;
+            font-weight: 500;
+            line-height: 1.15;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+
+            &.is-running {
+                text-overflow: clip;
+            }
+
+            &:hover,
+            &:focus-visible {
+                color: var(--abfahrt-hover);
+            }
+        }
+
+        /* No departures: a white box in the middle. */
+        & .abfahrt-empty {
+            width: min(36rem, 100% - 2 * clamp(0.75rem, 3vw, 1.5rem));
+            margin: 2rem auto;
+            padding: 1.25rem 1.5rem;
+            border-radius: 0.75rem;
+            background: #fff;
+            color: var(--abfahrt-blue);
+            text-align: center;
+
+            & b {
+                display: block;
+                margin-bottom: 0.5rem;
+                font-size: 1.25rem;
+            }
+        }
+
+        /* Departed: the time in a white box. */
+        & .is-departed .abfahrt-time {
+            padding: 0 0.25rem;
+            background: #fff;
+            color: var(--abfahrt-blue);
+        }
+
+        & .abfahrt-marquee {
+            display: inline-flex;
+            animation: abfahrt-ticker var(--abfahrt-marquee-duration, 20s) linear infinite;
+
+            & > span {
+                padding-inline-end: 0.3em;
+            }
+
+            &:hover {
+                animation-play-state: paused;
+            }
+        }
+
+        /* Below the destination: when it arrives. */
+        & .abfahrt-arrival {
+            margin-top: 0.125rem;
+            color: var(--abfahrt-muted);
+            font-size: 0.875rem;
+        }
+
+        /* Notes and symbols above the via stations, in boxes like on the screens. */
+        & .abfahrt-notes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        & .abfahrt-message,
+        & .abfahrt-symbol {
+            display: inline-flex;
+            align-items: center;
+            height: 1.75rem;
+            padding: 0 0.25rem;
+        }
+
+        & .abfahrt-message {
+            padding-inline: 0.375rem;
+            background: #fff;
+            color: var(--abfahrt-blue);
+            font-weight: bold;
+        }
+
+        /* Symbols: white, with a white border. */
+        & .abfahrt-symbol {
+            border: 1px solid #fff;
+            color: #fff;
+        }
+
+        & .abfahrt-symbol svg {
+            display: block;
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+
+        & .is-cancelled {
+            & .abfahrt-time,
+            & .abfahrt-destination {
+                text-decoration: line-through;
+            }
+        }
+
+        & .abfahrt-platform {
+            font-size: 1.75rem;
+            font-weight: bold;
+            line-height: 1.1;
+        }
+
+        /* Phones: one column, the train above time and platform, then the route. */
+        @media (width < 36rem) {
+            & .abfahrt-heads,
+            & .abfahrt-row {
+                grid-template-columns: minmax(0, 1fr) auto;
+            }
+
+            & .abfahrt-heads .abfahrt-head-time,
+            & .abfahrt-head-route {
+                display: none;
+            }
+
+            & .abfahrt-head-when {
+                text-align: left;
+            }
+
+            & .abfahrt-heads {
+                border-bottom: 1px solid var(--abfahrt-line);
+
+                & > * {
+                    border-bottom: 0;
+                }
+            }
+
+            & .abfahrt-row {
+                grid-template-areas:
+                    "notes notes"
+                    "train train"
+                    "time platform"
+                    "via via"
+                    "destination destination"
+                    "arrival arrival";
+                padding-block: 1rem 0.75rem;
+                border-bottom: 1px solid var(--abfahrt-line);
+
+                & > * {
+                    padding: 0;
+                    border-bottom: 0;
+                }
+
+                & .abfahrt-when,
+                & .abfahrt-route {
+                    display: contents;
+                }
+            }
+
+            & .abfahrt-train {
+                grid-area: train;
+                align-items: flex-start;
+                margin-bottom: 0.25rem;
+            }
+
+            & .abfahrt-time {
+                grid-area: time;
+                justify-self: start;
+            }
+
+            & .abfahrt-platform {
+                grid-area: platform;
+                justify-self: end;
+            }
+
+            & .abfahrt-via {
+                grid-area: via;
+                margin-top: 0.5rem;
+            }
+
+            & .abfahrt-destination {
+                grid-area: destination;
+            }
+
+            & .abfahrt-notes {
+                grid-area: notes;
+            }
+
+            & .abfahrt-arrival {
+                grid-area: arrival;
+            }
+        }
+    }
+
+    @keyframes abfahrt-blink {
+        50% {
+            opacity: 0;
+        }
+    }
+
+    @keyframes abfahrt-ticker {
+        to {
+            transform: translateX(-50%);
+        }
+    }
+}

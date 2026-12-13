@@ -181,6 +181,83 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorNotExists('link[href*="fahrplan"]');
     }
 
+    public function testAbfahrtView(): void
+    {
+        [$client] = $this->setUpConference();
+        // 10:15 in the conference's time zone: the opening runs until 10:30, the next talk starts at 11:00.
+        self::mockTime('2026-08-14 08:15:00 UTC');
+
+        // On the now tab, the Fahrplan view is a departure board.
+        $crawler = $client->request('GET', self::SCHEDULE.'?day=now&stages=all&view=fahrplan');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('link[href*="abfahrt"][rel="stylesheet"]');
+        self::assertSelectorNotExists('link[href*="fahrplan.css"]');
+        self::assertSelectorNotExists('.fahrplan');
+        self::assertSelectorTextSame('.abfahrt-clock', '10:15');
+        // A note for reduced motion, shown by abfahrt.css.
+        self::assertSelectorTextContains('.abfahrt-reduced-motion', 'missing the real experience of the German Abfahrttafel');
+        self::assertSame(
+            ['CMM 101 10:00 Alice Example – Opening Ceremony Abgefahren, Ankunft 10:30 Gleis 1', 'SCN 102 11:00 Bob Builder – Carol Example – Mapping the Rails → 12:00 Gleis 2'],
+            $crawler->filter('.abfahrt-row')->each(static fn ($node): string => trim(preg_replace('/\s+/u', ' ', $node->text()) ?? '')),
+        );
+        self::assertSelectorExists('.abfahrt-row .abfahrt-platform[title="Hall A"]');
+        // The opening has departed.
+        self::assertSame(['Opening Ceremony'], $crawler->filter('.abfahrt-row.is-departed .abfahrt-destination')->each(static fn ($node): string => $node->text()));
+        // The running text, twice for the loop, but read once.
+        self::assertSame(1, $crawler->filter('.abfahrt-ticker-text:not([aria-hidden])')->count());
+        self::assertStringStartsWith('+++ Datenstand ', $crawler->filter('.abfahrt-ticker-text')->text());
+        // A notice only for the 40th Congress.
+        self::assertSelectorNotExists('.abfahrt-ticker a');
+
+        // How many talks are running, whatever the filter.
+        self::assertStringContainsString('+++ Auf der Konferenz fährt gerade ein Zug.', $crawler->filter('.abfahrt-ticker-text')->text());
+        $client->request('GET', self::SCHEDULE.'?day=now&q=nothing&view=fahrplan');
+        self::assertStringContainsString('fährt gerade ein Zug.', $client->getCrawler()->filter('.abfahrt-ticker-text')->text());
+        // With some rooms as main stages, how many on them.
+        $hallA = self::entityManager()->getRepository(Room::class)->findOneBy(['name' => 'Hall A']);
+        self::assertNotNull($hallA);
+        $hallA->setMainStage(true);
+        self::entityManager()->flush();
+        $client->request('GET', self::SCHEDULE.'?day=now&stages=all&view=fahrplan');
+        self::assertStringContainsString('fährt gerade ein Zug, davon 1 im Hauptprogramm.', $client->getCrawler()->filter('.abfahrt-ticker-text')->text());
+
+        // Between talks: no departures, but the board and its heads stay.
+        self::mockTime('2026-08-14 12:30:00 UTC');
+        $client->request('GET', self::SCHEDULE.'?day=now&stages=all&view=fahrplan');
+        self::assertSelectorNotExists('.abfahrt-row');
+        self::assertSelectorExists('.abfahrt-heads');
+        self::assertSelectorTextSame('.abfahrt-empty', 'Keine Abfahrten gefunden Aktuell liegen keine Informationen zu geplanten Abfahrten innerhalb der nächsten Stunde vor. Bitte versuchen Sie es später erneut.');
+        self::assertSelectorTextNotContains('main', 'No talks are running right now');
+        self::assertSelectorTextContains('.abfahrt-ticker-text', 'Auf der Konferenz fahren gerade keine Züge.');
+        // Before the conference, too, over the hours loaded.
+        self::mockTime('2026-07-14 06:30:00 UTC');
+        $client->request('GET', self::SCHEDULE.'?day=now&hours=2&stages=all&view=fahrplan');
+        self::assertSelectorTextContains('.abfahrt-empty', 'innerhalb der nächsten 2 Stunden');
+        self::assertSelectorTextNotContains('main', 'The first talk starts');
+        self::mockTime('2026-08-14 08:15:00 UTC');
+
+        // A cancelled talk, shown because it is marked, is in the running text.
+        $client->submit($client->request('GET', self::SCHEDULE.'?q=rails')->filter('.talk-row button[value="maybe"]')->form());
+        ScheduleServer::queueFixture('example.xml', ['5f3c1e2a-7b8d-4c9e-a0f1-000000000102' => '5f3c1e2a-7b8d-4c9e-a0f1-000000000202']);
+        $conference = self::entityManager()->getRepository(Conference::class)->findOneBy(['slug' => 'excamp26']);
+        self::assertNotNull($conference);
+        self::getContainer()->get(ScheduleImporter::class)->import($conference, ImportTrigger::Manual);
+        $crawler = $client->request('GET', self::SCHEDULE.'?day=now&stages=all&view=fahrplan');
+        self::assertSelectorTextContains('.abfahrt-row.is-cancelled', 'Fällt aus');
+        self::assertStringEndsWith('+++ SCN 102 nach Mapping the Rails fällt heute aus', $crawler->filter('.abfahrt-ticker-text')->text());
+    }
+
+    public function testAbfahrtNoticeAtTheCongress(): void
+    {
+        [$client] = $this->setUpConference(['<acronym>excamp26</acronym>' => '<acronym>40c3</acronym>']);
+        self::mockTime('2026-08-14 08:15:00 UTC');
+
+        $client->request('GET', '/conferences/40c3?day=now&view=fahrplan');
+        self::assertSelectorTextSame('.abfahrt-ticker-text:not([aria-hidden]) a[href="https://events.ccc.de/congress/2026/infos/guide-moving.de/"]', 'Fahrradmitnahme nicht gestattet');
+        // The copy for the loop is out of the tab order.
+        self::assertSelectorExists('.abfahrt-ticker-text[aria-hidden] a[tabindex="-1"]');
+    }
+
     public function testDayTabs(): void
     {
         [$client] = $this->setUpConference();

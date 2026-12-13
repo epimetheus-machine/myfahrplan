@@ -119,6 +119,17 @@ final class ScheduleViewBuilder
             $moreHours = $moreHours > ScheduleFilter::MAX_HOURS ? null : $moreHours;
         }
 
+        // The now view: how many talks are running, whatever the filter; on main stages if only some rooms are.
+        $runningCount = null;
+        $runningMainStageCount = null;
+        if ($filter->isNow() && null !== $now) {
+            $running = array_filter($rows, static fn (ScheduleRow $row): bool => !$row->talk->isCancelled() && $row->talk->getStartsAt() <= $now && $row->talk->getEndsAt() > $now);
+            $runningCount = \count($running);
+            if ($hasMainStages && [] !== array_filter($rooms, static fn (Room $room): bool => !$room->isMainStage())) {
+                $runningMainStageCount = \count(array_filter($running, static fn (ScheduleRow $row): bool => true === $row->talk->getRoom()?->isMainStage()));
+            }
+        }
+
         ksort($byDay);
         ksort($days);
         usort($rooms, static fn (Room $a, Room $b): int => [$a->getPosition(), $a->getName()] <=> [$b->getPosition(), $b->getName()]);
@@ -139,6 +150,8 @@ final class ScheduleViewBuilder
             firstStart: $firstStart,
             lastEnd: $lastEnd,
             moreHours: $moreHours,
+            runningCount: $runningCount,
+            runningMainStageCount: $runningMainStageCount,
         );
     }
 
