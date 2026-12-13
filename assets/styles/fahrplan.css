@@ -173,14 +173,15 @@
             color: var(--fahrplan-red);
         }
 
+        /* Long words break anywhere rather than push the platform away. */
+        & .fahrplan-route {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
         & .fahrplan-destination {
             font-weight: bold;
             font-size: 1rem;
-        }
-
-        /* Keeps the stop symbol on the line of the title's last word. */
-        & .fahrplan-last-word {
-            white-space: nowrap;
         }
 
         & .fahrplan-stop {

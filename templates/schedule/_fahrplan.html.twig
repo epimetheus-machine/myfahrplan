@@ -42,8 +42,7 @@
                         {%- if row.short %}<span class="fahrplan-s-bahn" title="S-Bahn">{{ ux_icon('fahrplan:s-bahn', {role: 'img', 'aria-label': 'S-Bahn'}) }}</span>{% endif -%}
                     </div>
                     <div class="fahrplan-route">
-                        {% set words = talk.title|split(' ') %}
-                        <a class="fahrplan-destination" href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}" data-talk-dialog>{{ words|slice(0, -1)|join(' ') }} <span class="fahrplan-last-word">{{ words|last }}&#8239;{{ ux_icon('lucide:circle-dot', {class: 'fahrplan-stop', 'aria-hidden': 'true'}) }}</span></a>
+                        <a class="fahrplan-destination" href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}" data-talk-dialog>{{ talk.title }} {{ ux_icon('lucide:circle-dot', {class: 'fahrplan-stop', 'aria-hidden': 'true'}) }}</a>
                         {% if talk.cancelled %}<span class="fahrplan-cancelled">Fällt aus <i lang="en">Cancelled</i></span>{% endif %}
                         <span class="fahrplan-stations">
                             {%- if talk.persons is not empty -%}
