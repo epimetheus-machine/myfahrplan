@@ -1,7 +1,7 @@
 {#
  # The Fahrplan view on the Now tab: a blue departure board, after the
  # departure screens in German stations (see abfahrt.css).
- # Variables: conference, fahrplan, now.
+ # Variables: conference, fahrplan, filter, now.
  #}
 {% set time_zone = conference.timeZone %}
 {#- The running text: a welcome, the cancelled trains and the data's age. #}
@@ -35,6 +35,14 @@
         <div class="abfahrt-head-route"><span>Über</span> <span>Ziel</span></div>
         <div class="abfahrt-head-platform">Gleis</div>
     </div>
+
+    {% if fahrplan.sections is empty %}
+        {#- Before, after or between talks: the board stays, with a note. #}
+        <div class="abfahrt-empty" role="status">
+            <p><b>Keine Abfahrten gefunden</b></p>
+            <p>Aktuell liegen keine Informationen zu geplanten Abfahrten innerhalb der nächsten {{ filter.hours == 1 ? 'Stunde' : filter.hours ~ ' Stunden' }} vor. Bitte versuchen Sie es später erneut.</p>
+        </div>
+    {% endif %}
 
     {% for section in fahrplan.sections %}
         {% for row in section.rows %}

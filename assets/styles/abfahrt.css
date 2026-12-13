@@ -13,6 +13,7 @@
         --abfahrt-train: #028485;
         --abfahrt-row-columns: 7rem 1fr 4rem;
 
+        display: flow-root;
         color-scheme: dark;
         background: var(--abfahrt-blue);
         color: #fff;
@@ -243,6 +244,23 @@
         & .abfahrt-row:has(.abfahrt-destination:focus-visible) {
             outline: 2px solid #fff;
             outline-offset: -2px;
+        }
+
+        /* No departures: a white box in the middle. */
+        & .abfahrt-empty {
+            width: min(36rem, 100% - 2 * clamp(0.75rem, 3vw, 1.5rem));
+            margin: 2rem auto;
+            padding: 1.25rem 1.5rem;
+            border-radius: 0.75rem;
+            background: #fff;
+            color: var(--abfahrt-blue);
+            text-align: center;
+
+            & b {
+                display: block;
+                margin-bottom: 0.5rem;
+                font-size: 1.25rem;
+            }
         }
 
         /* Departed: the time in a white box. */

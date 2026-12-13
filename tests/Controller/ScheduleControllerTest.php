@@ -205,6 +205,20 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSame(1, $crawler->filter('.abfahrt-ticker-text:not([aria-hidden])')->count());
         self::assertStringStartsWith('+++ Willkommen in Example Camp 2026 +++ Datenstand ', $crawler->filter('.abfahrt-ticker-text')->text());
 
+        // Between talks: no departures, but the board and its heads stay.
+        self::mockTime('2026-08-14 12:30:00 UTC');
+        $client->request('GET', self::SCHEDULE.'?day=now&stages=all&view=fahrplan');
+        self::assertSelectorNotExists('.abfahrt-row');
+        self::assertSelectorExists('.abfahrt-heads');
+        self::assertSelectorTextSame('.abfahrt-empty', 'Keine Abfahrten gefunden Aktuell liegen keine Informationen zu geplanten Abfahrten innerhalb der nächsten Stunde vor. Bitte versuchen Sie es später erneut.');
+        self::assertSelectorTextNotContains('main', 'No talks are running right now');
+        // Before the conference, too, over the hours loaded.
+        self::mockTime('2026-07-14 06:30:00 UTC');
+        $client->request('GET', self::SCHEDULE.'?day=now&hours=2&stages=all&view=fahrplan');
+        self::assertSelectorTextContains('.abfahrt-empty', 'innerhalb der nächsten 2 Stunden');
+        self::assertSelectorTextNotContains('main', 'The first talk starts');
+        self::mockTime('2026-08-14 08:15:00 UTC');
+
         // A cancelled talk, shown because it is marked, is in the running text.
         $client->submit($client->request('GET', self::SCHEDULE.'?q=rails')->filter('.talk-row button[value="maybe"]')->form());
         ScheduleServer::queueFixture('example.xml', ['5f3c1e2a-7b8d-4c9e-a0f1-000000000102' => '5f3c1e2a-7b8d-4c9e-a0f1-000000000202']);

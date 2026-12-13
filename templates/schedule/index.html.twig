@@ -144,7 +144,8 @@
         <span class="fg-2 ms-auto" role="status">{{ 'schedule.count'|trans({shown: view.shownCount, total: view.totalCount}) }}</span>
     </div>
 
-    {% if view.days is empty %}
+    {#- The departure board says so itself. #}
+    {% if view.days is empty and not (filter.now and fahrplan) %}
         {% if view.totalCount == 0 %}
             <p class="fg-2">{{ 'schedule.empty'|trans }}</p>
         {% elseif filter.now and (now < view.firstStart or now >= view.lastEnd) %}
