@@ -19,50 +19,70 @@
     <body data-login-path="{{ path('app_login') }}">
         <div class="app-shell">
             <header class="border-bottom">
-                <nav class="navbar navbar-expand" aria-label="{{ 'nav.label'|trans }}">
-                    <div class="xl:container flex-wrap">
+                <nav class="navbar" aria-label="{{ 'nav.label'|trans }}">
+                    <div class="xl:container">
                         <a class="navbar-brand icon-link" href="{{ path('app_home') }}">
                             {{ ux_icon('lucide:calendar-check') }}
                             {{ 'app.name'|trans }}
                         </a>
-                        <ul class="navbar-nav ms-auto">
-                            {% if app.user %}
-                                {% set unread_notifications = unread_notification_count() %}
-                                <li class="nav-item">
-                                    <a class="nav-link nav-notifications" href="{{ path('app_notifications') }}" title="{{ 'nav.notifications'|trans }}"{% if app.current_route == 'app_notifications' %} aria-current="page"{% endif %}>
-                                        {{ ux_icon('lucide:bell', {'aria-hidden': 'true'}) }}
-                                        <span class="visually-hidden">{{ 'nav.notifications'|trans }}</span>
-                                        {% if unread_notifications > 0 %}<span class="badge badge-solid theme-primary">{{ unread_notifications }}<span class="visually-hidden"> {{ 'nav.notifications_unread'|trans }}</span></span>{% endif %}
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ path('app_speakers') }}">{{ 'nav.speakers'|trans }}</a>
-                                </li>
-                                <li class="nav-item">
-                                    <button class="nav-link" type="button" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">{{ app.user.displayName }} {{ ux_icon('lucide:chevron-down', {'aria-hidden': 'true'}) }}</button>
-                                    <div class="menu">
-                                        <a class="menu-item" href="{{ path('app_account') }}"{% if app.current_route == 'app_account' %} aria-current="page"{% endif %}>{{ 'nav.settings'|trans }}</a>
-                                        {% if is_granted('ROLE_ADMIN') %}
-                                            <a class="menu-item" href="{{ path('app_admin_conferences') }}">{{ 'nav.admin'|trans }}</a>
-                                        {% endif %}
-                                        <hr class="menu-divider">
-                                        <form method="post" action="{{ path('app_logout') }}">
-                                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
-                                            <button class="menu-item" type="submit">{{ ux_icon('lucide:log-out', {'aria-hidden': 'true'}) }} {{ 'nav.logout'|trans }}</button>
-                                        </form>
-                                    </div>
-                                </li>
-                            {% else %}
-                                {% if registration_mode.allowsOpenRegistration() %}
+                        <div class="d-flex align-items-center gap-2">
+                            <ul class="navbar-nav flex-row">
+                                {% if app.user %}
+                                    {% set unread_notifications = unread_notification_count() %}
                                     <li class="nav-item">
-                                        <a class="nav-link" href="{{ path('app_register') }}">{{ 'nav.register'|trans }}</a>
+                                        <a class="nav-link nav-notifications" href="{{ path('app_notifications') }}" title="{{ 'nav.notifications'|trans }}"{% if app.current_route == 'app_notifications' %} aria-current="page"{% endif %}>
+                                            {{ ux_icon('lucide:bell', {'aria-hidden': 'true'}) }}
+                                            <span class="visually-hidden">{{ 'nav.notifications'|trans }}</span>
+                                            {% if unread_notifications > 0 %}<span class="badge badge-solid theme-primary">{{ unread_notifications }}<span class="visually-hidden"> {{ 'nav.notifications_unread'|trans }}</span></span>{% endif %}
+                                        </a>
+                                    </li>
+                                {% else %}
+                                    {% if registration_mode.allowsOpenRegistration() %}
+                                        <li class="nav-item">
+                                            <a class="nav-link" href="{{ path('app_register') }}">{{ 'nav.register'|trans }}</a>
+                                        </li>
+                                    {% endif %}
+                                    <li class="nav-item">
+                                        <a class="nav-link" href="{{ path('app_login') }}">{{ 'nav.login'|trans }}</a>
                                     </li>
                                 {% endif %}
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ path('app_login') }}">{{ 'nav.login'|trans }}</a>
-                                </li>
+                            </ul>
+                            {% if app.user %}
+                                <button class="btn-icon navbar-toggler" type="button" data-bs-toggle="drawer" data-bs-target="#nav-drawer" aria-controls="nav-drawer" aria-label="{{ 'nav.open_menu'|trans }}">
+                                    <span class="navbar-toggler-icon" aria-hidden="true"></span>
+                                </button>
+                                <dialog class="drawer drawer-end" id="nav-drawer" aria-labelledby="nav-drawer-title">
+                                    <div class="drawer-header">
+                                        <div class="drawer-title" id="nav-drawer-title">{{ app.user.displayName }}</div>
+                                        <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="{{ 'nav.close_menu'|trans }}"></button>
+                                    </div>
+                                    <div class="drawer-body">
+                                        <ul class="navbar-nav">
+                                            <li class="nav-item">
+                                                <a class="nav-link" href="{{ path('app_speakers') }}"{% if app.current_route == 'app_speakers' %} aria-current="page"{% endif %}>{{ 'nav.speakers'|trans }}</a>
+                                            </li>
+                                            <li class="nav-item">
+                                                <a class="nav-link" href="{{ path('app_account') }}"{% if app.current_route == 'app_account' %} aria-current="page"{% endif %}>{{ 'nav.settings'|trans }}</a>
+                                            </li>
+                                            {% if is_granted('ROLE_ADMIN') %}
+                                                <li class="nav-item">
+                                                    <a class="nav-link" href="{{ path('app_admin_conferences') }}">{{ 'nav.admin'|trans }}</a>
+                                                </li>
+                                            {% endif %}
+                                        </ul>
+                                        <hr class="my-2">
+                                        <form method="post" action="{{ path('app_logout') }}">
+                                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                                            <ul class="navbar-nav">
+                                                <li class="nav-item">
+                                                    <button class="nav-link" type="submit">{{ ux_icon('lucide:log-out', {'aria-hidden': 'true'}) }} {{ 'nav.logout'|trans }}</button>
+                                                </li>
+                                            </ul>
+                                        </form>
+                                    </div>
+                                </dialog>
                             {% endif %}
-                        </ul>
+                        </div>
                     </div>
                 </nav>
             </header>

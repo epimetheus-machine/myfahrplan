@@ -10,6 +10,8 @@ nav:
     register: Register
     admin: Admin
     settings: Settings
+    open_menu: Open menu
+    close_menu: Close menu
     speakers: Speakers
     notifications: Notifications
     notifications_unread: unread

@@ -38,7 +38,7 @@ final class RegistrationControllerTest extends WebTestCase
 
         $client->followRedirect();
         self::assertSelectorTextContains('.alert', 'Your account has been created.');
-        self::assertSelectorTextContains('nav [data-bs-toggle="menu"]', 'Grace');
+        self::assertSelectorTextContains('#nav-drawer-title', 'Grace');
 
         $user = self::findUser('grace@example.org');
         self::assertNotNull($user);
