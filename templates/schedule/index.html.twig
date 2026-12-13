@@ -48,7 +48,7 @@
             <div class="card-body">
             {% if timeline is not null %}<input type="hidden" name="view" value="timeline">{% endif %}
             <label class="form-label" for="filter-q">{{ 'schedule.filter.search'|trans }}</label>
-            <input class="form-control form-control-sm" id="filter-q" type="search" name="q" value="{{ filter.query }}">
+            <input class="form-control form-control-sm" id="filter-q" type="search" name="q" value="{{ filter.query }}" placeholder="{{ 'schedule.filter.search_placeholder'|trans }}">
             <div class="row gy-3 align-items-start mt-3">
                 <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
                     <label class="form-label" for="filter-mark">{{ 'schedule.filter.mark'|trans }}</label>

@@ -115,6 +115,7 @@ schedule:
     filter:
         label: Search and filter
         search: Search
+        search_placeholder: Title, speaker, track, abstract or description
         day: Day
         mark: Your marks
         room: Room
