@@ -204,6 +204,16 @@ docker compose exec php sh -c 'bin/console doctrine:database:create --env=test -
 Xdebug is installed in the dev image and off by default; start with
 `XDEBUG_MODE=debug docker compose up --wait` to enable it.
 
+To try out what depends on the time, like the schedule's Now tab or the
+current conference day, outside a conference, set `APP_NOW` to the moment the
+app should see. Time then stands still at that moment, in the web server only:
+
+```bash
+APP_NOW='2026-12-28 14:20 Europe/Berlin' docker compose up --wait
+```
+
+Run `docker compose up --wait` without it to get the real time back.
+
 For personal changes to the setup (other ports, extra volumes, …), create a
 `compose.override.yaml`. It is ignored by git. Add it to `COMPOSE_FILE`:
 

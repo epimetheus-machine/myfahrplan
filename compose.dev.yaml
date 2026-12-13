@@ -22,6 +22,8 @@ services:
       FRANKENPHP_WORKER_CONFIG: watch
       # See https://xdebug.org/docs/all_settings#mode
       XDEBUG_MODE: ${XDEBUG_MODE:-off}
+      # Sets the app's time, e.g. "2026-12-28 14:20 Europe/Berlin", see README.md.
+      APP_NOW: ${APP_NOW:-}
     extra_hosts:
       # Ensure that host.docker.internal is correctly defined on Linux
       - host.docker.internal:host-gateway
