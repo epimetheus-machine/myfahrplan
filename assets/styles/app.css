@@ -463,33 +463,42 @@
 
     /* The now view: the current hour, behind the talks. */
     .timeline-hour.is-now,
-    .timeline-hour.is-now > span {
+    .timeline-hour.is-now > span,
+    .timeline-now-label > span {
         background-color: color-mix(in srgb, var(--bs-danger-fg) 5%, var(--bs-bg-body));
     }
 
-    /* The now view: a line at the current time, across the rooms. */
-    .timeline-now {
-        grid-column: 1 / -1;
-        position: relative;
-        z-index: 3;
+    /*
+     * The now view: a line at the current time across the rooms, behind the
+     * talks, so it doesn't strike through them; the time in the hours column.
+     */
+    .timeline-now,
+    .timeline-now-label {
         height: 0;
-        border-top: 2px solid var(--bs-danger-fg);
         translate: 0 calc(var(--now-offset, 0) * var(--timeline-slot) - 1px);
         pointer-events: none;
+    }
 
-        /* The time in the hours column, on the line. */
+    .timeline-now {
+        grid-column: 2 / -1;
+        border-top: 2px solid var(--bs-danger-fg);
+    }
+
+    .timeline-now-label {
+        grid-column: 1;
+        position: sticky;
+        left: 0;
+        /* Above the hours. */
+        z-index: 3;
+
         & > span {
-            position: sticky;
-            left: 0;
             display: block;
-            width: var(--timeline-hours);
             padding-inline: 0.375rem;
             translate: 0 -50%;
             color: var(--bs-danger-fg);
             font-size: 0.8125rem;
             font-weight: 600;
             font-variant-numeric: tabular-nums;
-            background-color: var(--bs-bg-body);
         }
     }
 

@@ -227,7 +227,7 @@ final class ScheduleControllerTest extends WebTestCase
         $client->request('GET', self::SCHEDULE.'?day=now&view=timeline');
         self::assertSelectorTextSame('.day-heading', 'Friday, August 14, 2026 · 10:15');
         // A line at the current time, labelled in the hours column.
-        self::assertSelectorTextSame('#timeline-1 > .timeline-now', '10:15');
+        self::assertSelectorTextSame('#timeline-1 > .timeline-now-label', '10:15');
         // The current hour has a background.
         self::assertSelectorTextSame('#timeline-1 > .timeline-hour.is-now', '10:00');
 

@@ -17,7 +17,7 @@
 {%- set now_slot = now_slot >= 0 and now_slot < (timeline|first).slotCount ? now_slot : null %}
 <style nonce="{{ csp_nonce() }}">
     {%- if now_slot is not null %}
-        #timeline-1 > .timeline-now { grid-row: {{ now_slot|round(0, 'floor') + 2 }}; --now-offset: {{ now_slot - now_slot|round(0, 'floor') }}; }
+        #timeline-1 > .timeline-now, #timeline-1 > .timeline-now-label { grid-row: {{ now_slot|round(0, 'floor') + 2 }}; --now-offset: {{ now_slot - now_slot|round(0, 'floor') }}; }
     {%- endif %}
     {%- for day in timeline %}
         {%- set d = loop.index %}
@@ -59,7 +59,8 @@
                     <div class="timeline-hour timeline-hour-{{ loop.index }}{{ loop.index == now_hour ? ' is-now' }}" aria-hidden="true"><span>{{ hour|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
                 {% endfor %}
                 {% if loop.first and now_slot is not null %}
-                    <div class="timeline-now" aria-hidden="true"><span>{{ now|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
+                    <div class="timeline-now" aria-hidden="true"></div>
+                    <div class="timeline-now-label" aria-hidden="true"><span>{{ now|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
                 {% endif %}
                 {% for item in day.items %}
                     {% set row = item.row %}
