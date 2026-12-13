@@ -63,6 +63,12 @@
             margin-bottom: 0.5rem;
         }
 
+        & .fahrplan-valid {
+            display: flex;
+            gap: 0.375rem;
+            font-size: 0.875rem;
+        }
+
         & .fahrplan-title {
             display: flex;
             flex-wrap: wrap;

@@ -6,8 +6,12 @@
  #}
 {% set time_zone = conference.timeZone %}
 <div class="fahrplan" lang="de">
-    {% if conference.startDate and conference.endDate %}
-        <p class="fahrplan-dates">{{ conference.startDate|date('d.m.Y', 'UTC') }}{% if conference.endDate != conference.startDate %} – {{ conference.endDate|date('d.m.Y', 'UTC') }}{% endif %}</p>
+    {#- Valid on the day shown, or for the whole conference. #}
+    {% set valid_on = filter.now ? now|date('Y-m-d', time_zone) : filter.day %}
+    {% if valid_on is null and conference.startDate and conference.endDate and conference.startDate != conference.endDate %}
+        <p class="fahrplan-dates"><span class="fahrplan-valid"><b>Gültig vom</b> <i lang="en">Valid from</i></span>{{ conference.startDate|date('d.m.Y', 'UTC') }} – {{ conference.endDate|date('d.m.Y', 'UTC') }}</p>
+    {% elseif valid_on ?? conference.startDate %}
+        <p class="fahrplan-dates"><span class="fahrplan-valid"><b>Gültig am</b> <i lang="en">Valid on</i></span>{{ (valid_on ?? conference.startDate)|date('d.m.Y', 'UTC') }}</p>
     {% endif %}
     <p class="fahrplan-title">
         <span class="fahrplan-departure"><b>Abfahrt</b> <i lang="en">Departure</i> <i lang="fr">Départ</i></span>

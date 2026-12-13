@@ -161,9 +161,14 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorExists('.fahrplan-row .fahrplan-train b[title="Community"]');
         // The platform's room.
         self::assertSelectorExists('.fahrplan-row .fahrplan-platform[title="Hall A"]');
+        self::assertSelectorTextSame('.fahrplan-dates', 'Gültig vom Valid from14.08.2026 – 15.08.2026');
         // The filter form and the tabs keep the view.
         self::assertSelectorExists('form[role="search"] input[name="view"][value="fahrplan"]');
         self::assertStringContainsString('view=fahrplan', (string) $crawler->filter('.day-tabs .nav-link')->last()->attr('href'));
+
+        // A single day.
+        $client->request('GET', self::SCHEDULE.'?day=2026-08-15&view=fahrplan');
+        self::assertSelectorTextSame('.fahrplan-dates', 'Gültig am Valid on15.08.2026');
 
         // Other views do not load its stylesheet.
         $client->request('GET', self::SCHEDULE);
