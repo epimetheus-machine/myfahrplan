@@ -12,8 +12,8 @@
  # columns, so scrolling one day sideways scrolls the others along.
  # Variables: conference, view, timeline, filter, now.
  #}
-{#- In the now view, the current time as a line across the first day: its 5-minute slot, and how far into it. #}
-{%- set now_slot = filter.now and timeline is not empty ? (now.timestamp - (timeline|first).hours|first.timestamp) / 300 : -1 %}
+{#- In the now view and on a day's tab, the current time as a line across the first day, if it falls within its hours: its 5-minute slot, and how far into it. #}
+{%- set now_slot = (filter.now or filter.day is not null) and timeline is not empty ? (now.timestamp - (timeline|first).hours|first.timestamp) / 300 : -1 %}
 {%- set now_slot = now_slot >= 0 and now_slot < (timeline|first).slotCount ? now_slot : null %}
 <style nonce="{{ csp_nonce() }}">
     {%- if now_slot is not null %}

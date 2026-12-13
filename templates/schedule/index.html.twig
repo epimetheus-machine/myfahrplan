@@ -155,8 +155,8 @@
     {% if timeline is not null %}
         {{ include('schedule/_timeline.html.twig') }}
     {% else %}
-        {#- In the now view, a line between the running talks and the next ones. #}
-        {% set now_marked = not filter.now %}
+        {#- In the now view and on a day's tab, a line between the talks that started and the next ones: only where the current time falls among them, so on today's tab. #}
+        {% set now_marked = not filter.now and filter.day is null %}
         {% for day in view.days %}
             <section class="mb-5" aria-labelledby="day-{{ loop.index }}">
                 <h2 class="mb-3 day-heading" id="day-{{ loop.index }}">{{ day.date|format_date('full', timezone: 'UTC') }}{% if filter.now and loop.first %}{{ include('schedule/_now_time.html.twig') }}{% endif %}</h2>

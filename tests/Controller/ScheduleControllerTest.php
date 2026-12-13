@@ -229,6 +229,19 @@ final class ScheduleControllerTest extends WebTestCase
         // A line at the current time, labelled in the hours column.
         self::assertSelectorTextSame('#timeline-1 > .timeline-now-label', '10:15');
 
+        // Today's tab has the line too, the other days don't.
+        $today = $client->request('GET', self::SCHEDULE.'?day=2026-08-14');
+        self::assertSame(['talk-row', 'now-marker', 'talk-row'], $today->filter('.schedule-list > li')->each(static fn ($node): string => explode(' ', (string) $node->attr('class'))[0]));
+        $client->request('GET', self::SCHEDULE.'?day=2026-08-14&view=timeline');
+        self::assertSelectorTextSame('#timeline-1 > .timeline-now-label', '10:15');
+        $client->request('GET', self::SCHEDULE.'?day=2026-08-15');
+        self::assertSelectorNotExists('.now-marker');
+        $client->request('GET', self::SCHEDULE.'?day=2026-08-15&view=timeline');
+        self::assertSelectorNotExists('.timeline-now');
+        $client->request('GET', self::SCHEDULE.'?day=all');
+        self::assertSelectorNotExists('.now-marker');
+        $crawler = $client->request('GET', self::SCHEDULE.'?day=now');
+
         // Load more reaches the next talk, the next day at 14:00, back at the last talk shown.
         $more = (string) $crawler->selectLink('Load more…')->attr('href');
         $last = $crawler->filter('.talk-row')->last()->attr('id');
