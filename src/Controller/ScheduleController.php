@@ -60,6 +60,7 @@ final class ScheduleController extends AbstractController
             'view' => $view,
             'timeline' => $timeline ? $timelineBuilder->build($view, $conference->getDateTimeZone()) : null,
             'levels' => MarkLevel::cases(),
+            'now' => $now,
         ]);
     }
 

@@ -12,7 +12,8 @@
     {% set mark_tabs = {marked: 'schedule.days.marked'}|merge(view.inGroup ? {groups: 'schedule.days.groups'} : {}) %}
     {% set mark_tab = filter.day is null and filter.mark in mark_tabs|keys ? filter.mark : null %}
     {% set tab_query = (mark_tab ? view_query|filter((value, key) => key != 'mark') : view_query)|filter((value, key) => key != 'hours') %}
-    {% set now_tab = view.nowAvailable or filter.now %}
+    {#- Always there with talks, so it can be found before the conference. #}
+    {% set now_tab = view.allDays is not empty %}
     {% set all_query = tab_query|merge({day: 'all'}) %}
     {% set all_active = filter.day is null and mark_tab is null %}
     <nav class="day-tabs mb-4" aria-label="{{ 'schedule.days.label'|trans }}">
@@ -136,7 +137,18 @@
     </div>
 
     {% if view.days is empty %}
-        <p class="fg-2">{{ (view.totalCount == 0 ? 'schedule.empty' : (filter.now ? 'schedule.now.empty' : 'schedule.no_match'))|trans }}</p>
+        {% if view.totalCount == 0 %}
+            <p class="fg-2">{{ 'schedule.empty'|trans }}</p>
+        {% elseif filter.now and (now < view.firstStart or now >= view.lastEnd) %}
+            {#- Before or after the conference: how long until it starts, or since it ended. #}
+            {% set before = now < view.firstStart %}
+            {% set seconds = before ? view.firstStart.timestamp - now.timestamp : now.timestamp - view.lastEnd.timestamp %}
+            {% set unit = seconds >= 86400 ? 'day' : (seconds >= 3600 ? 'hour' : (seconds >= 60 ? 'minute' : 'second')) %}
+            {% set duration = 'schedule.now.duration'|trans({unit: unit, count: (seconds / {day: 86400, hour: 3600, minute: 60, second: 1}[unit])|round(0, 'floor')}) %}
+            <p class="fg-2">{{ (before ? 'schedule.now.before' : 'schedule.now.after')|trans({duration: duration}) }}</p>
+        {% else %}
+            <p class="fg-2">{{ (filter.now ? 'schedule.now.empty' : 'schedule.no_match')|trans }}</p>
+        {% endif %}
     {% endif %}
 
     {% set return_to = app.request.requestUri %}

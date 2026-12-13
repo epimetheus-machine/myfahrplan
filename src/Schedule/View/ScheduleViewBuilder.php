@@ -87,10 +87,8 @@ final class ScheduleViewBuilder
         }
         $mainStagesOnly = $hasMainStages && $filter->narrowsToMainStages();
 
-        // The now view applies from an hour before the first talk until the last one ends.
-        $nowAvailable = null !== $now && [] !== $rows
-            && $now >= min(array_map(static fn (ScheduleRow $row): \DateTimeImmutable => $row->talk->getStartsAt(), $rows))->modify('-1 hour')
-            && $now < max(array_map(static fn (ScheduleRow $row): \DateTimeImmutable => $row->talk->getEndsAt(), $rows));
+        $firstStart = [] === $rows ? null : min(array_map(static fn (ScheduleRow $row): \DateTimeImmutable => $row->talk->getStartsAt(), $rows));
+        $lastEnd = [] === $rows ? null : max(array_map(static fn (ScheduleRow $row): \DateTimeImmutable => $row->talk->getEndsAt(), $rows));
         // The now view shows the running talks and those starting in the next hours.
         $windowEnd = $filter->isNow() && null !== $now ? $now->modify(\sprintf('+%d hours', $filter->hours)) : null;
 
@@ -114,6 +112,13 @@ final class ScheduleViewBuilder
             ++$shown;
         }
 
+        // Enough hours to reach the next talk, at least one more: none are empty at night.
+        $moreHours = null;
+        if (null !== $nextStart) {
+            $moreHours = max($filter->hours + 1, (int) ceil(($nextStart->getTimestamp() - $now->getTimestamp() + 1) / 3600));
+            $moreHours = $moreHours > ScheduleFilter::MAX_HOURS ? null : $moreHours;
+        }
+
         ksort($byDay);
         ksort($days);
         usort($rooms, static fn (Room $a, Room $b): int => [$a->getPosition(), $a->getName()] <=> [$b->getPosition(), $b->getName()]);
@@ -131,9 +136,9 @@ final class ScheduleViewBuilder
             inGroup: $this->memberships->isInGroupFor($user, $conference),
             favoriteSpeakerIds: $favoriteIds,
             hasMainStages: $hasMainStages,
-            nowAvailable: $nowAvailable,
-            // Enough hours to reach the next talk, at least one more: none are empty at night.
-            moreHours: null === $nextStart || $filter->hours >= ScheduleFilter::MAX_HOURS ? null : min(ScheduleFilter::MAX_HOURS, max($filter->hours + 1, (int) ceil(($nextStart->getTimestamp() - $now->getTimestamp() + 1) / 3600))),
+            firstStart: $firstStart,
+            lastEnd: $lastEnd,
+            moreHours: $moreHours,
         );
     }
 
