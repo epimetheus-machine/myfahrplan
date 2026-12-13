@@ -159,6 +159,8 @@ schedule:
         list: List
         timeline: Timeline
         fahrplan: Fahrplan
+    abfahrt:
+        reduced_motion: You have reduce motion activated on your device. This means you are missing the real experience of the German Abfahrttafel.
     timeline:
         no_room: No room
 

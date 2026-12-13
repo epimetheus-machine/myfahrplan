@@ -4,6 +4,13 @@
  * everything is scoped to .abfahrt. The board stays blue in light mode.
  */
 @layer custom {
+    /* A note above the board, only for reduced motion: it doesn't run then. */
+    @media (prefers-reduced-motion: no-preference) {
+        .abfahrt-reduced-motion {
+            display: none;
+        }
+    }
+
     .abfahrt {
         --abfahrt-blue: #192176;
         --abfahrt-hover: rgb(128 148 213);

@@ -23,6 +23,8 @@
         {% set messages = messages|merge([{text: row.trackCode ~ ' ' ~ row.trainNumber ~ ' nach ' ~ row.talk.title ~ ' fällt heute aus'}]) %}
     {% endfor %}
 {% endfor %}
+{#- Shown only with reduced motion (see abfahrt.css). #}
+<div class="alert theme-info mb-3 abfahrt-reduced-motion" role="note">{{ 'schedule.abfahrt.reduced_motion'|trans }}</div>
 <div class="abfahrt" lang="de">
     <div class="abfahrt-header">
         <p class="abfahrt-title"><b>Abfahrt</b> <i lang="en">Departure</i></p>
