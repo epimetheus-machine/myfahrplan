@@ -1,0 +1,2 @@
+{#- In the now view, after the first day heading: the time of the request. Variables: now, conference. -#}
+<span class="fg-2"> · <time datetime="{{ now|date('c') }}">{{ now|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time></span>

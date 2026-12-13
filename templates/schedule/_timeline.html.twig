@@ -10,7 +10,7 @@
  # timeline (sticky elements can't leave a sideways scroll container), and
  # a bar showing which part of the rooms is in view. All days have the same
  # columns, so scrolling one day sideways scrolls the others along.
- # Variables: conference, view, timeline.
+ # Variables: conference, view, timeline, filter, now.
  #}
 <style nonce="{{ csp_nonce() }}">
     {%- for day in timeline %}
@@ -33,7 +33,7 @@
     {% set d = loop.index %}
     <section class="timeline-day mb-5" aria-labelledby="day-{{ d }}">
         <div class="timeline-head">
-            <h2 class="day-heading" id="day-{{ d }}">{{ day.date|format_date('full', timezone: 'UTC') }}</h2>
+            <h2 class="day-heading" id="day-{{ d }}">{{ day.date|format_date('full', timezone: 'UTC') }}{% if filter.now and loop.first %}{{ include('schedule/_now_time.html.twig') }}{% endif %}</h2>
             <div class="timeline-rooms-viewport" aria-hidden="true" hidden>
                 <div class="timeline-rooms" id="timeline-rooms-{{ d }}">
                     {% for room in day.rooms %}

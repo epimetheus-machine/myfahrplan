@@ -157,7 +157,7 @@
     {% else %}
         {% for day in view.days %}
             <section class="mb-5" aria-labelledby="day-{{ loop.index }}">
-                <h2 class="mb-3 day-heading" id="day-{{ loop.index }}">{{ day.date|format_date('full', timezone: 'UTC') }}</h2>
+                <h2 class="mb-3 day-heading" id="day-{{ loop.index }}">{{ day.date|format_date('full', timezone: 'UTC') }}{% if filter.now and loop.first %}{{ include('schedule/_now_time.html.twig') }}{% endif %}</h2>
                 <ol class="list-unstyled schedule-list">
                     {% for row in day.rows %}
                         {% set talk = row.talk %}

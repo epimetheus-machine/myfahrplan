@@ -219,6 +219,10 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextSame('.day-tabs .nav-link.active[aria-current="page"]', 'Now');
         self::assertSelectorNotExists('details.schedule-filter[open]');
         self::assertSame('now', $crawler->filter('#filter-day option[selected]')->attr('value'));
+        // The first day heading shows the time of the request.
+        self::assertSame('Friday, August 14, 2026 · 10:15', $crawler->filter('.day-heading')->first()->text());
+        $client->request('GET', self::SCHEDULE.'?day=now&view=timeline');
+        self::assertSelectorTextSame('.day-heading', 'Friday, August 14, 2026 · 10:15');
 
         // Load more reaches the next talk, the next day at 14:00, back at the last talk shown.
         $more = (string) $crawler->selectLink('Load more')->attr('href');
