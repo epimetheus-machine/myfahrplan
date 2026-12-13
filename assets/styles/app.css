@@ -60,7 +60,7 @@
     .watch-form .btn-group {
         max-width: 100%;
 
-        & > .btn {
+        &>.btn {
             white-space: normal;
         }
     }
@@ -70,7 +70,7 @@
         opacity: 0.6;
     }
 
-    .group-mark-list li + li {
+    .group-mark-list li+li {
         margin-top: 0.5rem;
     }
 
@@ -94,12 +94,12 @@
         vertical-align: -0.125em;
     }
 
-    .speaker-talks li + li,
-    .speaker-list li + li {
+    .speaker-talks li+li,
+    .speaker-list li+li {
         margin-top: 0.5rem;
     }
 
-    .speaker-talks .is-cancelled > a {
+    .speaker-talks .is-cancelled>a {
         text-decoration: line-through;
     }
 
@@ -178,18 +178,41 @@
         --bs-avatar-color: var(--bs-white);
     }
 
-    .avatar-color-1 { --bs-avatar-bg: var(--bs-blue-700); }
-    .avatar-color-2 { --bs-avatar-bg: var(--bs-indigo-600); }
-    .avatar-color-3 { --bs-avatar-bg: var(--bs-violet-700); }
-    .avatar-color-4 { --bs-avatar-bg: var(--bs-purple-700); }
-    .avatar-color-5 { --bs-avatar-bg: var(--bs-pink-700); }
-    .avatar-color-6 { --bs-avatar-bg: var(--bs-red-700); }
-    .avatar-color-7 { --bs-avatar-bg: var(--bs-brown-700); }
-    .avatar-color-8 { --bs-avatar-bg: var(--bs-pewter-700); }
+    .avatar-color-1 {
+        --bs-avatar-bg: var(--bs-blue-700);
+    }
+
+    .avatar-color-2 {
+        --bs-avatar-bg: var(--bs-indigo-600);
+    }
+
+    .avatar-color-3 {
+        --bs-avatar-bg: var(--bs-violet-700);
+    }
+
+    .avatar-color-4 {
+        --bs-avatar-bg: var(--bs-purple-700);
+    }
+
+    .avatar-color-5 {
+        --bs-avatar-bg: var(--bs-pink-700);
+    }
+
+    .avatar-color-6 {
+        --bs-avatar-bg: var(--bs-red-700);
+    }
+
+    .avatar-color-7 {
+        --bs-avatar-bg: var(--bs-brown-700);
+    }
+
+    .avatar-color-8 {
+        --bs-avatar-bg: var(--bs-pewter-700);
+    }
 
     /* Smaller than Bootstrap's sizes, for the timeline. */
     .avatar-2xs,
-    .avatar-stack-2xs > .avatar {
+    .avatar-stack-2xs>.avatar {
         --bs-avatar-size: 1.125rem;
         --bs-avatar-border-width: 1px;
         --bs-avatar-status-size: 0.5rem;
@@ -289,6 +312,26 @@
 
     .talk-row.is-cancelled .talk-title a {
         text-decoration: line-through;
+    }
+
+    /* The now view: a line between the running talks and the next ones. */
+    .now-marker {
+        display: flex;
+        align-items: center;
+        padding: 0.25rem 0.5rem;
+        /* Like a talk's row, so the next talk is set apart from the line. */
+        border-bottom: 1px solid var(--bs-border-color);
+
+        /* The line, from the time on, as in the timeline. */
+        &::after {
+            content: "";
+            flex: 1;
+            border-top: 2px solid var(--bs-danger-bg);
+        }
+
+        .now-time {
+            margin-top: 0;
+        }
     }
 
     /*
@@ -394,6 +437,7 @@
 
     /* Narrow screens: one room at a time, swiped one by one. */
     @container (width < 36rem) {
+
         .timeline,
         .timeline-rooms {
             --timeline-room: calc(100cqi - var(--timeline-hours));
@@ -417,7 +461,7 @@
     }
 
     /* Once the names are in the day heading, the ones in the timeline only mark the snap points. */
-    .timeline-day.has-sticky-rooms .timeline > .timeline-room {
+    .timeline-day.has-sticky-rooms .timeline>.timeline-room {
         height: 0;
         padding-block: 0;
         visibility: hidden;
@@ -428,7 +472,7 @@
         grid-column: 1 / -1;
         border-top: 1px solid color-mix(in srgb, var(--bs-border-color) 60%, transparent);
 
-        & > span {
+        &>span {
             position: sticky;
             left: 0;
             z-index: 2;
@@ -441,6 +485,59 @@
             font-variant-numeric: tabular-nums;
             background-color: var(--bs-bg-body);
         }
+    }
+
+    /*
+     * The now view: a line at the current time across the rooms, behind the
+     * talks, so it doesn't strike through them; the time in the hours column.
+     */
+    .timeline-now,
+    .timeline-now-label {
+        height: 0;
+        translate: 0 calc(var(--now-offset, 0) * var(--timeline-slot) - 1px);
+        pointer-events: none;
+    }
+
+    .timeline-now {
+        grid-column: 2 / -1;
+        border-top: 2px solid var(--bs-danger-bg);
+    }
+
+    .timeline-now-label {
+        grid-column: 1;
+        position: sticky;
+        left: 0;
+        /* Above the hours. */
+        z-index: 3;
+
+        /* The line under the label, across the hours column, so it reaches the label. */
+        &::before {
+            content: "";
+            position: absolute;
+            inset-inline: 0;
+            top: 0;
+            border-top: 2px solid var(--bs-danger-bg);
+        }
+
+        &>span {
+            position: relative;
+            translate: 0 calc(-50% - 2px);
+            /* factor in the border width */
+        }
+    }
+
+    /* The current time on the now line: Bootstrap's solid danger colors, readable in both color modes. */
+    .now-time {
+        display: inline-block;
+        /* Centers the label on the 2px line. */
+        margin-top: 1px;
+        padding-inline: 0.375em;
+        color: var(--bs-danger-contrast);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        background: var(--bs-danger-bg);
+        border-radius: 0.375em;
     }
 
     .timeline-item {
@@ -531,7 +628,7 @@
         overflow-wrap: anywhere;
     }
 
-    .markdown > :last-child {
+    .markdown> :last-child {
         margin-bottom: 0;
     }
 

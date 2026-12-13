@@ -41,7 +41,8 @@ final class ScheduleController extends AbstractController
         ClockInterface $clock,
     ): Response {
         // During the conference, the schedule opens on the current day.
-        $today = $clock->now()->setTimezone($conference->getDateTimeZone())->format('Y-m-d');
+        $now = $clock->now();
+        $today = $now->setTimezone($conference->getDateTimeZone())->format('Y-m-d');
         $filter = ScheduleFilter::fromQuery($request->query);
 
         // The main stages choice is remembered until changed, per conference.
@@ -50,7 +51,7 @@ final class ScheduleController extends AbstractController
         if (null !== $filter->mainStages) {
             $session->set($mainStagesKey, $filter->mainStages);
         }
-        $view = $builder->build($conference, $user, $filter, $today, (bool) $session->get($mainStagesKey, true));
+        $view = $builder->build($conference, $user, $filter, $today, (bool) $session->get($mainStagesKey, true), $now);
         $timeline = 'timeline' === $request->query->get('view');
 
         return $this->render('schedule/index.html.twig', [
@@ -59,6 +60,7 @@ final class ScheduleController extends AbstractController
             'view' => $view,
             'timeline' => $timeline ? $timelineBuilder->build($view, $conference->getDateTimeZone()) : null,
             'levels' => MarkLevel::cases(),
+            'now' => $now,
         ]);
     }
 

@@ -34,14 +34,15 @@ final class ScheduleViewBuilder
     }
 
     /**
-     * @param string|null $today      Y-m-d in the conference's time zone: if the
-     *                                conference has talks that day, the filter
-     *                                defaults to it
-     * @param bool        $mainStages the main stages choice, unless the
-     *                                filter has one: the user's last one, or
-     *                                the default
+     * @param string|null             $today      Y-m-d in the conference's time zone: if the
+     *                                            conference has talks that day, the filter
+     *                                            defaults to it
+     * @param bool                    $mainStages the main stages choice, unless the
+     *                                            filter has one: the user's last one, or
+     *                                            the default
+     * @param \DateTimeImmutable|null $now        the current time, for the now view
      */
-    public function build(Conference $conference, User $user, ScheduleFilter $filter, ?string $today = null, bool $mainStages = true): ScheduleView
+    public function build(Conference $conference, User $user, ScheduleFilter $filter, ?string $today = null, bool $mainStages = true, ?\DateTimeImmutable $now = null): ScheduleView
     {
         $marks = $this->marks->findByUserAndConference($user, $conference);
         $watches = $this->watches->findByUserAndConference($user, $conference);
@@ -86,13 +87,36 @@ final class ScheduleViewBuilder
         }
         $mainStagesOnly = $hasMainStages && $filter->narrowsToMainStages();
 
+        $firstStart = [] === $rows ? null : min(array_map(static fn (ScheduleRow $row): \DateTimeImmutable => $row->talk->getStartsAt(), $rows));
+        $lastEnd = [] === $rows ? null : max(array_map(static fn (ScheduleRow $row): \DateTimeImmutable => $row->talk->getEndsAt(), $rows));
+        // The now view shows the running talks and those starting in the next hours.
+        $windowEnd = $filter->isNow() && null !== $now ? $now->modify(\sprintf('+%d hours', $filter->hours)) : null;
+
         $byDay = [];
         $shown = 0;
+        $nextStart = null;
         foreach ($rows as $row) {
-            if ($this->matches($row, $filter) && (!$mainStagesOnly || true === $row->talk->getRoom()?->isMainStage())) {
-                $byDay[$row->talk->getDay()->format('Y-m-d')][] = $row;
-                ++$shown;
+            if (!$this->matches($row, $filter) || ($mainStagesOnly && true !== $row->talk->getRoom()?->isMainStage())) {
+                continue;
             }
+            if ($filter->isNow()) {
+                if (null === $now || null === $windowEnd || $row->talk->getEndsAt() <= $now) {
+                    continue;
+                }
+                if ($row->talk->getStartsAt() >= $windowEnd) {
+                    $nextStart = min($nextStart ?? $row->talk->getStartsAt(), $row->talk->getStartsAt());
+                    continue;
+                }
+            }
+            $byDay[$row->talk->getDay()->format('Y-m-d')][] = $row;
+            ++$shown;
+        }
+
+        // Enough hours to reach the next talk, at least one more: none are empty at night.
+        $moreHours = null;
+        if (null !== $nextStart) {
+            $moreHours = max($filter->hours + 1, (int) ceil(($nextStart->getTimestamp() - $now->getTimestamp() + 1) / 3600));
+            $moreHours = $moreHours > ScheduleFilter::MAX_HOURS ? null : $moreHours;
         }
 
         ksort($byDay);
@@ -112,6 +136,9 @@ final class ScheduleViewBuilder
             inGroup: $this->memberships->isInGroupFor($user, $conference),
             favoriteSpeakerIds: $favoriteIds,
             hasMainStages: $hasMainStages,
+            firstStart: $firstStart,
+            lastEnd: $lastEnd,
+            moreHours: $moreHours,
         );
     }
 
@@ -119,7 +146,7 @@ final class ScheduleViewBuilder
     {
         $talk = $row->talk;
 
-        if (null !== $filter->day && $talk->getDay()->format('Y-m-d') !== $filter->day) {
+        if (null !== $filter->day && !$filter->isNow() && $talk->getDay()->format('Y-m-d') !== $filter->day) {
             return false;
         }
         if (null !== $filter->room && $talk->getRoom()?->getId()->toRfc4122() !== $filter->room) {
