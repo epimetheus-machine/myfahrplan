@@ -52,15 +52,19 @@
                 <div class="abfahrt-when">
                     <div class="abfahrt-train">
                         <span class="abfahrt-train-name{{ row.mainStage ? ' is-main-stage' }}"><b title="{{ talk.track ?? 'Not a Track' }}">{{ row.trackCode }}</b>&#8239;{{ row.trainNumber }}</span>
-                        {%- if row.short or row.nightTrain or row.lettersOnly %}<span class="abfahrt-symbols">
-                            {%- if row.short %}<span title="S-Bahn">{{ ux_icon('fahrplan:s-bahn', {role: 'img', 'aria-label': 'S-Bahn'}) }}</span>{% endif -%}
-                            {%- if row.nightTrain %}<span title="Nachtzug">{{ ux_icon('lucide:bed', {role: 'img', 'aria-label': 'Nachtzug'}) }}</span>{% endif -%}
-                            {%- if row.lettersOnly %}<span title="Wagenreihung A–Z">{{ ux_icon('lucide:letters', {role: 'img', 'aria-label': 'Wagenreihung A–Z'}) }}</span>{% endif -%}
-                        </span>{% endif -%}
                     </div>
                     <time class="abfahrt-time" datetime="{{ talk.startsAt|date('c') }}">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}</time>
                 </div>
                 <div class="abfahrt-route">
+                    {#- Notes and symbols in white boxes, above the via stations. #}
+                    {% if talk.cancelled or row.short or row.nightTrain or row.lettersOnly %}
+                        <span class="abfahrt-notes">
+                            {%- if talk.cancelled %}<span class="abfahrt-message">Fällt aus <i lang="en">Cancelled</i></span>{% endif -%}
+                            {%- if row.short %}<span class="abfahrt-symbol" title="S-Bahn">{{ ux_icon('fahrplan:s-bahn', {role: 'img', 'aria-label': 'S-Bahn'}) }}</span>{% endif -%}
+                            {%- if row.nightTrain %}<span class="abfahrt-symbol" title="Nachtzug">{{ ux_icon('lucide:bed', {role: 'img', 'aria-label': 'Nachtzug'}) }}</span>{% endif -%}
+                            {%- if row.lettersOnly %}<span class="abfahrt-symbol" title="Wagenreihung A–Z">{{ ux_icon('lucide:letters', {role: 'img', 'aria-label': 'Wagenreihung A–Z'}) }}</span>{% endif -%}
+                        </span>
+                    {% endif %}
                     <span class="abfahrt-via">
                         {%- if talk.persons is not empty -%}
                             {{ talk.persons|map(person => person.name)|join(' · ') }}
@@ -69,9 +73,6 @@
                         {%- endif -%}
                     </span>
                     <a class="abfahrt-destination" href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}" data-talk-dialog>{{ talk.title }}</a>
-                    {% if talk.cancelled %}
-                        <span class="abfahrt-message">Fällt aus <i lang="en">Cancelled</i></span>
-                    {% endif %}
                 </div>
                 <div class="abfahrt-platform"{% if talk.room %} title="{{ talk.room.name }}"{% endif %}>{% if row.platform %}<span class="visually-hidden">Gleis </span>{{ row.platform }}{% endif %}</div>
             </div>
