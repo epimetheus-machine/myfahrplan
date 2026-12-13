@@ -60,7 +60,7 @@
                 {% endfor %}
                 {% if loop.first and now_slot is not null %}
                     <div class="timeline-now" aria-hidden="true"></div>
-                    <div class="timeline-now-label" aria-hidden="true"><span>{{ now|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
+                    <div class="timeline-now-label" aria-hidden="true"><span class="now-time">{{ now|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
                 {% endif %}
                 {% for item in day.items %}
                     {% set row = item.row %}
