@@ -181,6 +181,26 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorNotExists('link[href*="fahrplan"]');
     }
 
+    public function testAbfahrtView(): void
+    {
+        [$client] = $this->setUpConference();
+        // 10:15 in the conference's time zone: the opening runs until 10:30, the next talk starts at 11:00.
+        self::mockTime('2026-08-14 08:15:00 UTC');
+
+        // On the now tab, the Fahrplan view is a departure board.
+        $crawler = $client->request('GET', self::SCHEDULE.'?day=now&stages=all&view=fahrplan');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('link[href*="abfahrt"][rel="stylesheet"]');
+        self::assertSelectorNotExists('link[href*="fahrplan.css"]');
+        self::assertSelectorNotExists('.fahrplan');
+        self::assertSelectorTextSame('.abfahrt-clock', '10:15');
+        self::assertSame(
+            ['10:00 CMM 101 Alice Example Opening Ceremony Abgefahren, Ankunft 10:30 Gleis 1', '11:00 SCN 102 Bob Builder · Carol Example Mapping the Rails Gleis 2'],
+            $crawler->filter('.abfahrt-row')->each(static fn ($node): string => trim(preg_replace('/\s+/u', ' ', $node->text()) ?? '')),
+        );
+        self::assertSelectorExists('.abfahrt-row .abfahrt-platform[title="Hall A"]');
+    }
+
     public function testDayTabs(): void
     {
         [$client] = $this->setUpConference();

@@ -4,7 +4,7 @@
 
 {% block stylesheets %}
     {{ parent() }}
-    {% if fahrplan %}<link rel="stylesheet" href="{{ asset('styles/fahrplan.css') }}">{% endif %}
+    {% if fahrplan %}<link rel="stylesheet" href="{{ asset(filter.now ? 'styles/abfahrt.css' : 'styles/fahrplan.css') }}">{% endif %}
 {% endblock %}
 
 {% block body %}
@@ -163,7 +163,8 @@
     {% if timeline is not null %}
         {{ include('schedule/_timeline.html.twig') }}
     {% elseif fahrplan is not null %}
-        {{ include('schedule/_fahrplan.html.twig') }}
+        {#- On the now tab a departure board, else a timetable poster. #}
+        {{ include(filter.now ? 'schedule/_abfahrt.html.twig' : 'schedule/_fahrplan.html.twig') }}
     {% else %}
         {#- In the now view and on a day's tab, a line between the talks that started and the next ones: only where the current time falls among them, so on today's tab. #}
         {% set now_marked = not filter.now and filter.day is null %}
