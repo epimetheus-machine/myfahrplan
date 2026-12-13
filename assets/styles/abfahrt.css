@@ -133,9 +133,11 @@
             text-align: right;
         }
 
+        /* The platform at the end. */
         & .abfahrt-head-platform,
         & .abfahrt-platform {
-            text-align: right;
+            align-items: flex-end;
+            text-align: end;
         }
 
         /* A row: the whole of it opens the talk. Time, title and platform line up at the bottom. */
@@ -325,6 +327,7 @@
 
             & .abfahrt-platform {
                 grid-area: platform;
+                justify-self: end;
             }
 
             & .abfahrt-via {
