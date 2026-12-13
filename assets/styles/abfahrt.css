@@ -117,10 +117,10 @@
             text-align: right;
         }
 
-        /* A row: the whole of it opens the talk. */
+        /* A row: the whole of it opens the talk. Time, title and platform line up at the bottom. */
         & .abfahrt-row {
             position: relative;
-            align-items: start;
+            align-items: end;
             padding-block: 0.625rem;
             border-bottom: 1px solid var(--abfahrt-line);
 
@@ -233,14 +233,19 @@
                 grid-template-columns: 4.5rem 1fr 2rem;
             }
 
-            /* The extra height of long titles goes below the train. */
+            /* The extra height of long titles goes above the time. */
             & .abfahrt-row {
-                grid-template-rows: auto 1fr;
+                grid-template-rows: 1fr auto;
+            }
+
+            & .abfahrt-time {
+                grid-column: 1;
+                grid-row: 2;
             }
 
             & .abfahrt-train {
                 grid-column: 1;
-                grid-row: 2;
+                grid-row: 1;
                 font-size: 0.75rem;
                 padding-top: 0;
             }
@@ -252,7 +257,7 @@
 
             & .abfahrt-platform {
                 grid-column: 3;
-                grid-row: 1;
+                grid-row: 2;
             }
 
             & .abfahrt-heads > :nth-child(2) {
