@@ -178,6 +178,8 @@ final class ScheduleViewBuilder
                 $talk->getTitle(),
                 $talk->getSubtitle() ?? '',
                 $talk->getTrack() ?? '',
+                $talk->getAbstract() ?? '',
+                $talk->getDescription() ?? '',
                 ...array_map(static fn (ConferencePerson $person): string => $person->getName(), $talk->getPersons()),
             ]);
 

@@ -88,6 +88,10 @@ final class ScheduleControllerTest extends WebTestCase
         $this->assertTitles($client, ['q' => 'carol'], ['Mapping the Rails', 'Soldering Workshop']);
         $this->assertTitles($client, ['q' => 'nothing like this'], []);
         self::assertSelectorTextContains('main', 'No talks match the filter.');
+        // Also in the abstract and the description, as the placeholder says.
+        self::assertSame('Title, speaker, track, abstract or description', $client->getCrawler()->filter('#filter-q')->attr('placeholder'));
+        $this->assertTitles($client, ['q' => 'blinking badge'], ['Soldering Workshop']);
+        $this->assertTitles($client, ['q' => 'next two days'], ['Opening Ceremony']);
 
         // Invalid values are ignored.
         $this->assertTitles($client, ['room' => 'nope', 'day' => 'tomorrow', 'mark' => 'all of them'], ['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
