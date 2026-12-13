@@ -16,6 +16,8 @@ final readonly class FahrplanRow
         public bool $mainStage,
         /** Short talks are commuter trains: S-Bahn. */
         public bool $short = false,
+        /** Long talks are night trains. */
+        public bool $nightTrain = false,
     ) {
     }
 }

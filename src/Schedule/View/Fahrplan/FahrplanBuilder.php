@@ -21,6 +21,9 @@ final class FahrplanBuilder
     /** Talks this short, or shorter, are commuter trains (S-Bahn). */
     public const int SHORT_MINUTES = 10;
 
+    /** Talks this long, or longer, are night trains. */
+    public const int NIGHT_TRAIN_MINUTES = 90;
+
     private const array FILLER_WORDS = ['a', 'an', 'and', 'at', 'for', 'in', 'of', 'on', 'the', 'to', 'und', 'with'];
 
     public function build(ScheduleView $view, \DateTimeZone $timeZone): Fahrplan
@@ -52,6 +55,7 @@ final class FahrplanBuilder
                     null === $room ? null : ($platforms[$room->getId()->toRfc4122()] ?? null),
                     $room?->isMainStage() ?? false,
                     $talk->getDurationMinutes() <= self::SHORT_MINUTES,
+                    $talk->getDurationMinutes() >= self::NIGHT_TRAIN_MINUTES,
                 );
 
                 $last = array_key_last($sections);

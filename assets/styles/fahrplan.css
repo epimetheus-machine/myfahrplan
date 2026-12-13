@@ -157,15 +157,22 @@
             }
         }
 
-        /* The S-Bahn sign of short talks, below the train number. */
-        & .fahrplan-s-bahn svg {
-            display: block;
-            width: 1.125rem;
-            height: 1.125rem;
+        /* Symbols like the S-Bahn sign, below the train number. */
+        & .fahrplan-symbols {
+            display: flex;
+            /* Black, also on red main-stage trains. */
+            color: #000;
+            gap: 0.25rem;
             margin-top: 0.25rem;
+
+            & svg {
+                display: block;
+                width: 1.125rem;
+                height: 1.125rem;
+            }
         }
 
-        & .fahrplan-legend .fahrplan-s-bahn svg {
+        & .fahrplan-legend .fahrplan-symbols {
             margin-top: 0;
         }
 

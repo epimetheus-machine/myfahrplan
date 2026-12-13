@@ -80,6 +80,16 @@ final class FahrplanBuilderTest extends KernelTestCase
         self::assertSame([true, false], array_map(static fn (FahrplanRow $row): bool => $row->short, $fahrplan->sections[0]->rows));
     }
 
+    public function testLongTalksAreNightTrains(): void
+    {
+        $fahrplan = $this->fahrplan(new ScheduleFilter(), ['<duration>01:00</duration>' => '<duration>01:29</duration>']);
+
+        self::assertSame(
+            [[false, false], [true]],
+            array_map(static fn (FahrplanSection $section): array => array_map(static fn (FahrplanRow $row): bool => $row->nightTrain, $section->rows), $fahrplan->sections),
+        );
+    }
+
     public function testTrainNumberWithoutNumericId(): void
     {
         $fahrplan = $this->fahrplan(new ScheduleFilter(), ['id="101"' => 'id="opening"']);

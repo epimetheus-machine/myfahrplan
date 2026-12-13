@@ -158,7 +158,9 @@ final class ScheduleControllerTest extends WebTestCase
         );
         self::assertSelectorTextContains('.fahrplan-legend tr', 'CMMCommunity');
         self::assertSelectorTextContains('.fahrplan-legend', 'S-Bahn: kurze Fahrt, höchstens 10 Minuten');
-        self::assertSelectorNotExists('.fahrplan-row .fahrplan-s-bahn');
+        self::assertSelectorTextContains('.fahrplan-legend', 'Nachtzug: lange Fahrt, mindestens 90 Minuten');
+        self::assertSelectorNotExists('.fahrplan-row [title="S-Bahn"]');
+        self::assertSame(['Soldering Workshop'], $crawler->filter('.fahrplan-row:has([title="Nachtzug"]) .fahrplan-destination')->each(static fn ($node): string => trim($node->text())));
         // The train category's track.
         self::assertSelectorExists('.fahrplan-row .fahrplan-train b[title="Community"]');
         // The platform's room.
