@@ -41,7 +41,7 @@ final readonly class ScheduleFilter
         /** A MarkLevel value, MARKED, UNMARKED, WATCHED, UNWATCHED, GROUPS or FAVORITES. */
         public ?string $mark = null,
         public ?string $tag = null,
-        /** Searched in title, subtitle, speakers and track. */
+        /** Searched in title, subtitle, speakers, track, abstract and description. */
         public ?string $query = null,
         /** Whether the query chose the day (or all days), so no default day applies. */
         public bool $dayChosen = false,
