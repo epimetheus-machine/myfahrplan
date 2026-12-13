@@ -36,6 +36,7 @@ final class HtmlToMarkdownTest extends TestCase
         yield 'list' => ['<ul><li>One</li><li>Two</li></ul>', "- One\n- Two"];
         yield 'link and emphasis' => ['<p><strong>See</strong> the <a href="https://example.org/">site</a></p>', '**See** the [site](https://example.org/)'];
         yield 'script' => ['<p>Text</p><script>alert(1)</script><style>p {}</style>', 'Text'];
+        yield 'embedded content and forms' => ['<p>Text</p><iframe src="https://example.org/">Frame</iframe><form><button>Send</button><textarea>Input</textarea></form><svg><text>Drawing</text></svg>', 'Text'];
         yield 'other elements' => ['<div><span class="x">Text</span> <abbr>FOSS</abbr></div>', 'Text FOSS'];
     }
 

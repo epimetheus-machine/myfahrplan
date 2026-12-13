@@ -9,7 +9,8 @@ use League\HTMLToMarkdown\HtmlConverter;
  *
  * Pentabarf exports, such as FOSDEM's, give abstracts as HTML, while the app
  * stores talk texts as Markdown and escapes any HTML in them. Elements without
- * a Markdown equivalent are reduced to their text; scripts and styles are dropped.
+ * a Markdown equivalent are reduced to their text; scripts, styles, embedded
+ * content and forms are dropped with their content.
  */
 final class HtmlToMarkdown
 {
@@ -30,7 +31,7 @@ final class HtmlToMarkdown
         self::$converter ??= new HtmlConverter([
             'header_style' => 'atx',
             'strip_tags' => true,
-            'remove_nodes' => 'script style template head',
+            'remove_nodes' => 'head script style template noscript iframe object embed form button input select textarea svg math',
             'hard_break' => true,
             'list_item_style' => '-',
         ]);
