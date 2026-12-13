@@ -10,6 +10,7 @@
         --abfahrt-line: rgb(255 255 255 / 0.25);
         --abfahrt-muted: rgb(255 255 255 / 0.75);
         --abfahrt-main-stage: #444d60;
+        --abfahrt-train: #028485;
         --abfahrt-row-columns: 7rem 1fr 4rem;
 
         color-scheme: dark;
@@ -177,12 +178,17 @@
             font-variant-numeric: tabular-nums;
         }
 
-        /* Main stages: long-distance trains, in a gray box. */
-        & .abfahrt-train-name.is-main-stage {
+        /* Trains in a teal box, like regional trains on the screens. */
+        & .abfahrt-train-name {
             padding: 0.0625rem 0.375rem;
             border-radius: 0.25rem;
-            background: var(--abfahrt-main-stage);
+            background: var(--abfahrt-train);
             color: #fff;
+        }
+
+        /* Main stages: long-distance trains, in a gray box. */
+        & .abfahrt-train-name.is-main-stage {
+            background: var(--abfahrt-main-stage);
         }
 
         & .abfahrt-symbols {
