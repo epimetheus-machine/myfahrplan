@@ -15,6 +15,7 @@ use App\Repository\TalkMarkRepository;
 use App\Repository\TalkRepository;
 use App\Repository\TalkTagRepository;
 use App\Repository\TalkWatchRepository;
+use App\Schedule\View\Fahrplan\FahrplanBuilder;
 use App\Schedule\View\ScheduleFilter;
 use App\Schedule\View\ScheduleViewBuilder;
 use App\Schedule\View\TimelineBuilder;
@@ -38,6 +39,7 @@ final class ScheduleController extends AbstractController
         #[CurrentUser] User $user,
         ScheduleViewBuilder $builder,
         TimelineBuilder $timelineBuilder,
+        FahrplanBuilder $fahrplanBuilder,
         ClockInterface $clock,
     ): Response {
         // During the conference, the schedule opens on the current day.
@@ -52,13 +54,19 @@ final class ScheduleController extends AbstractController
             $session->set($mainStagesKey, $filter->mainStages);
         }
         $view = $builder->build($conference, $user, $filter, $today, (bool) $session->get($mainStagesKey, true), $now);
-        $timeline = 'timeline' === $request->query->get('view');
+        $viewMode = match ($request->query->get('view')) {
+            'timeline' => 'timeline',
+            'fahrplan' => 'fahrplan',
+            default => 'list',
+        };
 
         return $this->render('schedule/index.html.twig', [
             'conference' => $conference,
             'filter' => $view->filter,
             'view' => $view,
-            'timeline' => $timeline ? $timelineBuilder->build($view, $conference->getDateTimeZone()) : null,
+            'view_mode' => $viewMode,
+            'timeline' => 'timeline' === $viewMode ? $timelineBuilder->build($view, $conference->getDateTimeZone()) : null,
+            'fahrplan' => 'fahrplan' === $viewMode ? $fahrplanBuilder->build($view, $conference->getDateTimeZone()) : null,
             'levels' => MarkLevel::cases(),
             'now' => $now,
         ]);

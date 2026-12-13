@@ -2,12 +2,18 @@
 
 {% block title %}{{ conference.title }} – {{ parent() }}{% endblock %}
 
+{% block stylesheets %}
+    {{ parent() }}
+    {% if fahrplan %}<link rel="stylesheet" href="{{ asset('styles/fahrplan.css') }}">{% endif %}
+{% endblock %}
+
 {% block body %}
     <header class="mb-4">
         <h1 class="text-xl mb-1">{{ conference.title }}</h1>
     </header>
 
-    {% set view_query = filter.toQuery|merge(timeline is not null ? {view: 'timeline'} : {})|merge({slug: conference.slug}) %}
+    {% set view_param = view_mode != 'list' ? {view: view_mode} : {} %}
+    {% set view_query = filter.toQuery|merge(view_param)|merge({slug: conference.slug}) %}
     {#- Mine and Group are tabs of their own, mark filters across all days: the other tabs drop them, and keep every other filter. #}
     {% set mark_tabs = {marked: 'schedule.days.marked'}|merge(view.inGroup ? {groups: 'schedule.days.groups'} : {}) %}
     {% set mark_tab = filter.day is null and filter.mark in mark_tabs|keys ? filter.mark : null %}
@@ -46,7 +52,7 @@
         <summary>{{ 'schedule.filter.label'|trans }}</summary>
         <form class="card mt-1" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
             <div class="card-body">
-            {% if timeline is not null %}<input type="hidden" name="view" value="timeline">{% endif %}
+            {% if view_mode != 'list' %}<input type="hidden" name="view" value="{{ view_mode }}">{% endif %}
             <label class="form-label" for="filter-q">{{ 'schedule.filter.search'|trans }}</label>
             <input class="form-control form-control-sm" id="filter-q" type="search" name="q" value="{{ filter.query }}" placeholder="{{ 'schedule.filter.search_placeholder'|trans }}">
             <div class="row gy-3 align-items-start mt-3">
@@ -103,7 +109,7 @@
             <div class="hstack align-items-center gap-3 mt-3">
                 <button class="btn btn-sm btn-solid theme-primary" type="submit">{{ ux_icon('lucide:list-filter') }} {{ 'schedule.filter.submit'|trans }}</button>
                 {% if filter.active %}
-                    <a href="{{ path('app_schedule', {slug: conference.slug, day: filter.toQuery.day ?? null}|merge(timeline is not null ? {view: 'timeline'} : {})) }}">{{ 'schedule.filter.reset'|trans }}</a>
+                    <a href="{{ path('app_schedule', {slug: conference.slug, day: filter.toQuery.day ?? null}|merge(view_param)) }}">{{ 'schedule.filter.reset'|trans }}</a>
                 {% endif %}
             </div>
         </div>
@@ -113,8 +119,10 @@
     {% set list_url = path('app_schedule', filter.toQuery|merge({slug: conference.slug})) %}
     <div class="hstack flex-wrap align-items-center gap-3 mb-4">
         <nav class="view-switch btn-group" aria-label="{{ 'schedule.view.label'|trans }}">
-            <a class="btn btn-sm {{ timeline is null ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ list_url }}"{% if timeline is null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:list') }} {{ 'schedule.view.list'|trans }}</a>
-            <a class="btn btn-sm {{ timeline is not null ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'timeline'})) }}"{% if timeline is not null %} aria-current="page"{% endif %}>{{ ux_icon('lucide:columns-3') }} {{ 'schedule.view.timeline'|trans }}</a>
+            <a class="btn btn-sm {{ view_mode == 'list' ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ list_url }}"{% if view_mode == 'list' %} aria-current="page"{% endif %}>{{ ux_icon('lucide:list') }} {{ 'schedule.view.list'|trans }}</a>
+            <a class="btn btn-sm {{ view_mode == 'timeline' ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'timeline'})) }}"{% if view_mode == 'timeline' %} aria-current="page"{% endif %}>{{ ux_icon('lucide:columns-3') }} {{ 'schedule.view.timeline'|trans }}</a>
+            {#- A little easter egg: only the icon. #}
+            <a class="btn btn-sm {{ view_mode == 'fahrplan' ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'fahrplan'})) }}" title="{{ 'schedule.view.fahrplan'|trans }}"{% if view_mode == 'fahrplan' %} aria-current="page"{% endif %}>{{ ux_icon('lucide:train-front', {'aria-hidden': 'true'}) }}<span class="visually-hidden">{{ 'schedule.view.fahrplan'|trans }}</span></a>
         </nav>
         {#- Changing the switch submits its form (see app.js); without JavaScript, the button does. #}
         {% if view.hasMainStages and filter.mainStagesApplicable %}
@@ -154,6 +162,8 @@
     {% set return_to = app.request.requestUri %}
     {% if timeline is not null %}
         {{ include('schedule/_timeline.html.twig') }}
+    {% elseif fahrplan is not null %}
+        {{ include('schedule/_fahrplan.html.twig') }}
     {% else %}
         {#- In the now view and on a day's tab, a line between the talks that started and the next ones: only where the current time falls among them, so on today's tab. #}
         {% set now_marked = not filter.now and filter.day is null %}
@@ -213,7 +223,7 @@
         {#- Back at the last talk shown so far, the next ones follow below it. #}
         {% set last_talk = view.days is empty ? null : (view.days|last).rows|last.talk %}
         <p class="mt-4 text-center">
-            <a class="btn btn-sm btn-outline theme-primary" href="{{ path('app_schedule', view_query|merge({hours: view.moreHours})) }}{{ last_talk ? (timeline is not null ? '#tl-' : '#talk-') ~ last_talk.id }}">{{ 'schedule.now.more'|trans }}</a>
+            <a class="btn btn-sm btn-outline theme-primary" href="{{ path('app_schedule', view_query|merge({hours: view.moreHours})) }}{{ last_talk ? ({timeline: '#tl-', fahrplan: '#fp-'}[view_mode] ?? '#talk-') ~ last_talk.id }}">{{ 'schedule.now.more'|trans }}</a>
         </p>
     {% endif %}
 

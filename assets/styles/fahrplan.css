@@ -1,0 +1,237 @@
+/*
+ * The Fahrplan view: the schedule as a railway timetable poster. Linked only
+ * on that view, and everything is scoped to .fahrplan. The sign stays signal
+ * yellow in dark mode, as a printed poster would.
+ *
+ * Adapted from c3-fahrplan-druck, https://github.com/felixdivo/c3-fahrplan-druck:
+ *
+ * MIT License
+ *
+ * Copyright (c) 2025 Felix Divo and Anton P. Braun
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+@layer custom {
+    .fahrplan {
+        --fahrplan-yellow: #f9a800; /* RAL 1003 Signalgelb */
+        --fahrplan-red: #b8000f; /* Long-distance trains; dark enough to read on yellow */
+        --fahrplan-head-bg: rgb(0 0 0 / 0.14);
+        --fahrplan-column-width: 20rem;
+        --fahrplan-column-gap: 0.75rem;
+        --fahrplan-row-columns: 3.5rem 4.75rem 1fr 1.75rem;
+
+        /* Light colors inside, also in dark mode. */
+        color-scheme: light;
+        background: var(--fahrplan-yellow);
+        color: #000;
+        padding: clamp(0.75rem, 3vw, 2rem);
+        line-height: 1.2;
+
+        & a {
+            color: inherit;
+            text-decoration: none;
+
+            &:hover {
+                text-decoration: underline;
+            }
+        }
+
+        & h2,
+        & h3,
+        & p {
+            margin: 0;
+        }
+
+        & .fahrplan-dates {
+            font-size: clamp(1.25rem, 3.5vw, 2.25rem);
+            margin-bottom: 0.5rem;
+        }
+
+        & .fahrplan-title {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            column-gap: clamp(1rem, 5vw, 4rem);
+            row-gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            font-size: clamp(1.25rem, 3.5vw, 2.25rem);
+        }
+
+        & .fahrplan-departure {
+            display: flex;
+            gap: 0.5rem;
+            align-items: baseline;
+        }
+
+        /* One head per column: the grid fits as many as the columns below,
+           and only its first row is visible. */
+        & .fahrplan-heads {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(var(--fahrplan-column-width), 100%), 1fr));
+            grid-template-rows: auto;
+            grid-auto-rows: 0;
+            column-gap: var(--fahrplan-column-gap);
+            overflow: hidden;
+            margin-bottom: 1px;
+        }
+
+        & .fahrplan-head {
+            display: grid;
+            grid-template-columns: var(--fahrplan-row-columns);
+            gap: 2px;
+            padding: 0.4rem 3px;
+            background: var(--fahrplan-head-bg);
+            font-size: 0.75rem;
+        }
+
+        & .fahrplan-columns {
+            column-width: var(--fahrplan-column-width);
+            column-gap: var(--fahrplan-column-gap);
+            border-bottom: 1px solid #000;
+        }
+
+        & .fahrplan-group,
+        & .fahrplan-row,
+        & .fahrplan-legend h3,
+        & .fahrplan-legend table {
+            break-inside: avoid;
+        }
+
+        & .fahrplan-bar {
+            padding: 0 3px 0 calc(3.5rem + 4.75rem + 7px);
+            background: #000;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: bold;
+            letter-spacing: -0.02em;
+        }
+
+        & .fahrplan-row {
+            display: grid;
+            grid-template-columns: var(--fahrplan-row-columns);
+            gap: 0 2px;
+            border-top: 1px solid #000;
+        }
+
+        & .fahrplan-time {
+            padding: 2px 3px;
+            background: var(--fahrplan-head-bg);
+            font-size: 1.125rem;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        & .fahrplan-train,
+        & .fahrplan-route,
+        & .fahrplan-platform {
+            padding: 2px 3px;
+        }
+
+        & .fahrplan-train {
+            font-size: 0.875rem;
+
+            & b {
+                font-weight: 900;
+            }
+        }
+
+        & .is-main-stage {
+            color: var(--fahrplan-red);
+        }
+
+        & .fahrplan-destination {
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        /* Keeps the stop symbol on the line of the title's last word. */
+        & .fahrplan-last-word {
+            white-space: nowrap;
+        }
+
+        & .fahrplan-stop {
+            width: 0.8em;
+            height: 0.8em;
+            stroke-width: 3px;
+            vertical-align: -0.05em;
+        }
+
+        & .fahrplan-cancelled {
+            display: block;
+            color: var(--fahrplan-red);
+            font-weight: bold;
+            font-size: 0.875rem;
+        }
+
+        & .is-cancelled .fahrplan-destination {
+            text-decoration: line-through;
+        }
+
+        & .fahrplan-stations {
+            display: block;
+            font-size: 0.75rem;
+        }
+
+        & .fahrplan-platform {
+            font-size: 0.875rem;
+            font-weight: bold;
+            text-align: right;
+        }
+
+        /* Wider than its column: it reaches into the destination's. */
+        & .fahrplan-head-platform {
+            justify-self: end;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        & .fahrplan-legend {
+            border-top: 1px solid #000;
+
+            & .fahrplan-bar {
+                padding-left: 3px;
+            }
+        }
+
+        & .fahrplan-legend-body {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.875rem;
+
+            & h3 {
+                margin-top: 0.75rem;
+                font-size: 0.875rem;
+                font-weight: bold;
+            }
+
+            & table {
+                margin: 0.25rem 0 0 0.25rem;
+            }
+
+            & th,
+            & td {
+                padding: 1px 0.75rem 1px 0;
+                vertical-align: middle;
+            }
+
+            & p {
+                margin-top: 0.75rem;
+            }
+        }
+    }
+}

@@ -158,6 +158,7 @@ schedule:
         label: View
         list: List
         timeline: Timeline
+        fahrplan: Fahrplan
     timeline:
         no_room: No room
 

@@ -143,6 +143,29 @@ final class ScheduleControllerTest extends WebTestCase
         $this->assertTitles($client, ['mark' => 'unmarked'], ['Opening Ceremony', 'Soldering Workshop']);
     }
 
+    public function testFahrplanView(): void
+    {
+        [$client] = $this->setUpConference();
+
+        $crawler = $client->request('GET', self::SCHEDULE.'?day=all&stages=all&view=fahrplan');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('link[href*="fahrplan"][rel="stylesheet"]');
+        self::assertSelectorExists('.view-switch a[aria-current="page"][title="Fahrplan"]');
+        self::assertSame(['Tag 1', 'Tag 2'], $crawler->filter('.fahrplan .fahrplan-bar')->slice(0, 2)->each(static fn ($node): string => $node->text()));
+        self::assertSame(
+            ['10:00 CMM 101 Opening Ceremony Alice Example ( → 10:30 ) Gleis 1', '11:00 SCN 102 Mapping the Rails Bob Builder, Carol Example ( → 12:00 ) Gleis 2'],
+            $crawler->filter('.fahrplan-row')->slice(0, 2)->each(static fn ($node): string => preg_replace('/\s+/u', ' ', $node->text()) ?? ''),
+        );
+        self::assertSelectorTextContains('.fahrplan-legend tr', 'CMMCommunity');
+        // The filter form and the tabs keep the view.
+        self::assertSelectorExists('form[role="search"] input[name="view"][value="fahrplan"]');
+        self::assertStringContainsString('view=fahrplan', (string) $crawler->filter('.day-tabs .nav-link')->last()->attr('href'));
+
+        // Other views do not load its stylesheet.
+        $client->request('GET', self::SCHEDULE);
+        self::assertSelectorNotExists('link[href*="fahrplan"]');
+    }
+
     public function testDayTabs(): void
     {
         [$client] = $this->setUpConference();
