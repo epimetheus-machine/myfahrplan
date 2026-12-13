@@ -8,7 +8,7 @@
     </header>
 
     {% set view_query = filter.toQuery|merge(timeline is not null ? {view: 'timeline'} : {})|merge({slug: conference.slug}) %}
-    {#- The Marked tab is a mark filter of its own: the other tabs drop it, and keep every other filter. #}
+    {#- The Mine tab is a mark filter of its own: the other tabs drop it, and keep every other filter. #}
     {% set all_active = filter.day is null and filter.mark != 'marked' %}
     {% set marked_active = filter.day is null and filter.mark == 'marked' %}
     {% set tab_query = marked_active ? view_query|filter((value, key) => key != 'mark') : view_query %}

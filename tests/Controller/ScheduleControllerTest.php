@@ -145,7 +145,7 @@ final class ScheduleControllerTest extends WebTestCase
 
         $crawler = $client->request('GET', self::SCHEDULE.'?q=carol&view=timeline');
         $tabs = $crawler->filter('.day-tabs .nav-link');
-        self::assertSame(['All', 'Marked', 'Fri, 14 Aug', 'Sat, 15 Aug'], $tabs->each(static fn ($node): string => $node->text()));
+        self::assertSame(['All', 'Mine', 'Fri, 14 Aug', 'Sat, 15 Aug'], $tabs->each(static fn ($node): string => $node->text()));
         // Outside the conference, all days are shown.
         self::assertSelectorTextSame('.day-tabs .nav-link.active[aria-current="page"]', 'All');
         // The tabs keep the other filters and the view.
@@ -154,7 +154,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorNotExists('#filter-day option[selected]');
 
         $crawler = $client->request('GET', self::SCHEDULE.'?day=all&mark=marked&q=carol');
-        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Marked');
+        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Mine');
         self::assertSelectorExists('details.schedule-filter[open]');
         $tabs = $crawler->filter('.day-tabs .nav-link');
         // All and the days leave the marked talks.

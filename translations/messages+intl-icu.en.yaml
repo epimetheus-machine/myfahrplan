@@ -138,7 +138,7 @@ schedule:
     days:
         label: Conference days
         all: All
-        marked: Marked
+        marked: Mine
     main_stages: Main stages only
     view:
         label: View
