@@ -166,7 +166,7 @@
                         {% if not now_marked and talk.startsAt > now %}
                             {% set now_marked = true %}
                             {% if not (loop.first and loop.parent.loop.first) %}
-                                <li class="now-marker"><span>{{ 'schedule.days.now'|trans }} · <time datetime="{{ now|date('c') }}">{{ now|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time></span></li>
+                                <li class="now-marker"><time class="now-time" datetime="{{ now|date('c') }}">{{ now|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time></li>
                             {% endif %}
                         {% endif %}
                         {#- The mark color comes from the mark form (see app.css), so it follows htmx updates. -#}
