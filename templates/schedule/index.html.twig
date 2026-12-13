@@ -8,10 +8,11 @@
     </header>
 
     {% set view_query = filter.toQuery|merge(timeline is not null ? {view: 'timeline'} : {})|merge({slug: conference.slug}) %}
-    {#- All drops the Marked filter; the day tabs keep every filter. #}
-    {% set all_query = view_query|filter((value, key) => key != 'mark' or value != 'marked')|merge({day: 'all'}) %}
+    {#- The Marked tab is a mark filter of its own: the other tabs drop it, and keep every other filter. #}
     {% set all_active = filter.day is null and filter.mark != 'marked' %}
     {% set marked_active = filter.day is null and filter.mark == 'marked' %}
+    {% set tab_query = marked_active ? view_query|filter((value, key) => key != 'mark') : view_query %}
+    {% set all_query = tab_query|merge({day: 'all'}) %}
     <nav class="day-tabs mb-4" aria-label="{{ 'schedule.days.label'|trans }}">
         <ul class="nav nav-underline">
             <li class="nav-item">
@@ -23,7 +24,7 @@
             {% for day in view.allDays %}
                 {% set value = day|date('Y-m-d', 'UTC') %}
                 <li class="nav-item">
-                    <a class="nav-link{{ filter.day == value ? ' active' }}" href="{{ path('app_schedule', view_query|merge({day: value})) }}"{% if filter.day == value %} aria-current="page"{% endif %}>{{ day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') }}</a>
+                    <a class="nav-link{{ filter.day == value ? ' active' }}" href="{{ path('app_schedule', tab_query|merge({day: value})) }}"{% if filter.day == value %} aria-current="page"{% endif %}>{{ day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') }}</a>
                 </li>
             {% endfor %}
         </ul>

@@ -157,18 +157,24 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Marked');
         self::assertSelectorExists('details.schedule-filter[open]');
         $tabs = $crawler->filter('.day-tabs .nav-link');
-        // All leaves the marked talks; a day keeps showing only them.
+        // All and the days leave the marked talks.
         self::assertSame(self::SCHEDULE.'?day=all&q=carol', $tabs->eq(0)->attr('href'));
-        self::assertSame(self::SCHEDULE.'?day=2026-08-14&mark=marked&q=carol', $tabs->eq(2)->attr('href'));
+        self::assertSame(self::SCHEDULE.'?day=2026-08-14&q=carol', $tabs->eq(2)->attr('href'));
 
         // The tab alone doesn't open the filter.
         $client->request('GET', self::SCHEDULE.'?day=all&mark=marked');
         self::assertSelectorNotExists('details.schedule-filter[open]');
 
-        // Another mark filter is kept by All.
+        // Another mark filter is kept by All and the days.
         $client->request('GET', self::SCHEDULE.'?day=all&mark=maybe');
         self::assertSelectorTextSame('.day-tabs .nav-link.active', 'All');
         self::assertSelectorExists('.day-tabs a[href="'.self::SCHEDULE.'?day=all&mark=maybe"]');
+        self::assertSelectorExists('.day-tabs a[href="'.self::SCHEDULE.'?day=2026-08-14&mark=maybe"]');
+
+        // Marked chosen in the filter form on a day is kept by the other days.
+        $client->request('GET', self::SCHEDULE.'?day=2026-08-14&mark=marked');
+        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Fri, 14 Aug');
+        self::assertSelectorExists('.day-tabs a[href="'.self::SCHEDULE.'?day=2026-08-15&mark=marked"]');
     }
 
     public function testScheduleOpensOnTheCurrentConferenceDay(): void
