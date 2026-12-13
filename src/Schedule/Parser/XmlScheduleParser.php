@@ -8,7 +8,9 @@ use App\Schedule\Model\ParsedSchedule;
 use App\Schedule\ScheduleFormat;
 
 /**
- * Reads frab's schedule.xml (see https://github.com/voc/schedule, validator/xsd).
+ * Reads frab's schedule.xml (see https://github.com/voc/schedule, validator/xsd),
+ * which pretalx and Pentabarf (e.g. FOSDEM) export too. Pentabarf adds
+ * top-level <tracks> and <persons>, which are not needed and ignored.
  */
 final class XmlScheduleParser
 {
