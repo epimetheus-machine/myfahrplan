@@ -33,6 +33,14 @@ services:
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 
+when@dev:
+    services:
+        # APP_NOW sets the time, see App\Clock\DevClockFactory and README.md.
+        clock:
+            class: Symfony\Component\Clock\Clock
+            factory: ['App\Clock\DevClockFactory', 'create']
+            arguments: ['%env(default::APP_NOW)%']
+
 when@test:
     services:
         # Tests answer schedule downloads with prepared responses.
