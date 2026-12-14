@@ -53,12 +53,6 @@
             </section>
         {% endif %}
 
-        {% if talk.url %}
-            <p class="mb-5">
-                <a class="icon-link" href="{{ talk.url }}" rel="noopener noreferrer">{{ ux_icon('lucide:external-link') }} {{ 'talk.original'|trans }}</a>
-            </p>
-        {% endif %}
-
         <section id="comments" class="narrow-wide" aria-labelledby="comments-heading">
             <h2 class="text-lg mb-1" id="comments-heading">{{ (in_group ? 'talk.comment.title_groups' : 'talk.comment.title')|trans }}</h2>
             <p class="fg-2 text-sm">{{ (in_group ? 'talk.comment.shared_note' : 'talk.comment.private_note')|trans }}</p>

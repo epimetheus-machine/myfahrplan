@@ -200,6 +200,7 @@ talk:
         open_page: Open talk page
     cancelled: Cancelled
     cancelled_text: This talk is no longer in the schedule.
+    schedule: Schedule
     when: When
     duration: '{minutes, plural, one {# minute} other {# minutes}}'
     room: Room

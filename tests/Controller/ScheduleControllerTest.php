@@ -580,6 +580,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSame(self::OPENING, $dialog->selectLink('Open talk page')->attr('href'));
         self::assertCount(1, $dialog->filter('.mark-form button#mark-'.$dialog->filter('[data-talk-id]')->attr('data-talk-id').'-attending'));
         self::assertCount(1, $dialog->filter('.watch-form'));
+        self::assertCount(1, $dialog->filter('.conference-facts a[href="https://schedule.example.org/talk/101"]'));
         self::assertStringContainsString('Welcome to Example Camp.', $dialog->filter('[aria-labelledby="dialog-abstract-heading"]')->text());
         self::assertStringContainsString('What to expect in the next two days.', $dialog->filter('[aria-labelledby="dialog-description-heading"]')->text());
         // Notes and tags stay on the talk page.
@@ -620,7 +621,9 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('.conference-facts', 'Friday, August 14, 2026, 10:00–10:30');
         self::assertSelectorTextContains('.conference-facts', '30 minutes');
         self::assertSelectorTextContains('main', 'Welcome to Example Camp.');
-        self::assertSelectorExists('a[href="https://schedule.example.org/talk/101"]');
+        // The conference's own page for the talk comes first.
+        self::assertSelectorTextSame('.conference-facts dt:first-child', 'Schedule');
+        self::assertSelectorTextSame('.conference-facts dd:nth-child(2) a[href="https://schedule.example.org/talk/101"]', 'View in the conference schedule');
 
         $client->request('GET', '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-999999999999');
         self::assertResponseStatusCodeSame(404);

@@ -1,5 +1,9 @@
 {# When and where a talk is. Variables: talk, conference. #}
 <dl class="conference-facts mb-4">
+    {% if talk.url %}
+        <dt>{{ 'talk.schedule'|trans }}</dt>
+        <dd><a class="icon-link" href="{{ talk.url }}" rel="noopener noreferrer">{{ 'talk.original'|trans }} {{ ux_icon('lucide:external-link') }}</a></dd>
+    {% endif %}
     <dt>{{ 'talk.when'|trans }}</dt>
     <dd>
         <time datetime="{{ talk.startsAt|date('c') }}">{{ talk.day|format_date('full', timezone: 'UTC') }}, {{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}–{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time>
