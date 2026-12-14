@@ -11,6 +11,7 @@ use App\Entity\Talk;
 use App\Entity\TalkMark;
 use App\Entity\TalkWatch;
 use App\Entity\User;
+use App\Entity\WatchKind;
 use App\Schedule\ScheduleImporter;
 use App\Tests\AccountFactoryTrait;
 use App\Tests\Schedule\ScheduleServer;
@@ -564,6 +565,38 @@ final class ScheduleControllerTest extends WebTestCase
 
         $client->request('POST', (string) $crawler->filter('.watch-form')->attr('action'), ['_token' => 'invalid', 'venue' => '1']);
         self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testNoRecordingDisablesWatchLaterAndRecording(): void
+    {
+        [$client, $user] = $this->setUpConference();
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=soldering');
+        $row = $crawler->filter('.talk-row');
+        self::assertNotNull($row->filter('button[value="watch_later"]')->attr('disabled'));
+        self::assertSame('Watch later (Will not be recorded)', $row->filter('button[value="watch_later"]')->attr('title'));
+        self::assertCount(1, $row->filter('button[value="watch_later"] svg.lucide-video-off'));
+        self::assertNotNull($row->filter('button[name="recording"]')->attr('disabled'));
+        self::assertCount(1, $row->filter('button[name="recording"] svg.lucide-monitor-x'));
+        self::assertNull($row->filter('button[value="attending"]')->attr('disabled'));
+        self::assertNull($row->filter('button[name="venue"]')->attr('disabled'));
+        // Other talks keep them.
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
+        self::assertNull($crawler->filter('.talk-row button[value="watch_later"]')->attr('disabled'));
+        self::assertNull($crawler->filter('.talk-row button[name="recording"]')->attr('disabled'));
+
+        // Set before the schedule said so, they can still be undone.
+        $talk = self::entityManager()->getRepository(Talk::class)->findOneBy(['title' => 'Soldering Workshop']);
+        $user = self::entityManager()->getRepository(User::class)->find($user->getId());
+        self::assertNotNull($talk);
+        self::assertNotNull($user);
+        self::entityManager()->persist(new TalkMark($user, $talk, MarkLevel::WatchLater, new \DateTimeImmutable()));
+        $watch = new TalkWatch($user, $talk);
+        $watch->setWatched(WatchKind::Recording, true, new \DateTimeImmutable());
+        self::entityManager()->persist($watch);
+        self::entityManager()->flush();
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=soldering');
+        self::assertNull($crawler->filter('.talk-row button[value="none"]')->attr('disabled'));
+        self::assertNull($crawler->filter('.talk-row button[name="recording"]')->attr('disabled'));
     }
 
     public function testTalkDialog(): void

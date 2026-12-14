@@ -2,8 +2,9 @@
  # Whether the user watched a talk, at the venue and as a recording: two
  # independent toggles, private to the user.
  # Variables: talk, watch (or null), compact (icons only), return_to.
+ # The recording is off for talks that will not be recorded, unless set already.
  #}
-{% set icons = {venue: 'map-pin-check', recording: 'monitor-check'} %}
+{% set icons = {venue: 'map-pin-check', recording: talk.notRecorded ? 'monitor-x' : 'monitor-check'} %}
 {#- data-watched lets the row style itself after htmx swapped the form. -#}
 <form class="watch-form" method="post" action="{{ path('app_talk_watch', {id: talk.id}) }}" data-watched="{{ watch ? 'true' : 'false' }}"
       hx-post="{{ path('app_talk_watch', {id: talk.id}) }}" hx-target="this" hx-swap="outerHTML">
@@ -14,11 +15,12 @@
         {% for case in enum('App\\Entity\\WatchKind').cases() %}
             {% set kind = case.value %}
             {% set active = watch is not null and watch.isWatched(case) %}
+            {% set unavailable = kind == 'recording' and talk.notRecorded and not active %}
             {#- Stable ids, unique per form (the schedule row and the talk dialog can both be on the page): htmx gives the focus back to the clicked button after the swap. -#}
             <button type="submit" name="{{ kind }}" value="{{ active ? '0' : '1' }}" id="watch-{{ talk.id }}-{{ kind }}{{ compact ? '-compact' }}"
                     class="btn btn-sm {{ active ? 'btn-solid theme-primary' : 'btn-outline theme-secondary' }}"
-                    aria-pressed="{{ active ? 'true' : 'false' }}"
-                    title="{{ ('watch.' ~ kind)|trans }}">
+                    aria-pressed="{{ active ? 'true' : 'false' }}"{% if unavailable %} disabled{% endif %}
+                    title="{{ ('watch.' ~ kind)|trans }}{% if talk.notRecorded and kind == 'recording' %} ({{ 'talk.not_recorded'|trans }}){% endif %}">
                 {{ ux_icon('lucide:' ~ icons[kind]) }}
                 <span{% if compact %} class="visually-hidden"{% endif %}>{{ ('watch.' ~ kind)|trans }}</span>
             </button>
