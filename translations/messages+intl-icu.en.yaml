@@ -152,6 +152,7 @@ schedule:
         count: '{count, plural, one {new talk} other {new talks}}'
         badge: New
         since: 'Talks added since {date}.'
+        rooms: '{count, plural, one {New room} other {New rooms}}: {rooms}.'
         seen: Mark all as seen
         empty: No new talks since then.
     now:

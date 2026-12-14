@@ -158,6 +158,7 @@ final class ScheduleViewBuilder
             runningMainStageCount: $runningMainStageCount,
             newCount: \count(array_filter($rows, static fn (ScheduleRow $row): bool => $row->new)),
             seenAt: $seenAt,
+            newRooms: null === $seenAt ? [] : array_values(array_filter($rooms, static fn (Room $room): bool => $room->getCreatedAt() > $seenAt)),
         );
     }
 

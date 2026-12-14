@@ -337,15 +337,15 @@ final class ScheduleControllerTest extends WebTestCase
 
     public function testNewTalks(): void
     {
-        [$client, $user, $conference] = $this->setUpConference();
         self::mockTime('2026-08-01 10:00:00 UTC');
+        [$client, $user, $conference] = $this->setUpConference();
         $crawler = $client->request('GET', self::SCHEDULE.'?day=all');
         // Nothing is new on the first visit.
         self::assertSame(['All', 'Mine', 'Now', 'Fri, 14 Aug', 'Sat, 15 Aug'], $crawler->filter('.day-tabs .nav-link')->each(static fn ($node): string => $node->text()));
 
-        // An import a day later replaces a talk with a new one.
+        // An import a day later replaces a talk with a new one, in a new room.
         self::mockTime('2026-08-02 10:00:00 UTC');
-        ScheduleServer::queueFixture('example.xml', ['5f3c1e2a-7b8d-4c9e-a0f1-000000000102' => '5f3c1e2a-7b8d-4c9e-a0f1-000000000202']);
+        ScheduleServer::queueFixture('example.xml', ['5f3c1e2a-7b8d-4c9e-a0f1-000000000102' => '5f3c1e2a-7b8d-4c9e-a0f1-000000000202', 'Hall B' => 'Hall C']);
         $conference = self::entityManager()->getRepository(Conference::class)->find($conference->getId());
         self::assertNotNull($conference);
         self::getContainer()->get(ScheduleImporter::class)->import($conference, ImportTrigger::Manual);
@@ -358,6 +358,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorExists('.day-tabs .nav-link.active[href$="mark=new"]');
         self::assertSame(['Mapping the Rails'], $crawler->filter('.talk-title a')->each(static fn ($node): string => $node->text()));
         self::assertSelectorTextContains('main', 'Talks added since Aug 1, 2026');
+        self::assertSelectorTextContains('main', 'New room: Hall C.');
 
         // Reviewed: nothing is new any more.
         $client->submit($crawler->selectButton('Mark all as seen')->form());

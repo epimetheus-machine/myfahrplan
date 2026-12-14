@@ -37,11 +37,21 @@ class Room
     #[ORM\Column(options: ['default' => false])]
     private bool $mainStage = false;
 
-    public function __construct(Conference $conference, string $name)
+    /** When an import first found the room. */
+    #[ORM\Column]
+    private \DateTimeImmutable $createdAt;
+
+    public function __construct(Conference $conference, string $name, \DateTimeImmutable $createdAt)
     {
         $this->id = Uuid::v7();
         $this->conference = $conference;
         $this->name = $name;
+        $this->createdAt = $createdAt;
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
     }
 
     public function getId(): Uuid
