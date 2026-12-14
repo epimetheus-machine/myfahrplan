@@ -258,6 +258,7 @@ login:
     title: Log in
     email: Email address
     password: Password
+    remember_me: Stay logged in
     submit: Log in
     no_account: No account yet?
     forgot_password: Forgot your password?

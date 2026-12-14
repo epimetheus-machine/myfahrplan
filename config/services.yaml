@@ -30,6 +30,10 @@ services:
         class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
         arguments: ['@http_client']
 
+    # Sessions in PostgreSQL, see framework.yaml; Doctrine adds its table to the schema.
+    Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler:
+        arguments: ['%env(DATABASE_URL)%']
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 
@@ -52,3 +56,10 @@ when@test:
             arguments: [['App\Tests\Notification\NtfyServer', 'handle']]
         app.test_rate_limiter_storage:
             class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
+        # Tests keep sessions in memory; this only puts the sessions table into
+        # the test database's schema (its name differs from DATABASE_URL's).
+        Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler:
+            arguments: ['@app.test_session_pdo']
+        app.test_session_pdo:
+            class: PDO
+            factory: ['@doctrine.dbal.default_connection', 'getNativeConnection']
