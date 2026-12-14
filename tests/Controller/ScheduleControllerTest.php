@@ -579,6 +579,12 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertCount(1, $row->filter('button[name="recording"] svg.lucide-monitor-x'));
         self::assertNull($row->filter('button[value="attending"]')->attr('disabled'));
         self::assertNull($row->filter('button[name="venue"]')->attr('disabled'));
+        // The talk page and dialog say so; other schedules may not tell.
+        $client->request('GET', '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000103', server: ['HTTP_HX_REQUEST' => 'true']);
+        self::assertStringContainsString('<dt>Recording</dt>', (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('<dd>Not recorded</dd>', (string) $client->getResponse()->getContent());
+        $client->request('GET', '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000102');
+        self::assertSelectorTextContains('.conference-facts', 'Recording Unknown');
         // Other talks keep them.
         $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
         self::assertNull($crawler->filter('.talk-row button[value="watch_later"]')->attr('disabled'));
@@ -664,6 +670,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Opening Ceremony');
         self::assertSelectorTextContains('.conference-facts', 'Friday, August 14, 2026, 10:00–10:30');
         self::assertSelectorTextContains('.conference-facts', '30 minutes');
+        self::assertSelectorTextContains('.conference-facts', 'Recording Recorded');
         self::assertSelectorTextContains('main', 'Welcome to Example Camp.');
         // A rule separates the talk from the notes.
         self::assertSelectorExists('hr + #comments');
