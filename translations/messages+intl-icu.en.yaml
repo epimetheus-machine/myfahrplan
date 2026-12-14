@@ -200,6 +200,7 @@ talk:
         open_page: Open talk page
     cancelled: Cancelled
     cancelled_text: This talk is no longer in the schedule.
+    schedule: Schedule
     when: When
     duration: '{minutes, plural, one {# minute} other {# minutes}}'
     room: Room
@@ -210,6 +211,12 @@ talk:
     abstract: Abstract
     description: Description
     original: View in the conference schedule
+    changes:
+        title: '{count, plural, one {# change} other {# changes}} from schedule imports'
+        date: Date
+        type: Change
+        fields: Fields
+        data: Data
     groups:
         title: Your groups
         none: No one from your groups has shared a mark on this talk yet.

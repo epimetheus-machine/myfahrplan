@@ -580,6 +580,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSame(self::OPENING, $dialog->selectLink('Open talk page')->attr('href'));
         self::assertCount(1, $dialog->filter('.mark-form button#mark-'.$dialog->filter('[data-talk-id]')->attr('data-talk-id').'-attending'));
         self::assertCount(1, $dialog->filter('.watch-form'));
+        self::assertCount(1, $dialog->filter('.conference-facts a[href="https://schedule.example.org/talk/101"]'));
         self::assertStringContainsString('Welcome to Example Camp.', $dialog->filter('[aria-labelledby="dialog-abstract-heading"]')->text());
         self::assertStringContainsString('What to expect in the next two days.', $dialog->filter('[aria-labelledby="dialog-description-heading"]')->text());
         // Notes and tags stay on the talk page.
@@ -612,7 +613,7 @@ final class ScheduleControllerTest extends WebTestCase
 
     public function testTalkPage(): void
     {
-        [$client] = $this->setUpConference();
+        [$client, , $conference] = $this->setUpConference();
 
         $client->request('GET', self::OPENING);
         self::assertResponseIsSuccessful();
@@ -620,7 +621,23 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('.conference-facts', 'Friday, August 14, 2026, 10:00–10:30');
         self::assertSelectorTextContains('.conference-facts', '30 minutes');
         self::assertSelectorTextContains('main', 'Welcome to Example Camp.');
-        self::assertSelectorExists('a[href="https://schedule.example.org/talk/101"]');
+        // A rule separates the talk from the notes.
+        self::assertSelectorExists('hr + #comments');
+        // The conference's own page for the talk comes first.
+        self::assertSelectorTextSame('.conference-facts dt:first-child', 'Schedule');
+        self::assertSelectorTextSame('.conference-facts dd:nth-child(2) a[href="https://schedule.example.org/talk/101"]', 'View in the conference schedule');
+
+        // The first import records no changes; later ones list theirs.
+        self::assertSelectorNotExists('#changes');
+        ScheduleServer::queueFixture('example.xml', ['<title>Opening Ceremony</title>' => '<title>Opening</title>']);
+        $conference = self::entityManager()->getRepository(Conference::class)->find($conference->getId());
+        self::assertNotNull($conference);
+        self::getContainer()->get(ScheduleImporter::class)->import($conference, ImportTrigger::Manual);
+        $crawler = $client->request('GET', self::OPENING);
+        self::assertSelectorTextSame('#changes summary', '1 change from schedule imports');
+        self::assertSelectorTextSame('#changes tbody td:nth-child(2)', 'updated');
+        self::assertSelectorTextSame('#changes tbody tr:first-child td:nth-child(3)', 'title');
+        self::assertStringContainsString('"new": "Opening"', $crawler->filter('#changes tbody tr:first-child pre')->text());
 
         $client->request('GET', '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-999999999999');
         self::assertResponseStatusCodeSame(404);
