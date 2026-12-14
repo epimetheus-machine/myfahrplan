@@ -70,6 +70,7 @@ final class TalkBuilder
             type: Values::text($fields['type'] ?? null, 100),
             language: Values::text($fields['language'] ?? null, 20),
             url: Values::url(Values::text($fields['url'] ?? null)),
+            doNotRecord: Values::bool($fields['do_not_record'] ?? null),
             persons: $parsedPersons,
             day: Values::date($dayDate),
         );

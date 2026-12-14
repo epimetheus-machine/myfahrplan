@@ -75,6 +75,7 @@
                 </persons>
                 <language>en</language>
                 <url>https://schedule.example.org/talk/103</url>
+                <recording><license></license><optout>true</optout></recording>
             </event>
         </room>
         <room name="Hall B" guid="8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a02"/>

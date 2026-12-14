@@ -24,6 +24,8 @@ final readonly class ParsedTalk
         public ?string $type = null,
         public ?string $language = null,
         public ?string $url = null,
+        /** True if the schedule says the talk will not be recorded, false if it will be, null if it does not say. */
+        public ?bool $doNotRecord = null,
         public array $persons = [],
         /** The conference day the schedule lists the talk under; may differ from the start date after midnight. */
         public ?\DateTimeImmutable $day = null,

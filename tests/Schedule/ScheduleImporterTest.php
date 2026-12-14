@@ -59,6 +59,11 @@ final class ScheduleImporterTest extends KernelTestCase
         self::assertSame(['Bob Builder', 'Carol Example'], array_map(static fn (ConferencePerson $p): string => $p->getName(), $rails->getPersons()));
         self::assertSame('2026-08-14T09:00:00+00:00', $rails->getStartsAt()->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM));
         self::assertSame(0, $rails->getSequence());
+        // Not recorded only where the schedule says so.
+        self::assertNull($rails->getDoNotRecord());
+        self::assertFalse($rails->isNotRecorded());
+        self::assertTrue($talks['5f3c1e2a-7b8d-4c9e-a0f1-000000000103']->isNotRecorded());
+        self::assertFalse($talks['5f3c1e2a-7b8d-4c9e-a0f1-000000000101']->getDoNotRecord());
 
         // The first import is not a change users need to hear about.
         self::assertCount(0, $this->entityManager()->getRepository(TalkChange::class)->findAll());

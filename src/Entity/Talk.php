@@ -56,6 +56,10 @@ class Talk
     #[ORM\Column(length: 20, nullable: true)]
     private ?string $language = null;
 
+    /** True if the schedule says the talk will not be recorded, false if it will be, null if it does not say. */
+    #[ORM\Column(nullable: true)]
+    private ?bool $doNotRecord = null;
+
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
     private \DateTimeImmutable $startsAt;
 
@@ -162,6 +166,19 @@ class Talk
         return $this->language;
     }
 
+    public function getDoNotRecord(): ?bool
+    {
+        return $this->doNotRecord;
+    }
+
+    /**
+     * Only when the schedule says so: most schedules do not tell.
+     */
+    public function isNotRecorded(): bool
+    {
+        return true === $this->doNotRecord;
+    }
+
     public function getStartsAt(): \DateTimeImmutable
     {
         return $this->startsAt;
@@ -249,6 +266,7 @@ class Talk
         $this->track = $parsed->track;
         $this->type = $parsed->type;
         $this->language = $parsed->language;
+        $this->doNotRecord = $parsed->doNotRecord;
         if ($parsed->start != $this->startsAt) {
             $this->startsAt = $parsed->start;
         }
