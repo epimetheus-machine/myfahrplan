@@ -28,6 +28,7 @@ final readonly class NotificationFormatter
         return match ($notification->getType()) {
             NotificationType::TalkChanged => $this->talkChanged($payload),
             NotificationType::SpeakerAppears => $this->speakerAppears($payload),
+            NotificationType::NewTalks => $this->newTalks($payload),
             NotificationType::AddedToGroup => new NotificationText(
                 $this->trans('notification.group.added', ['group' => self::string($payload, 'group', 'name')]),
                 [] === self::conferenceTitles($payload) ? [] : [$this->trans('notification.group.conferences', ['conferences' => implode(', ', self::conferenceTitles($payload))])],
@@ -102,6 +103,34 @@ final readonly class NotificationFormatter
             ]),
             $lines,
             $this->url('app_speaker', ['id' => self::string($payload, 'speaker', 'id')]),
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private function newTalks(array $payload): NotificationText
+    {
+        $talks = \is_array($payload['talks'] ?? null) ? $payload['talks'] : [];
+        $count = \is_int($payload['talkCount'] ?? null) ? $payload['talkCount'] : \count($talks);
+        $lines = [];
+        foreach ($talks as $talk) {
+            if (\is_array($talk) && \is_string($talk['title'] ?? null)) {
+                $lines[] = '• '.$talk['title'];
+            }
+        }
+        if ($count > \count($lines)) {
+            $lines[] = $this->trans('notification.new_talks.more', ['count' => $count - \count($lines)]);
+        }
+        $rooms = \is_array($payload['rooms'] ?? null) ? array_filter($payload['rooms'], 'is_string') : [];
+        if ([] !== $rooms) {
+            $lines[] = $this->trans('notification.new_talks.rooms', ['count' => \count($rooms), 'rooms' => implode(', ', $rooms)]);
+        }
+
+        return new NotificationText(
+            $this->trans('notification.push.new_talks', ['count' => $count, 'conference' => self::string($payload, 'conference', 'title')]),
+            $lines,
+            $this->url('app_schedule', ['slug' => self::string($payload, 'conference', 'slug'), 'mark' => 'new']),
         );
     }
 

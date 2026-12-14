@@ -55,6 +55,24 @@
             <li class="fg-2">{{ 'notification.speaker.more_talks'|trans({count: payload.moreTalks}) }}</li>
         {% endif %}
     </ul>
+{% elseif notification.type.value == 'new_talks' %}
+    <p class="mb-1">
+        {{ 'notification.new_talks.added'|trans({
+            count: payload.talkCount,
+            conference: '<a href="' ~ _self.href('app_schedule', {slug: payload.conference.slug, mark: 'new'}, absolute)|e ~ '">' ~ payload.conference.title|e ~ '</a>',
+        })|raw }}
+    </p>
+    <ul class="text-sm mb-0">
+        {% for talk in payload.talks %}
+            <li><a href="{{ _self.href('app_talk', {slug: payload.conference.slug, guid: talk.guid}, absolute) }}">{{ talk.title }}</a></li>
+        {% endfor %}
+        {% if payload.talkCount > payload.talks|length %}
+            <li class="fg-2">{{ 'notification.new_talks.more'|trans({count: payload.talkCount - payload.talks|length}) }}</li>
+        {% endif %}
+    </ul>
+    {% if payload.rooms is not empty %}
+        <p class="text-sm mb-0 mt-1">{{ 'notification.new_talks.rooms'|trans({count: payload.rooms|length, rooms: payload.rooms|join(', ')}) }}</p>
+    {% endif %}
 {% elseif notification.type.value == 'added_to_group' %}
     <p class="mb-1">{{ 'notification.group.added'|trans({group: payload.group.name}) }}</p>
     {% if payload.conferences|default([]) is not empty %}

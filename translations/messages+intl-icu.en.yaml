@@ -23,7 +23,7 @@ nav:
 
 notification:
     title: Notifications
-    empty: No notifications yet. You are notified here when talks you marked as attending or maybe change, when a favorite speaker appears at a conference, and when you are added to a group.
+    empty: No notifications yet. You are notified here when talks you marked as attending or maybe change, when a favorite speaker appears at a conference, when talks are added to a conference where you marked or tagged talks, and when you are added to a group.
     new: New
     talk:
         updated: '{talk} at {conference} changed.'
@@ -41,6 +41,10 @@ notification:
     speaker:
         appears: '{speaker} speaks at {conference}.'
         more_talks: '{count, plural, one {and # more talk} other {and # more talks}}'
+    new_talks:
+        added: '{count, plural, one {# new talk} other {# new talks}} at {conference}.'
+        more: '{count, plural, one {and # more talk} other {and # more talks}}'
+        rooms: '{count, plural, one {New room} other {New rooms}}: {rooms}'
     group:
         added: 'You were added to the group "{group}".'
         conferences: 'You share marks and notes with its members at: {conferences}'
@@ -50,6 +54,7 @@ notification:
         talk_cancelled: '{talk} was cancelled'
         talk_reactivated: '{talk} is back in the schedule'
         speaker: '{speaker} speaks at {conference}'
+        new_talks: '{count, plural, one {# new talk} other {# new talks}} at {conference}'
         summary: '{count, plural, one {# new notification} other {# new notifications}} from myFahrplan'
     test:
         title: Test from myFahrplan
@@ -346,6 +351,7 @@ account:
         type:
             talk_changed: Changes to talks you marked as attending or maybe
             speaker_appears: Favorite speakers at a conference
+            new_talks: New talks at conferences where you marked or tagged talks
             added_to_group: Added to a group
     calendar:
         title: Calendar feed
