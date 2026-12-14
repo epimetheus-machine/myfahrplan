@@ -1,18 +1,25 @@
 # myFahrplan
 
-A personal schedule planner for conference visitors.
+This is a [frab](https://github.com/frab/frab), [pretalx](https://pretalx.com/) and
+Pentabarf (`schedule.xml`, `schedule.json`), as well as plain `.ics` file, compatible conference schedule viewer, with the main features: 
 
-myFahrplan imports conference schedules in the formats produced by
-[frab](https://github.com/frab/frab), [pretalx](https://pretalx.com/) and
-Pentabarf (`schedule.xml`, `schedule.json`), such as FOSDEM's, as well as
-iCalendar files with one event per talk, such as those of
-[Indico](https://getindico.io/), and lets you:
+- view schedules in list and timeline view
+- mark talks as "must see", "maybe", or "watch recording", as well as track seen on premise/watched as recording
+- share those marks with other users on the same instance
+- track and get notified (email, ntfy) about changes in the schedule
+- multiple conferences can be added and speakers can be followed through conferences
+- export your data as well as subscribe to marked talks via ics
 
-- mark talks as *maybe*, *attending* or *watch later*,
-- write private notes and tag talks,
-- follow speakers across conferences and get notified when they speak at a new event,
-- share your plan and comments with groups on your instance,
-- subscribe to your plan as an iCal feed.
+The main technical stack is:
+
+- PHP/Symfony
+- Bootstrap 6 (alpha)
+- Htmx
+- FrankenPHP for Docker
+
+The project is developed with AI.
+
+---
 
 The project is at an early stage. See [docs/CONCEPT.md](docs/CONCEPT.md) for the
 concept and roadmap.
