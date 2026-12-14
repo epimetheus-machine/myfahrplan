@@ -263,6 +263,37 @@ repository.
 | `MAILER_DSN` | How e-mails are sent, e.g. `smtp://user:pass@smtp.example.org:587` (see the [Symfony Mailer docs](https://symfony.com/doc/current/mailer.html#transport-setup)). Default `null://null`: no e-mails, so no address confirmation, password reset or e-mail notifications. |
 | `MAILER_FROM` | Sender of the e-mails, default `myFahrplan <noreply@SERVER_NAME>` |
 
+### Backups
+
+Everything users store, avatars included, is in the database. To back it up,
+dump it into a file:
+
+```bash
+docker compose --env-file compose.env -f compose.yaml -f compose.prod.yaml exec -T database pg_dump -U app -Fc app > backups/myfahrplan-$(date +%F).dump
+```
+
+To do this every night, add a line like this to the crontab of the server
+(`crontab -e`; `%` must be escaped there), and copy the dumps to another machine
+as well, e.g. with `rsync`:
+
+```
+0 3 * * * cd /srv/myfahrplan && docker compose --env-file compose.env -f compose.yaml -f compose.prod.yaml exec -T database pg_dump -U app -Fc app > backups/myfahrplan-$(date +\%F).dump && find backups -name 'myfahrplan-*.dump' -mtime +14 -delete
+```
+
+To restore a dump, stop the app, restore and start it again:
+
+```bash
+docker compose --env-file compose.env -f compose.yaml -f compose.prod.yaml stop php worker
+```
+
+```bash
+docker compose --env-file compose.env -f compose.yaml -f compose.prod.yaml exec -T database pg_restore -U app -d app --clean --if-exists < backups/myfahrplan-2026-12-24.dump
+```
+
+```bash
+docker compose --env-file compose.env -f compose.yaml -f compose.prod.yaml up --wait
+```
+
 ## Third-party assets
 
 Vendored frontend libraries and their licenses are listed in

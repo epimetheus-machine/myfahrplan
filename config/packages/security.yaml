@@ -36,6 +36,13 @@ security:
                 target: app_home
                 enable_csrf: true
 
+            # "Stay logged in" for 30 days, e.g. on the phone at a conference.
+            # Signed with the password hash: changing the password ends it.
+            remember_me:
+                secret: '%kernel.secret%'
+                lifetime: 2592000
+                signature_properties: ['password']
+
             # Limits failed logins per username and IP address (5 per minute by default).
             login_throttling:
                 max_attempts: 5

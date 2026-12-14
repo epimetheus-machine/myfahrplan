@@ -19,6 +19,10 @@
                 <label class="form-label" for="password">{{ 'login.password'|trans }}</label>
                 <input class="form-control" type="password" id="password" name="_password" autocomplete="current-password" required>
             </div>
+            <div class="form-field mb-3">
+                <input class="check" type="checkbox" id="remember_me" name="_remember_me" checked>
+                <label for="remember_me">{{ 'login.remember_me'|trans }}</label>
+            </div>
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
             <div class="d-flex align-items-center gap-3 flex-wrap">
                 <button class="btn btn-solid theme-primary" type="submit">{{ 'login.submit'|trans }}</button>

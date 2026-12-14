@@ -8,6 +8,8 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session:
         isolate_attributes: true
+        # In the database, so sessions survive deploys (the containers are replaced).
+        handler_id: Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler
 
     # Requests are usually proxied (Caddy inside the container, possibly a
     # reverse proxy in front of it). Configure the trusted proxies via env.

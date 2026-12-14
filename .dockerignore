@@ -34,3 +34,5 @@ vendor/
 .env.local
 .env.local.php
 .env.test
+backups/
+compose.env

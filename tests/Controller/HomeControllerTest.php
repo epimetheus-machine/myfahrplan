@@ -59,6 +59,18 @@ final class HomeControllerTest extends WebTestCase
         self::assertStringContainsString("default-src 'self'", $csp);
         self::assertStringContainsString("frame-ancestors 'none'", $csp);
         self::assertMatchesRegularExpression("/script-src 'self' 'nonce-([A-Za-z0-9_-]+)'/", $csp);
+        // Plain HTTP and local development get no HSTS.
+        self::assertResponseNotHasHeader('Strict-Transport-Security');
+        $client->request('GET', 'https://localhost/');
+        self::assertResponseNotHasHeader('Strict-Transport-Security');
+    }
+
+    public function testHttpsIsEnforcedByBrowsers(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', 'https://fahrplan.example.org/');
+
+        self::assertResponseHeaderSame('Strict-Transport-Security', 'max-age=31536000');
     }
 
     public function testInlineScriptsCarryTheCspNonce(): void

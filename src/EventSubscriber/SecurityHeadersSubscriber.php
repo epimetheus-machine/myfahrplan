@@ -37,6 +37,11 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
         $headers->set('Referrer-Policy', 'same-origin');
         $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
         $headers->set('X-Frame-Options', 'DENY');
+        // Browsers keep to HTTPS for a year. Not for local development, where
+        // it would stick to localhost.
+        if ($request->isSecure() && !\in_array($request->getHost(), ['localhost', '127.0.0.1', '::1'], true)) {
+            $headers->set('Strict-Transport-Security', 'max-age=31536000');
+        }
 
         // The profiler pages of the dev environment bring their own inline code.
         if (str_starts_with($request->getPathInfo(), '/_profiler') || str_starts_with($request->getPathInfo(), '/_wdt')) {
