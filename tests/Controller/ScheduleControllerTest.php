@@ -621,6 +621,8 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('.conference-facts', 'Friday, August 14, 2026, 10:00–10:30');
         self::assertSelectorTextContains('.conference-facts', '30 minutes');
         self::assertSelectorTextContains('main', 'Welcome to Example Camp.');
+        // A rule separates the talk from the notes.
+        self::assertSelectorExists('hr + #comments');
         // The conference's own page for the talk comes first.
         self::assertSelectorTextSame('.conference-facts dt:first-child', 'Schedule');
         self::assertSelectorTextSame('.conference-facts dd:nth-child(2) a[href="https://schedule.example.org/talk/101"]', 'View in the conference schedule');
