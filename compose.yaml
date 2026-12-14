@@ -4,7 +4,7 @@
 
 x-app-environment: &app-environment
   DEFAULT_URI: ${DEFAULT_URI:-https://${SERVER_NAME:-localhost}:${HTTPS_PORT:-443}}
-  DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-17}&charset=utf8
+  DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-18}&charset=utf8
   APP_SOURCE_URL: ${APP_SOURCE_URL:-https://github.com/epimetheus-machine/myfahrplan}
   TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1}
   REGISTRATION_MODE: ${REGISTRATION_MODE:-invite}
@@ -53,7 +53,7 @@ services:
       disable: true
 
   database:
-    image: postgres:${POSTGRES_VERSION:-17}-alpine
+    image: postgres:${POSTGRES_VERSION:-18}-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-app}
@@ -66,7 +66,7 @@ services:
       retries: 5
       start_period: 60s
     volumes:
-      - database_data:/var/lib/postgresql/data:rw
+      - database_data:/var/lib/postgresql:rw
 
 volumes:
   caddy_data:
