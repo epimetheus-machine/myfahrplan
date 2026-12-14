@@ -58,7 +58,9 @@ final class HomeControllerTest extends WebTestCase
         $csp = (string) $response->headers->get('Content-Security-Policy');
         self::assertStringContainsString("default-src 'self'", $csp);
         self::assertStringContainsString("frame-ancestors 'none'", $csp);
-        self::assertMatchesRegularExpression("/script-src 'self' 'nonce-([A-Za-z0-9_-]+)'/", $csp);
+        // One nonce, the same for scripts and style elements, and nothing else inline.
+        self::assertMatchesRegularExpression("/script-src 'self' 'nonce-([A-Za-z0-9_-]+)'; style-src 'self' 'nonce-\\1';/", $csp);
+        self::assertStringNotContainsString("'unsafe-inline'", $csp);
         // Plain HTTP and local development get no HSTS.
         self::assertResponseNotHasHeader('Strict-Transport-Security');
         $client->request('GET', 'https://localhost/');

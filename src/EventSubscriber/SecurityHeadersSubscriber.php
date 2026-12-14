@@ -20,8 +20,9 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
     public static function getSubscribedEvents(): array
     {
         // Run after most listeners, but before the web profiler toolbar is
-        // injected (priority -128), so the profiler can add its own nonces.
-        return [KernelEvents::RESPONSE => ['onKernelResponse', -64]];
+        // injected (priority -2048), so the profiler can add its own nonces;
+        // then tidy up what it added.
+        return [KernelEvents::RESPONSE => [['onKernelResponse', -64], ['removeIgnoredUnsafeInline', -4096]]];
     }
 
     public function onKernelResponse(ResponseEvent $event): void
@@ -51,5 +52,27 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
         if (!$headers->has('Content-Security-Policy')) {
             $headers->set('Content-Security-Policy', $this->contentSecurityPolicy->buildHeader($request));
         }
+    }
+
+    /**
+     * The web profiler (dev only) adds 'unsafe-inline' next to its nonces, for
+     * browsers without nonces. Browsers that know nonces ignore it, and Firefox
+     * warns about it, so it goes wherever a directive has a nonce.
+     */
+    public function removeIgnoredUnsafeInline(ResponseEvent $event): void
+    {
+        $headers = $event->getResponse()->headers;
+        $policy = $headers->get('Content-Security-Policy');
+        if (!$event->isMainRequest() || null === $policy || !str_contains($policy, "'unsafe-inline'")) {
+            return;
+        }
+
+        $directives = array_map(
+            static fn (string $directive): string => str_contains($directive, "'nonce-")
+                ? (string) preg_replace("/\\s+'unsafe-inline'/", '', $directive)
+                : $directive,
+            explode(';', $policy),
+        );
+        $headers->set('Content-Security-Policy', implode(';', $directives));
     }
 }
