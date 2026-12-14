@@ -28,6 +28,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted(User::ROLE_USER)]
@@ -48,8 +49,8 @@ final class ScheduleController extends AbstractController
     ): Response {
         // During the conference, the schedule opens on the current day.
         $now = $clock->now();
-        // Talks added after the first visit are new to the user.
-        $seen->findOrCreate($user, $conference, $now);
+        // Talks added after the first visit, or the last review, are new to the user.
+        $seenAt = $seen->findOrCreate($user, $conference, $now)->getSeenAt();
         $entityManager->flush();
         $today = $now->setTimezone($conference->getDateTimeZone())->format('Y-m-d');
         $filter = ScheduleFilter::fromQuery($request->query);
@@ -60,7 +61,7 @@ final class ScheduleController extends AbstractController
         if (null !== $filter->mainStages) {
             $session->set($mainStagesKey, $filter->mainStages);
         }
-        $view = $builder->build($conference, $user, $filter, $today, (bool) $session->get($mainStagesKey, true), $now);
+        $view = $builder->build($conference, $user, $filter, $today, (bool) $session->get($mainStagesKey, true), $now, $seenAt);
         $viewMode = match ($request->query->get('view')) {
             'timeline' => 'timeline',
             'fahrplan' => 'fahrplan',
@@ -77,6 +78,24 @@ final class ScheduleController extends AbstractController
             'levels' => MarkLevel::cases(),
             'now' => $now,
         ]);
+    }
+
+    /**
+     * The user reviewed the new talks: those added from now on are new.
+     */
+    #[Route('/seen', name: 'app_schedule_seen', methods: ['POST'])]
+    #[IsCsrfTokenValid('schedule-seen')]
+    public function seen(
+        #[MapEntity(mapping: ['slug' => 'slug'])] Conference $conference,
+        #[CurrentUser] User $user,
+        ScheduleSeenRepository $seen,
+        EntityManagerInterface $entityManager,
+        ClockInterface $clock,
+    ): Response {
+        $seen->findOrCreate($user, $conference, $clock->now())->setSeenAt($clock->now());
+        $entityManager->flush();
+
+        return $this->redirectToRoute('app_schedule', ['slug' => $conference->getSlug()]);
     }
 
     #[Route('/talks/{guid}', name: 'app_talk', requirements: ['guid' => '[0-9a-fA-F-]{36}'], methods: ['GET'])]

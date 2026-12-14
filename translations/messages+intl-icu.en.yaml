@@ -146,7 +146,14 @@ schedule:
         all: All
         marked: Mine
         groups: Group
+        new: New
         now: Now
+    new:
+        count: '{count, plural, one {new talk} other {new talks}}'
+        badge: New
+        since: 'Talks added since {date}.'
+        seen: Mark all as seen
+        empty: No new talks since then.
     now:
         empty: No talks are running right now or starting soon.
         before: 'The first talk starts in {duration}.'

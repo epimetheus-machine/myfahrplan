@@ -8,6 +8,7 @@ use App\Entity\Room;
 use App\Entity\User;
 use App\Repository\GroupMembershipRepository;
 use App\Repository\SpeakerFavoriteRepository;
+use App\Repository\TalkChangeRepository;
 use App\Repository\TalkCommentRepository;
 use App\Repository\TalkMarkRepository;
 use App\Repository\TalkRepository;
@@ -30,6 +31,7 @@ final class ScheduleViewBuilder
         private readonly GroupMembershipRepository $memberships,
         private readonly SpeakerFavoriteRepository $favorites,
         private readonly TalkWatchRepository $watches,
+        private readonly TalkChangeRepository $changes,
     ) {
     }
 
@@ -37,12 +39,13 @@ final class ScheduleViewBuilder
      * @param string|null             $today      Y-m-d in the conference's time zone: if the
      *                                            conference has talks that day, the filter
      *                                            defaults to it
+     * @param \DateTimeImmutable|null $seenAt     when the user last reviewed the new talks
      * @param bool                    $mainStages the main stages choice, unless the
      *                                            filter has one: the user's last one, or
      *                                            the default
      * @param \DateTimeImmutable|null $now        the current time, for the now view
      */
-    public function build(Conference $conference, User $user, ScheduleFilter $filter, ?string $today = null, bool $mainStages = true, ?\DateTimeImmutable $now = null): ScheduleView
+    public function build(Conference $conference, User $user, ScheduleFilter $filter, ?string $today = null, bool $mainStages = true, ?\DateTimeImmutable $now = null, ?\DateTimeImmutable $seenAt = null): ScheduleView
     {
         $marks = $this->marks->findByUserAndConference($user, $conference);
         $watches = $this->watches->findByUserAndConference($user, $conference);
@@ -51,6 +54,7 @@ final class ScheduleViewBuilder
         $fellows = $this->memberships->findFellowMemberIds($user, $conference);
         $groupMarks = $this->marks->findSharedByConference($fellows, $conference);
         $favoriteIds = $this->favorites->findIdentityIdsByUser($user);
+        $newIds = null === $seenAt ? [] : array_flip($this->changes->findCreatedTalkIdsSince($conference, $seenAt));
 
         $rows = [];
         $days = [];
@@ -59,7 +63,7 @@ final class ScheduleViewBuilder
         foreach ($this->talks->findForSchedule($conference) as $talk) {
             $id = $talk->getId()->toRfc4122();
             $favoriteSpeaker = [] !== array_filter($talk->getPersons(), static fn (ConferencePerson $person): bool => \in_array($person->getSpeakerIdentity()?->getId()->toRfc4122(), $favoriteIds, true));
-            $row = new ScheduleRow($talk, $marks[$id] ?? null, $tags[$id] ?? [], $comments[$id] ?? 0, $groupMarks[$id] ?? [], $favoriteSpeaker, $watches[$id] ?? null);
+            $row = new ScheduleRow($talk, $marks[$id] ?? null, $tags[$id] ?? [], $comments[$id] ?? 0, $groupMarks[$id] ?? [], $favoriteSpeaker, $watches[$id] ?? null, isset($newIds[$id]));
 
             // Cancelled talks only matter to users who stored something about them.
             if ($talk->isCancelled() && !$row->hasUserData()) {
@@ -152,6 +156,8 @@ final class ScheduleViewBuilder
             moreHours: $moreHours,
             runningCount: $runningCount,
             runningMainStageCount: $runningMainStageCount,
+            newCount: \count(array_filter($rows, static fn (ScheduleRow $row): bool => $row->new)),
+            seenAt: $seenAt,
         );
     }
 
@@ -180,6 +186,7 @@ final class ScheduleViewBuilder
             ScheduleFilter::UNWATCHED => null === $row->watch,
             ScheduleFilter::GROUPS => null !== $row->mark || [] !== $row->groupMarks,
             ScheduleFilter::FAVORITES => $row->favoriteSpeaker,
+            ScheduleFilter::NEW => $row->new,
             default => $row->mark?->getLevel()->value === $filter->mark,
         };
         if (!$match) {

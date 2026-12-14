@@ -335,6 +335,44 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSame('2026-08-01 10:00', $seen[0]->getSeenAt()->format('Y-m-d H:i'));
     }
 
+    public function testNewTalks(): void
+    {
+        [$client, $user, $conference] = $this->setUpConference();
+        self::mockTime('2026-08-01 10:00:00 UTC');
+        $crawler = $client->request('GET', self::SCHEDULE.'?day=all');
+        // Nothing is new on the first visit.
+        self::assertSame(['All', 'Mine', 'Now', 'Fri, 14 Aug', 'Sat, 15 Aug'], $crawler->filter('.day-tabs .nav-link')->each(static fn ($node): string => $node->text()));
+
+        // An import a day later replaces a talk with a new one.
+        self::mockTime('2026-08-02 10:00:00 UTC');
+        ScheduleServer::queueFixture('example.xml', ['5f3c1e2a-7b8d-4c9e-a0f1-000000000102' => '5f3c1e2a-7b8d-4c9e-a0f1-000000000202']);
+        $conference = self::entityManager()->getRepository(Conference::class)->find($conference->getId());
+        self::assertNotNull($conference);
+        self::getContainer()->get(ScheduleImporter::class)->import($conference, ImportTrigger::Manual);
+
+        $crawler = $client->request('GET', self::SCHEDULE.'?day=all');
+        self::assertSame(['All', 'Mine', 'New 1 new talk', 'Now', 'Fri, 14 Aug', 'Sat, 15 Aug'], $crawler->filter('.day-tabs .nav-link')->each(static fn ($node): string => trim(preg_replace('/\s+/u', ' ', $node->text()) ?? '')));
+        self::assertSame(['Mapping the Rails'], $crawler->filter('.talk-row:has(.badge:contains("New")) .talk-title a')->each(static fn ($node): string => $node->text()));
+
+        $crawler = $client->click($crawler->filter('.day-tabs .nav-link')->eq(2)->link());
+        self::assertSelectorExists('.day-tabs .nav-link.active[href$="mark=new"]');
+        self::assertSame(['Mapping the Rails'], $crawler->filter('.talk-title a')->each(static fn ($node): string => $node->text()));
+        self::assertSelectorTextContains('main', 'Talks added since Aug 1, 2026');
+
+        // Reviewed: nothing is new any more.
+        $client->submit($crawler->selectButton('Mark all as seen')->form());
+        self::assertResponseRedirects(self::SCHEDULE);
+        $crawler = $client->request('GET', self::SCHEDULE.'?day=all');
+        self::assertSame(0, $crawler->filter('.day-tabs .nav-link:contains("New")')->count());
+        $client->request('GET', self::SCHEDULE.'?mark=new');
+        self::assertSelectorTextContains('main', 'No new talks since then.');
+        self::assertSelectorNotExists('.talk-row');
+
+        // The form needs its token.
+        $client->request('POST', self::SCHEDULE.'/seen');
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testNowTab(): void
     {
         [$client] = $this->setUpConference();

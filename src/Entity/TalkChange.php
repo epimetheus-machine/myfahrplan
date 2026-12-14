@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Repository\TalkChangeRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
@@ -11,7 +12,7 @@ use Symfony\Component\Uid\Uuid;
  * A change to a talk found by a schedule import. The basis for change
  * notifications; not recorded for the first import of a conference.
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: TalkChangeRepository::class)]
 #[ORM\Index(columns: ['talk_id', 'created_at'])]
 class TalkChange
 {

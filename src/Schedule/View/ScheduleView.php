@@ -20,6 +20,8 @@ final readonly class ScheduleView
      * @param int|null                 $moreHours             in the now view: the hours to show the next talks after those shown, if any
      * @param int|null                 $runningCount          in the now view: the talks running, whatever the filter
      * @param int|null                 $runningMainStageCount in the now view: those on main stages, if only some rooms are
+     * @param int                      $newCount              the talks added since the user last reviewed the new talks
+     * @param \DateTimeImmutable|null  $seenAt                when the user last reviewed the new talks
      */
     public function __construct(
         /** The filter applied, with the default day if one applied. */
@@ -39,6 +41,8 @@ final readonly class ScheduleView
         public ?int $moreHours = null,
         public ?int $runningCount = null,
         public ?int $runningMainStageCount = null,
+        public int $newCount = 0,
+        public ?\DateTimeImmutable $seenAt = null,
     ) {
     }
 }
