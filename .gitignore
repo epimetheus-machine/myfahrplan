@@ -36,3 +36,6 @@
 /compose.override.yaml
 /compose.env
 ###< docker ###
+
+# Database dumps, see "Backups" in README.md
+/backups/
