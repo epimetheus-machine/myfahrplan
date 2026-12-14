@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\Entity\Visibility;
 use App\Form\TalkCommentType;
 use App\Repository\GroupMembershipRepository;
+use App\Repository\ScheduleSeenRepository;
 use App\Repository\SpeakerFavoriteRepository;
 use App\Repository\TalkCommentRepository;
 use App\Repository\TalkMarkRepository;
@@ -19,6 +20,7 @@ use App\Schedule\View\Fahrplan\FahrplanBuilder;
 use App\Schedule\View\ScheduleFilter;
 use App\Schedule\View\ScheduleViewBuilder;
 use App\Schedule\View\TimelineBuilder;
+use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -40,10 +42,15 @@ final class ScheduleController extends AbstractController
         ScheduleViewBuilder $builder,
         TimelineBuilder $timelineBuilder,
         FahrplanBuilder $fahrplanBuilder,
+        ScheduleSeenRepository $seen,
+        EntityManagerInterface $entityManager,
         ClockInterface $clock,
     ): Response {
         // During the conference, the schedule opens on the current day.
         $now = $clock->now();
+        // Talks added after the first visit are new to the user.
+        $seen->findOrCreate($user, $conference, $now);
+        $entityManager->flush();
         $today = $now->setTimezone($conference->getDateTimeZone())->format('Y-m-d');
         $filter = ScheduleFilter::fromQuery($request->query);
 

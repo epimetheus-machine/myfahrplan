@@ -6,6 +6,7 @@ use App\Entity\Conference;
 use App\Entity\ImportTrigger;
 use App\Entity\MarkLevel;
 use App\Entity\Room;
+use App\Entity\ScheduleSeen;
 use App\Entity\Talk;
 use App\Entity\TalkMark;
 use App\Entity\TalkWatch;
@@ -319,6 +320,19 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSame('all', $crawler->filter('#filter-day option')->first()->attr('value'));
         self::assertSelectorNotExists('#filter-day option[selected]');
         $this->assertTitles($client, ['day' => 'all', 'q' => 'carol'], ['Mapping the Rails', 'Soldering Workshop']);
+    }
+
+    public function testFirstVisitIsRemembered(): void
+    {
+        [$client, $user, $conference] = $this->setUpConference();
+        self::mockTime('2026-08-01 10:00:00 UTC');
+
+        $client->request('GET', self::SCHEDULE);
+        $client->request('GET', self::SCHEDULE.'?day=all');
+        $seen = self::entityManager()->getRepository(ScheduleSeen::class)->findBy(['user' => $user->getId(), 'conference' => $conference->getId()]);
+        self::assertCount(1, $seen);
+        // The first visit, not the last.
+        self::assertSame('2026-08-01 10:00', $seen[0]->getSeenAt()->format('Y-m-d H:i'));
     }
 
     public function testNowTab(): void

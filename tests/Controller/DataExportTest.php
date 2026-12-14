@@ -7,6 +7,7 @@ use App\Entity\Group;
 use App\Entity\GroupMembership;
 use App\Entity\MarkLevel;
 use App\Entity\NotificationType;
+use App\Entity\ScheduleSeen;
 use App\Entity\SpeakerFavorite;
 use App\Entity\Talk;
 use App\Entity\TalkComment;
@@ -72,6 +73,8 @@ final class DataExportTest extends WebTestCase
         $watch->setWatched(WatchKind::Recording, true, new \DateTimeImmutable('2026-08-20 18:00:00 UTC'));
         $entityManager->persist($watch);
         $entityManager->persist(new SpeakerFavorite($ada, $carol, $now));
+        $conference = $talk->getConference();
+        $entityManager->persist(new ScheduleSeen($ada, $conference, new \DateTimeImmutable('2026-08-14 10:00:00 UTC')));
         self::getContainer()->get(Notifier::class)->send($ada, NotificationType::AddedToGroup, ['group' => ['id' => $group->getId()->toRfc4122(), 'name' => 'Hackers']]);
         // Other users' data stays out.
         $entityManager->persist(new TalkComment($grace, $talk, 'Grace was here.', $now));
@@ -109,6 +112,7 @@ final class DataExportTest extends WebTestCase
         self::assertSame(['Sit in the **front**.'], array_column($data['notes'], 'body'));
         self::assertSame(['Must see'], array_column($data['tags'], 'label'));
         self::assertSame(['Carol Example'], array_column($data['favoriteSpeakers'], 'name'));
+        self::assertSame([['conference' => ['slug' => 'excamp26', 'title' => 'Example Camp 2026'], 'seenAt' => '2026-08-14T10:00:00+00:00']], $data['seenSchedules']);
         self::assertSame(['added_to_group'], array_column($data['notifications'], 'type'));
     }
 }
