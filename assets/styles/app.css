@@ -87,6 +87,10 @@
         font-weight: 600;
     }
 
+    .no-recording svg {
+        vertical-align: -0.25em;
+    }
+
     .person-link svg {
         width: 1em;
         height: 1em;

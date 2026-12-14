@@ -66,6 +66,8 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertStringContainsString('Alice Example', $first->text());
         self::assertStringContainsString('Hall A · Community · EN', $first->text());
         self::assertSelectorTextContains('[role="status"]', '3 talks of 3');
+        // Only an explicit "no recording" shows: the opening will be recorded, the rails talk does not say.
+        self::assertSame(['Soldering Workshop'], $crawler->filter('.talk-row:has(.no-recording[aria-label="Will not be recorded"]) .talk-title a')->each(static fn ($node): string => $node->text()));
     }
 
     public function testTalkAfterMidnightStaysOnItsConferenceDay(): void
