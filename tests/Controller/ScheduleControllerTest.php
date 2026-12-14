@@ -782,6 +782,8 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorExists('.view-switch a[aria-current="page"]:contains("Timeline")');
         self::assertSame(['Hall A', 'Hall B'], $crawler->filter('#timeline-1 .timeline-room')->each(static fn ($node): string => $node->text()));
         self::assertSame(['Opening Ceremony', 'Mapping the Rails'], $crawler->filter('#timeline-1 .timeline-title')->each(static fn ($node): string => $node->text()));
+        // A small icon after the time of talks that will not be recorded.
+        self::assertSame(['Soldering Workshop'], $crawler->filter('.timeline-item:has(.timeline-time .no-recording) .timeline-title')->each(static fn ($node): string => $node->text()));
 
         // Positions are set in a style element that the CSP allows by nonce.
         $style = $crawler->filter('style');

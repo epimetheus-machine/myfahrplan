@@ -597,6 +597,12 @@
         font-variant-numeric: tabular-nums;
     }
 
+    .timeline-time .no-recording svg {
+        width: 1em;
+        height: 1em;
+        vertical-align: -0.125em;
+    }
+
     .timeline-title {
         font-size: inherit;
         font-weight: 600;
