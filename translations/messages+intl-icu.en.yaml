@@ -211,6 +211,12 @@ talk:
     abstract: Abstract
     description: Description
     original: View in the conference schedule
+    changes:
+        title: '{count, plural, one {# change} other {# changes}} from schedule imports'
+        date: Date
+        type: Change
+        fields: Fields
+        data: Data
     groups:
         title: Your groups
         none: No one from your groups has shared a mark on this talk yet.

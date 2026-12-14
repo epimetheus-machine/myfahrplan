@@ -613,7 +613,7 @@ final class ScheduleControllerTest extends WebTestCase
 
     public function testTalkPage(): void
     {
-        [$client] = $this->setUpConference();
+        [$client, , $conference] = $this->setUpConference();
 
         $client->request('GET', self::OPENING);
         self::assertResponseIsSuccessful();
@@ -626,6 +626,18 @@ final class ScheduleControllerTest extends WebTestCase
         // The conference's own page for the talk comes first.
         self::assertSelectorTextSame('.conference-facts dt:first-child', 'Schedule');
         self::assertSelectorTextSame('.conference-facts dd:nth-child(2) a[href="https://schedule.example.org/talk/101"]', 'View in the conference schedule');
+
+        // The first import records no changes; later ones list theirs.
+        self::assertSelectorNotExists('#changes');
+        ScheduleServer::queueFixture('example.xml', ['<title>Opening Ceremony</title>' => '<title>Opening</title>']);
+        $conference = self::entityManager()->getRepository(Conference::class)->find($conference->getId());
+        self::assertNotNull($conference);
+        self::getContainer()->get(ScheduleImporter::class)->import($conference, ImportTrigger::Manual);
+        $crawler = $client->request('GET', self::OPENING);
+        self::assertSelectorTextSame('#changes summary', '1 change from schedule imports');
+        self::assertSelectorTextSame('#changes tbody td:nth-child(2)', 'updated');
+        self::assertSelectorTextSame('#changes tbody tr:first-child td:nth-child(3)', 'title');
+        self::assertStringContainsString('"new": "Opening"', $crawler->filter('#changes tbody tr:first-child pre')->text());
 
         $client->request('GET', '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-999999999999');
         self::assertResponseStatusCodeSame(404);

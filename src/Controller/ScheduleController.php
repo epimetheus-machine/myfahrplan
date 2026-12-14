@@ -11,6 +11,7 @@ use App\Form\TalkCommentType;
 use App\Repository\GroupMembershipRepository;
 use App\Repository\ScheduleSeenRepository;
 use App\Repository\SpeakerFavoriteRepository;
+use App\Repository\TalkChangeRepository;
 use App\Repository\TalkCommentRepository;
 use App\Repository\TalkMarkRepository;
 use App\Repository\TalkRepository;
@@ -110,6 +111,7 @@ final class ScheduleController extends AbstractController
         TalkCommentRepository $comments,
         GroupMembershipRepository $memberships,
         SpeakerFavoriteRepository $favorites,
+        TalkChangeRepository $changes,
         Request $request,
     ): Response {
         $talk = $talks->findOneByConferenceAndGuid($conference, $guid) ?? throw $this->createNotFoundException('Talk not found.');
@@ -150,6 +152,7 @@ final class ScheduleController extends AbstractController
             ]),
             'levels' => MarkLevel::cases(),
             'max_comment_length' => TalkComment::MAX_LENGTH,
+            'changes' => $changes->findByTalk($talk),
         ]);
         $response->setVary('HX-Request', false);
 

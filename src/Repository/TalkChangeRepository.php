@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Conference;
+use App\Entity\Talk;
 use App\Entity\TalkChange;
 use App\Entity\TalkChangeType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -16,6 +17,14 @@ class TalkChangeRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, TalkChange::class);
+    }
+
+    /**
+     * @return list<TalkChange> newest first
+     */
+    public function findByTalk(Talk $talk): array
+    {
+        return $this->findBy(['talk' => $talk], ['createdAt' => 'DESC']);
     }
 
     /**
