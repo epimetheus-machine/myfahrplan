@@ -165,6 +165,9 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('.fahrplan-legend', 'Wagenreihung A–Z: Titel nur aus Buchstaben');
         self::assertCount(3, $crawler->filter('.fahrplan-row [title="Wagenreihung A–Z"]'));
         self::assertSelectorNotExists('.fahrplan-row [title="S-Bahn"]');
+        // Like a seat with a restricted view: the workshop will not be recorded.
+        self::assertSame(['Soldering Workshop'], $crawler->filter('.fahrplan-row:has([title="Keine Aufzeichnung"]) .fahrplan-destination')->each(static fn ($node): string => $node->text()));
+        self::assertSelectorTextContains('.fahrplan-legend', 'Keine Aufzeichnung: laut Fahrplan wird der Vortrag nicht aufgezeichnet');
         self::assertSame(['Soldering Workshop'], $crawler->filter('.fahrplan-row:has([title="Nachtzug"]) .fahrplan-destination')->each(static fn ($node): string => trim($node->text())));
         // The train category's track.
         self::assertSelectorExists('.fahrplan-row .fahrplan-train b[title="Community"]');
@@ -237,6 +240,10 @@ final class ScheduleControllerTest extends WebTestCase
         $client->request('GET', self::SCHEDULE.'?day=now&hours=2&stages=all&view=fahrplan');
         self::assertSelectorTextContains('.abfahrt-empty', 'innerhalb der nächsten 2 Stunden');
         self::assertSelectorTextNotContains('main', 'The first talk starts');
+        // Before the workshop, which will not be recorded.
+        self::mockTime('2026-08-15 11:30:00 UTC');
+        $crawler = $client->request('GET', self::SCHEDULE.'?day=now&stages=all&view=fahrplan');
+        self::assertSame(['Soldering Workshop'], $crawler->filter('.abfahrt-row:has(.abfahrt-symbol[title="Keine Aufzeichnung"]) .abfahrt-destination')->each(static fn ($node): string => $node->text()));
         self::mockTime('2026-08-14 08:15:00 UTC');
 
         // A cancelled talk, shown because it is marked, is in the running text.
