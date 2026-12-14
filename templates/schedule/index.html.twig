@@ -218,7 +218,6 @@
                                 {% endif %}
                                 <p class="fg-2 text-sm mb-0">
                                     {{ include('talk/_meta.html.twig') }}
-                                    {{ include('talk/_no_recording.html.twig', {class: 'ms-1'}) }}
                                     {% if row.commentCount %}
                                         <span class="d-inline-flex align-items-center gap-2 ms-2" title="{{ 'schedule.comments'|trans({count: row.commentCount}) }}">{{ ux_icon('lucide:message-square') }} {{ row.commentCount }}</span>
                                     {% endif %}
