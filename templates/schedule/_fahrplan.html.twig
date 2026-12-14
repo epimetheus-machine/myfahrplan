@@ -39,10 +39,11 @@
                 <div class="fahrplan-row{{ talk.cancelled ? ' is-cancelled' }}" id="fp-{{ talk.id }}">
                     <time class="fahrplan-time" datetime="{{ talk.startsAt|date('c') }}">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}</time>
                     <div class="fahrplan-train{{ row.mainStage ? ' is-main-stage' }}"><b title="{{ talk.track ?? 'Not a Track' }}">{{ row.trackCode }}</b>&#8239;<span>{{ row.trainNumber }}</span>
-                        {%- if row.short or row.nightTrain or row.lettersOnly %}<span class="fahrplan-symbols">
+                        {%- if row.short or row.nightTrain or row.lettersOnly or talk.notRecorded %}<span class="fahrplan-symbols">
                             {%- if row.short %}<span title="S-Bahn">{{ ux_icon('fahrplan:s-bahn', {role: 'img', 'aria-label': 'S-Bahn'}) }}</span>{% endif -%}
                             {%- if row.nightTrain %}<span title="Nachtzug">{{ ux_icon('lucide:bed', {role: 'img', 'aria-label': 'Nachtzug'}) }}</span>{% endif -%}
                             {%- if row.lettersOnly %}<span title="Wagenreihung A–Z">{{ ux_icon('lucide:letters', {role: 'img', 'aria-label': 'Wagenreihung A–Z'}) }}</span>{% endif -%}
+                            {%- if talk.notRecorded %}<span title="Eingeschränkte Sicht">{{ ux_icon('fahrplan:circle-alert-filled', {role: 'img', 'aria-label': 'Eingeschränkte Sicht'}) }}</span>{% endif -%}
                         </span>{% endif -%}
                     </div>
                     <div class="fahrplan-route">
@@ -91,6 +92,7 @@
                     <tr><th scope="row"><span class="fahrplan-symbols">{{ ux_icon('fahrplan:s-bahn', {role: 'img', 'aria-label': 'S-Bahn'}) }}</span></th><td>S-Bahn: kurze Fahrt, höchstens {{ constant('App\\Schedule\\View\\Fahrplan\\FahrplanBuilder::SHORT_MINUTES') }} Minuten <i lang="en">Short ride</i></td></tr>
                     <tr><th scope="row"><span class="fahrplan-symbols">{{ ux_icon('lucide:bed', {role: 'img', 'aria-label': 'Nachtzug'}) }}</span></th><td>Nachtzug: lange Fahrt, mindestens {{ constant('App\\Schedule\\View\\Fahrplan\\FahrplanBuilder::NIGHT_TRAIN_MINUTES') }} Minuten <i lang="en">Night train</i></td></tr>
                     <tr><th scope="row"><span class="fahrplan-symbols">{{ ux_icon('lucide:letters', {role: 'img', 'aria-label': 'Wagenreihung A–Z'}) }}</span></th><td>Wagenreihung A–Z: Titel nur aus Buchstaben <i lang="en">Letters only</i></td></tr>
+                    <tr><th scope="row"><span class="fahrplan-symbols">{{ ux_icon('fahrplan:circle-alert-filled', {role: 'img', 'aria-label': 'Eingeschränkte Sicht'}) }}</span></th><td>Eingeschränkte Sicht: der Vortrag wird nicht aufgezeichnet <i lang="en">Not recorded</i></td></tr>
                 </table>
 
                 <p>Angaben mit Gewähr – Änderungen und Irrtümer vorbehalten. Berichtigt werden nur Fahrpläne, die neu geladen werden.</p>

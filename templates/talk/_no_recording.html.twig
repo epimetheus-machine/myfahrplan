@@ -1,0 +1,4 @@
+{# Shown only if the schedule says the talk will not be recorded. Variables: talk, icon (optional), class (optional). #}
+{%- if talk.notRecorded -%}
+    <span class="no-recording fg-danger {{ class|default('') }}" role="img" aria-label="{{ 'talk.not_recorded'|trans }}" title="{{ 'talk.not_recorded'|trans }}">{{ ux_icon(icon|default('lucide:video-off')) }}</span>
+{%- endif -%}

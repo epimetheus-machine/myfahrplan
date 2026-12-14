@@ -207,6 +207,12 @@ talk:
     track: Track
     type: Type
     language: Language
+    not_recorded: Will not be recorded
+    recording:
+        title: Recording
+        unknown: Unknown
+        yes: Recorded
+        no: Not recorded
     your_mark: Your mark
     abstract: Abstract
     description: Description

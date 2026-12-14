@@ -95,6 +95,7 @@
                                 "type": "workshop",
                                 "language": "en",
                                 "abstract": "Build a blinking badge.",
+                                "do_not_record": true,
                                 "persons": [
                                     {"id": 3, "name": "Carol Example"}
                                 ],

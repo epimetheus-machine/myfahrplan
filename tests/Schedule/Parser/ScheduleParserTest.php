@@ -76,6 +76,7 @@ final class ScheduleParserTest extends TestCase
         self::assertSame('Community', $opening->track);
         self::assertSame('lecture', $opening->type);
         self::assertSame('en', $opening->language);
+        self::assertFalse($opening->doNotRecord);
         self::assertSame('excamp26-101-opening-ceremony', $opening->slug);
         self::assertSame('Welcome to Example Camp.', $opening->abstract);
         self::assertSame('What to expect in the next two days.', $opening->description);
@@ -85,6 +86,10 @@ final class ScheduleParserTest extends TestCase
         self::assertSame('Open data for railway nerds', $rails->subtitle);
         self::assertNull($rails->description);
         self::assertSame(['id:2', 'id:3'], array_map(static fn (ParsedPerson $person): string => $person->key, $rails->persons));
+
+        // Only some schedules say whether a talk is recorded.
+        self::assertNull($rails->doNotRecord);
+        self::assertTrue($workshop->doNotRecord);
 
         self::assertSame(90, $workshop->durationMinutes);
         self::assertSame('Carol Example', $workshop->persons[0]->name);

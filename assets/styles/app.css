@@ -87,6 +87,10 @@
         font-weight: 600;
     }
 
+    .no-recording svg {
+        vertical-align: -0.25em;
+    }
+
     .person-link svg {
         width: 1em;
         height: 1em;
@@ -591,6 +595,12 @@
     .timeline-time {
         color: var(--bs-fg-2);
         font-variant-numeric: tabular-nums;
+    }
+
+    .timeline-time .no-recording svg {
+        width: 1em;
+        height: 1em;
+        vertical-align: -0.125em;
     }
 
     .timeline-title {

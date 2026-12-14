@@ -70,12 +70,13 @@
                 </div>
                 <div class="abfahrt-route">
                     {#- Notes and symbols in white boxes, above the via stations. #}
-                    {% if talk.cancelled or row.short or row.nightTrain or row.lettersOnly %}
+                    {% if talk.cancelled or row.short or row.nightTrain or row.lettersOnly or talk.notRecorded %}
                         <span class="abfahrt-notes">
                             {%- if talk.cancelled %}<span class="abfahrt-message">Fällt aus <i lang="en">Cancelled</i></span>{% endif -%}
                             {%- if row.short %}<span class="abfahrt-symbol" title="S-Bahn">{{ ux_icon('fahrplan:s-bahn', {role: 'img', 'aria-label': 'S-Bahn'}) }}</span>{% endif -%}
                             {%- if row.nightTrain %}<span class="abfahrt-symbol" title="Nachtzug">{{ ux_icon('lucide:bed', {role: 'img', 'aria-label': 'Nachtzug'}) }}</span>{% endif -%}
                             {%- if row.lettersOnly %}<span class="abfahrt-symbol" title="Wagenreihung A–Z">{{ ux_icon('lucide:letters', {role: 'img', 'aria-label': 'Wagenreihung A–Z'}) }}</span>{% endif -%}
+                            {%- if talk.notRecorded %}<span class="abfahrt-symbol" title="Eingeschränkte Sicht">{{ ux_icon('fahrplan:circle-alert-filled', {role: 'img', 'aria-label': 'Eingeschränkte Sicht'}) }}</span>{% endif -%}
                         </span>
                     {% endif %}
                     <span class="abfahrt-via">

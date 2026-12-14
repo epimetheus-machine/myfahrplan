@@ -62,6 +62,7 @@ final class XmlScheduleParser
                     foreach (self::TALK_FIELDS as $field) {
                         $fields[$field] = Values::text($event->{$field} ?? null);
                     }
+                    $fields['do_not_record'] = Values::text($event->recording->optout ?? null);
 
                     $persons = [];
                     foreach ($event->persons->person ?? [] as $person) {

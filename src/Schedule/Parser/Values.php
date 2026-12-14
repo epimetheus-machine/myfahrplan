@@ -40,6 +40,22 @@ final class Values
     }
 
     /**
+     * A yes or no, as JSON gives it or as text; null if the schedule does not say.
+     */
+    public static function bool(mixed $value): ?bool
+    {
+        if (\is_bool($value)) {
+            return $value;
+        }
+
+        return match (null !== ($text = self::text($value)) ? strtolower($text) : null) {
+            'true', '1', 'yes' => true,
+            'false', '0', 'no' => false,
+            default => null,
+        };
+    }
+
+    /**
      * A talk text as Markdown: some schedules, such as Pentabarf's, give it as HTML.
      */
     public static function richText(mixed $value): ?string

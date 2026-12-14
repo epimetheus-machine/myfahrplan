@@ -13,4 +13,6 @@
     {% if talk.track %}<dt>{{ 'talk.track'|trans }}</dt><dd>{{ talk.track }}</dd>{% endif %}
     {% if talk.type %}<dt>{{ 'talk.type'|trans }}</dt><dd>{{ talk.type }}</dd>{% endif %}
     {% if talk.language %}<dt>{{ 'talk.language'|trans }}</dt><dd>{{ talk.language|upper }}</dd>{% endif %}
+    <dt>{{ 'talk.recording.title'|trans }}</dt>
+    <dd>{{ ('talk.recording.' ~ (talk.doNotRecord is null ? 'unknown' : (talk.doNotRecord ? 'no' : 'yes')))|trans }}</dd>
 </dl>

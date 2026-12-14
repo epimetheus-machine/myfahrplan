@@ -11,6 +11,7 @@ use App\Entity\Talk;
 use App\Entity\TalkMark;
 use App\Entity\TalkWatch;
 use App\Entity\User;
+use App\Entity\WatchKind;
 use App\Schedule\ScheduleImporter;
 use App\Tests\AccountFactoryTrait;
 use App\Tests\Schedule\ScheduleServer;
@@ -66,6 +67,10 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertStringContainsString('Alice Example', $first->text());
         self::assertStringContainsString('Hall A · Community · EN', $first->text());
         self::assertSelectorTextContains('[role="status"]', '3 talks of 3');
+        // Only an explicit "no recording" shows: the opening will be recorded, the rails talk does not say.
+        self::assertSame(['Soldering Workshop'], $crawler->filter('.talk-row:has(.no-recording[aria-label="Will not be recorded"]) .talk-title a')->each(static fn ($node): string => $node->text()));
+        // Separated like the other parts.
+        self::assertStringContainsString('Hall A · Hardware · EN · <span class="no-recording', (string) $client->getResponse()->getContent());
     }
 
     public function testTalkAfterMidnightStaysOnItsConferenceDay(): void
@@ -163,6 +168,9 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('.fahrplan-legend', 'Wagenreihung A–Z: Titel nur aus Buchstaben');
         self::assertCount(3, $crawler->filter('.fahrplan-row [title="Wagenreihung A–Z"]'));
         self::assertSelectorNotExists('.fahrplan-row [title="S-Bahn"]');
+        // Like a seat with a restricted view: the workshop will not be recorded.
+        self::assertSame(['Soldering Workshop'], $crawler->filter('.fahrplan-row:has([title="Eingeschränkte Sicht"]) .fahrplan-destination')->each(static fn ($node): string => $node->text()));
+        self::assertSelectorTextContains('.fahrplan-legend', 'Eingeschränkte Sicht: der Vortrag wird nicht aufgezeichnet Not recorded');
         self::assertSame(['Soldering Workshop'], $crawler->filter('.fahrplan-row:has([title="Nachtzug"]) .fahrplan-destination')->each(static fn ($node): string => trim($node->text())));
         // The train category's track.
         self::assertSelectorExists('.fahrplan-row .fahrplan-train b[title="Community"]');
@@ -235,6 +243,10 @@ final class ScheduleControllerTest extends WebTestCase
         $client->request('GET', self::SCHEDULE.'?day=now&hours=2&stages=all&view=fahrplan');
         self::assertSelectorTextContains('.abfahrt-empty', 'innerhalb der nächsten 2 Stunden');
         self::assertSelectorTextNotContains('main', 'The first talk starts');
+        // Before the workshop, which will not be recorded.
+        self::mockTime('2026-08-15 11:30:00 UTC');
+        $crawler = $client->request('GET', self::SCHEDULE.'?day=now&stages=all&view=fahrplan');
+        self::assertSame(['Soldering Workshop'], $crawler->filter('.abfahrt-row:has(.abfahrt-symbol[title="Eingeschränkte Sicht"]) .abfahrt-destination')->each(static fn ($node): string => $node->text()));
         self::mockTime('2026-08-14 08:15:00 UTC');
 
         // A cancelled talk, shown because it is marked, is in the running text.
@@ -555,6 +567,44 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testNoRecordingDisablesWatchLaterAndRecording(): void
+    {
+        [$client, $user] = $this->setUpConference();
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=soldering');
+        $row = $crawler->filter('.talk-row');
+        self::assertNotNull($row->filter('button[value="watch_later"]')->attr('disabled'));
+        self::assertSame('Watch later (Will not be recorded)', $row->filter('button[value="watch_later"]')->attr('title'));
+        self::assertCount(1, $row->filter('button[value="watch_later"] svg.lucide-video-off'));
+        self::assertNotNull($row->filter('button[name="recording"]')->attr('disabled'));
+        self::assertCount(1, $row->filter('button[name="recording"] svg.lucide-monitor-x'));
+        self::assertNull($row->filter('button[value="attending"]')->attr('disabled'));
+        self::assertNull($row->filter('button[name="venue"]')->attr('disabled'));
+        // The talk page and dialog say so; other schedules may not tell.
+        $client->request('GET', '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000103', server: ['HTTP_HX_REQUEST' => 'true']);
+        self::assertStringContainsString('<dt>Recording</dt>', (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('<dd>Not recorded</dd>', (string) $client->getResponse()->getContent());
+        $client->request('GET', '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000102');
+        self::assertSelectorTextContains('.conference-facts', 'Recording Unknown');
+        // Other talks keep them.
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
+        self::assertNull($crawler->filter('.talk-row button[value="watch_later"]')->attr('disabled'));
+        self::assertNull($crawler->filter('.talk-row button[name="recording"]')->attr('disabled'));
+
+        // Set before the schedule said so, they can still be undone.
+        $talk = self::entityManager()->getRepository(Talk::class)->findOneBy(['title' => 'Soldering Workshop']);
+        $user = self::entityManager()->getRepository(User::class)->find($user->getId());
+        self::assertNotNull($talk);
+        self::assertNotNull($user);
+        self::entityManager()->persist(new TalkMark($user, $talk, MarkLevel::WatchLater, new \DateTimeImmutable()));
+        $watch = new TalkWatch($user, $talk);
+        $watch->setWatched(WatchKind::Recording, true, new \DateTimeImmutable());
+        self::entityManager()->persist($watch);
+        self::entityManager()->flush();
+        $crawler = $client->request('GET', self::SCHEDULE.'?q=soldering');
+        self::assertNull($crawler->filter('.talk-row button[value="none"]')->attr('disabled'));
+        self::assertNull($crawler->filter('.talk-row button[name="recording"]')->attr('disabled'));
+    }
+
     public function testTalkDialog(): void
     {
         [$client] = $this->setUpConference();
@@ -620,6 +670,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Opening Ceremony');
         self::assertSelectorTextContains('.conference-facts', 'Friday, August 14, 2026, 10:00–10:30');
         self::assertSelectorTextContains('.conference-facts', '30 minutes');
+        self::assertSelectorTextContains('.conference-facts', 'Recording Recorded');
         self::assertSelectorTextContains('main', 'Welcome to Example Camp.');
         // A rule separates the talk from the notes.
         self::assertSelectorExists('hr + #comments');
@@ -780,6 +831,8 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorExists('.view-switch a[aria-current="page"]:contains("Timeline")');
         self::assertSame(['Hall A', 'Hall B'], $crawler->filter('#timeline-1 .timeline-room')->each(static fn ($node): string => $node->text()));
         self::assertSame(['Opening Ceremony', 'Mapping the Rails'], $crawler->filter('#timeline-1 .timeline-title')->each(static fn ($node): string => $node->text()));
+        // A small icon after the time of talks that will not be recorded.
+        self::assertSame(['Soldering Workshop'], $crawler->filter('.timeline-item:has(.timeline-time .no-recording) .timeline-title')->each(static fn ($node): string => $node->text()));
 
         // Positions are set in a style element that the CSP allows by nonce.
         $style = $crawler->filter('style');
