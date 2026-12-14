@@ -14,8 +14,8 @@
 
     {% set view_param = view_mode != 'list' ? {view: view_mode} : {} %}
     {% set view_query = filter.toQuery|merge(view_param)|merge({slug: conference.slug}) %}
-    {#- Mine and Group are tabs of their own, mark filters across all days: the other tabs drop them, and keep every other filter. #}
-    {% set mark_tabs = {marked: 'schedule.days.marked'}|merge(view.inGroup ? {groups: 'schedule.days.groups'} : {}) %}
+    {#- Mine, Group and New are tabs of their own, mark filters across all days: the other tabs drop them, and keep every other filter. New only while there are new talks. #}
+    {% set mark_tabs = {marked: 'schedule.days.marked'}|merge(view.inGroup ? {groups: 'schedule.days.groups'} : {})|merge(view.newCount > 0 or filter.mark == 'new' ? {new: 'schedule.days.new'} : {}) %}
     {% set mark_tab = filter.day is null and filter.mark in mark_tabs|keys ? filter.mark : null %}
     {% set tab_query = (mark_tab ? view_query|filter((value, key) => key != 'mark') : view_query)|filter((value, key) => key != 'hours') %}
     {#- Always there with talks, so it can be found before the conference. #}
@@ -29,7 +29,9 @@
             </li>
             {% for mark, label in mark_tabs %}
                 <li class="nav-item">
-                    <a class="nav-link{{ mark_tab == mark ? ' active' }}" href="{{ path('app_schedule', all_query|merge({mark: mark})) }}"{% if mark_tab == mark %} aria-current="page"{% endif %}>{{ label|trans }}</a>
+                    <a class="nav-link{{ mark_tab == mark ? ' active' }}" href="{{ path('app_schedule', all_query|merge({mark: mark})) }}"{% if mark_tab == mark %} aria-current="page"{% endif %}>{{ label|trans }}
+                        {%- if mark == 'new' and view.newCount > 0 %} <span class="badge badge-subtle theme-primary">{{ view.newCount }}<span class="visually-hidden"> {{ 'schedule.new.count'|trans({count: view.newCount}) }}</span></span>{% endif -%}
+                    </a>
                 </li>
             {% endfor %}
             {% if now_tab %}
@@ -145,8 +147,26 @@
     </div>
 
     {#- The departure board says so itself. #}
+    {#- The new talks: since when, and done reviewing. #}
+    {% if mark_tab == 'new' %}
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+            <p class="fg-2 mb-0">
+                {{ 'schedule.new.since'|trans({date: view.seenAt|format_datetime('medium', 'short', timezone: conference.timeZone)}) }}
+                {% if view.newRooms is not empty %}{{ 'schedule.new.rooms'|trans({count: view.newRooms|length, rooms: view.newRooms|map(room => room.name)|join(', ')}) }}{% endif %}
+            </p>
+            {% if view.newCount > 0 %}
+                <form method="post" action="{{ path('app_schedule_seen', {slug: conference.slug}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('schedule-seen') }}">
+                    <button class="btn btn-sm btn-outline theme-primary" type="submit">{{ ux_icon('lucide:check-check', {'aria-hidden': 'true'}) }} {{ 'schedule.new.seen'|trans }}</button>
+                </form>
+            {% endif %}
+        </div>
+    {% endif %}
+
     {% if view.days is empty and not (filter.now and fahrplan) %}
-        {% if view.totalCount == 0 %}
+        {% if mark_tab == 'new' and view.newCount == 0 %}
+            <p class="fg-2">{{ 'schedule.new.empty'|trans }}</p>
+        {% elseif view.totalCount == 0 %}
             <p class="fg-2">{{ 'schedule.empty'|trans }}</p>
         {% elseif filter.now and (now < view.firstStart or now >= view.lastEnd) %}
             {#- Before or after the conference: how long until it starts, or since it ended. #}
@@ -191,6 +211,7 @@
                                 <h3 class="talk-title fw-semibold mb-0">
                                     <a href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}" data-talk-dialog>{{ talk.title }}</a>
                                     {% if talk.cancelled %}<span class="badge badge-subtle theme-danger">{{ 'talk.cancelled'|trans }}</span>{% endif %}
+                                    {% if row.new %}<span class="badge badge-subtle theme-primary">{{ 'schedule.new.badge'|trans }}</span>{% endif %}
                                 </h3>
                                 {% if talk.persons is not empty %}
                                     <p class="mb-0">{{ include('talk/_persons.html.twig', {favorite_ids: view.favoriteSpeakerIds}) }}</p>

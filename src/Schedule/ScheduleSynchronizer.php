@@ -47,7 +47,7 @@ final class ScheduleSynchronizer
         $existing = $this->talks->findByConferenceIndexedByGuid($conference);
         $snapshots = array_map(static fn (Talk $talk): array => $talk->snapshot(), $existing);
 
-        $rooms = $this->synchronizeRooms($conference, $schedule);
+        $rooms = $this->synchronizeRooms($conference, $schedule, $now);
         $persons = $this->synchronizePersons($conference, $schedule);
         $seen = [];
 
@@ -113,7 +113,7 @@ final class ScheduleSynchronizer
     /**
      * @return array<string, Room> by name
      */
-    private function synchronizeRooms(Conference $conference, ParsedSchedule $schedule): array
+    private function synchronizeRooms(Conference $conference, ParsedSchedule $schedule, \DateTimeImmutable $now): array
     {
         $rooms = [];
         foreach ($this->entityManager->getRepository(Room::class)->findBy(['conference' => $conference]) as $room) {
@@ -123,7 +123,7 @@ final class ScheduleSynchronizer
         foreach ($schedule->rooms as $position => $parsed) {
             $room = $rooms[$parsed->name] ?? null;
             if (null === $room) {
-                $rooms[$parsed->name] = $room = new Room($conference, $parsed->name);
+                $rooms[$parsed->name] = $room = new Room($conference, $parsed->name, $now);
                 $this->entityManager->persist($room);
             }
             $room->update($parsed->guid, $position);

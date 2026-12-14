@@ -5,6 +5,7 @@ namespace App\Account;
 use App\Entity\Conference;
 use App\Entity\GroupMembership;
 use App\Entity\Notification;
+use App\Entity\ScheduleSeen;
 use App\Entity\SpeakerFavorite;
 use App\Entity\Talk;
 use App\Entity\TalkComment;
@@ -91,6 +92,10 @@ final readonly class DataExporter
                 'name' => $favorite->getSpeakerIdentity()->getName(),
                 'createdAt' => self::date($favorite->getCreatedAt()),
             ], $this->findByUser(SpeakerFavorite::class, $user, ['e.speakerIdentity' => 's'], 'e.createdAt')),
+            'seenSchedules' => array_map(static fn (ScheduleSeen $seen): array => [
+                'conference' => ['slug' => $seen->getConference()->getSlug(), 'title' => $seen->getConference()->getTitle()],
+                'seenAt' => self::date($seen->getSeenAt()),
+            ], $this->findByUser(ScheduleSeen::class, $user, ['e.conference' => 'c'], 'e.seenAt')),
             'notifications' => array_map(static fn (Notification $notification): array => [
                 'type' => $notification->getType()->value,
                 'payload' => $notification->getPayload(),

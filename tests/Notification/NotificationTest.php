@@ -12,7 +12,9 @@ use App\Entity\SpeakerFavorite;
 use App\Entity\SpeakerMatchSuggestion;
 use App\Entity\Talk;
 use App\Entity\TalkMark;
+use App\Entity\TalkTag;
 use App\Entity\User;
+use App\Notification\NotificationFormatter;
 use App\Notification\Notifier;
 use App\Repository\NotificationRepository;
 use App\Schedule\ScheduleImporter;
@@ -65,7 +67,7 @@ final class NotificationTest extends KernelTestCase
 
         $this->reimport($conference, self::MOVE_OPENING + [self::RAILS => '5f3c1e2a-7b8d-4c9e-a0f1-000000000202']);
 
-        $notifications = $this->notifications($ada);
+        $notifications = $this->notifications($ada, NotificationType::TalkChanged);
         self::assertCount(2, $notifications);
         $byTalk = [];
         foreach ($notifications as $notification) {
@@ -81,7 +83,7 @@ final class NotificationTest extends KernelTestCase
             'conference' => ['slug' => 'excamp26', 'title' => 'Example Camp 2026', 'timeZone' => 'Europe/Berlin'],
         ], $byTalk[self::OPENING]);
         self::assertSame('cancelled', $byTalk[self::RAILS]['change']);
-        self::assertSame([], $this->notifications($grace));
+        self::assertSame([], $this->notifications($grace, NotificationType::TalkChanged));
     }
 
     public function testUnreadChangesAreCombined(): void
@@ -93,7 +95,7 @@ final class NotificationTest extends KernelTestCase
         $this->reimport($conference, self::MOVE_OPENING);
         $this->reimport($conference, ['<date>2026-08-14T10:00:00+02:00</date>' => '<date>2026-08-14T11:00:00+02:00</date>', '<room>Hall A</room>' => '<room>Hall C</room>']);
 
-        $notifications = $this->notifications($ada);
+        $notifications = $this->notifications($ada, NotificationType::TalkChanged);
         self::assertCount(1, $notifications);
         self::assertSame([
             'start' => ['old' => '2026-08-14T08:00:00+00:00', 'new' => '2026-08-14T09:00:00+00:00'],
@@ -102,13 +104,13 @@ final class NotificationTest extends KernelTestCase
 
         // Back to the original schedule: nothing left to tell.
         $this->reimport($conference, []);
-        self::assertSame([], $this->notifications($ada));
+        self::assertSame([], $this->notifications($ada, NotificationType::TalkChanged));
 
         // Read notifications are not changed; a new one is sent.
         $this->reimport($conference, self::MOVE_OPENING);
         $this->repository()->markAllRead($ada, new \DateTimeImmutable());
         $this->reimport($conference, []);
-        self::assertCount(2, $this->notifications($ada));
+        self::assertCount(2, $this->notifications($ada, NotificationType::TalkChanged));
     }
 
     public function testCancelledAndBackWhileUnread(): void
@@ -118,10 +120,10 @@ final class NotificationTest extends KernelTestCase
         $this->mark($ada, $conference, self::RAILS, MarkLevel::Attending);
 
         $this->reimport($conference, [self::RAILS => '5f3c1e2a-7b8d-4c9e-a0f1-000000000202']);
-        self::assertSame('cancelled', $this->notifications($ada)[0]->getPayload()['change']);
+        self::assertSame('cancelled', $this->notifications($ada, NotificationType::TalkChanged)[0]->getPayload()['change']);
 
         $this->reimport($conference, ['<room>Hall B</room>' => '<room>Hall C</room>']);
-        $notifications = $this->notifications($ada);
+        $notifications = $this->notifications($ada, NotificationType::TalkChanged);
         self::assertCount(1, $notifications);
         self::assertSame('updated', $notifications[0]->getPayload()['change']);
         self::assertSame(['room' => ['old' => 'Hall B', 'new' => 'Hall C']], $notifications[0]->getPayload()['fields']);
@@ -193,6 +195,62 @@ final class NotificationTest extends KernelTestCase
         self::assertSame($first->getSlug(), $notifications[0]->getPayload()['conference']['slug']);
     }
 
+    public function testNewTalksForUsersWithMarksOrTags(): void
+    {
+        $conference = $this->importConference(ScheduleServer::URL);
+        $ada = self::createUser();
+        $grace = self::createUser('grace@example.org', 'Grace');
+        $linus = self::createUser('linus@example.org', 'Linus');
+        $this->mark($ada, $conference, self::OPENING, MarkLevel::WatchLater);
+        $opening = $this->entityManager()->getRepository(Talk::class)->findOneBy(['conference' => $conference, 'guid' => Uuid::fromString(self::OPENING)]);
+        self::assertNotNull($opening);
+        $this->entityManager()->persist(new TalkTag($grace, $opening, 'Maybe', new \DateTimeImmutable()));
+        $this->entityManager()->flush();
+
+        // A day later, the rails talk comes back as a new talk, in a new room.
+        self::mockTime('2026-08-02 12:00:00 UTC');
+        $replacements = [self::RAILS => '5f3c1e2a-7b8d-4c9e-a0f1-000000000202', 'Hall B' => 'Hall C'];
+        $this->reimport($conference, $replacements);
+
+        $expected = [
+            'conference' => ['slug' => 'excamp26', 'title' => 'Example Camp 2026'],
+            'talks' => [['guid' => '5f3c1e2a-7b8d-4c9e-a0f1-000000000202', 'title' => 'Mapping the Rails']],
+            'talkCount' => 1,
+            'rooms' => ['Hall C'],
+        ];
+        foreach ([$ada, $grace] as $user) {
+            $notifications = $this->notifications($user, NotificationType::NewTalks);
+            self::assertCount(1, $notifications);
+            self::assertSame($expected, $notifications[0]->getPayload());
+        }
+        // Without marks or tags, the conference is none of the user's business.
+        self::assertSame([], $this->notifications($linus));
+
+        // Another import while unread adds to the notification.
+        self::mockTime('2026-08-03 12:00:00 UTC');
+        $this->reimport($conference, $replacements + [self::WORKSHOP => '5f3c1e2a-7b8d-4c9e-a0f1-000000000203']);
+        $notifications = $this->notifications($ada, NotificationType::NewTalks);
+        self::assertCount(1, $notifications);
+        self::assertSame(2, $notifications[0]->getPayload()['talkCount']);
+        self::assertSame(['Mapping the Rails', 'Soldering Workshop'], array_column($notifications[0]->getPayload()['talks'], 'title'));
+
+        $text = self::getContainer()->get(NotificationFormatter::class)->format($notifications[0]);
+        self::assertSame('2 new talks at Example Camp 2026', $text->title);
+        self::assertSame("• Mapping the Rails\n• Soldering Workshop\nNew room: Hall C", $text->body());
+        self::assertStringEndsWith('/conferences/excamp26?mark=new', $text->url);
+    }
+
+    public function testNoNewTalksNotificationForPastTalks(): void
+    {
+        $conference = $this->importConference(ScheduleServer::URL);
+        $ada = self::createUser();
+        $this->mark($ada, $conference, self::OPENING, MarkLevel::Attending);
+
+        self::mockTime('2026-08-20 12:00:00 UTC');
+        $this->reimport($conference, [self::RAILS => '5f3c1e2a-7b8d-4c9e-a0f1-000000000202']);
+        self::assertSame([], $this->notifications($ada, NotificationType::NewTalks));
+    }
+
     public function testPruneDeletesOldReadNotifications(): void
     {
         $ada = self::createUser();
@@ -255,9 +313,12 @@ final class NotificationTest extends KernelTestCase
     /**
      * @return list<Notification>
      */
-    private function notifications(User $user): array
+    private function notifications(User $user, ?NotificationType $type = null): array
     {
-        return $this->repository()->findLatestByUser($user);
+        return array_values(array_filter(
+            $this->repository()->findLatestByUser($user),
+            static fn (Notification $notification): bool => null === $type || $notification->getType() === $type,
+        ));
     }
 
     private function repository(): NotificationRepository

@@ -15,6 +15,7 @@ final readonly class ScheduleRow
      * @param list<string>   $tags
      * @param list<TalkMark> $groupMarks      marks that fellow group members shared
      * @param bool           $favoriteSpeaker whether a speaker is one of the user's favorites
+     * @param bool           $new             whether the talk was added since the user last reviewed the new talks
      */
     public function __construct(
         public Talk $talk,
@@ -24,6 +25,7 @@ final readonly class ScheduleRow
         public array $groupMarks = [],
         public bool $favoriteSpeaker = false,
         public ?TalkWatch $watch = null,
+        public bool $new = false,
     ) {
     }
 

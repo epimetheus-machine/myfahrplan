@@ -50,7 +50,7 @@ final class NotificationSettingsTest extends WebTestCase
         $form = $this->form();
         $this->tick($form, 'email', 0);
         $this->tick($form, 'ntfy', 0);
-        $this->tick($form, 'ntfy', 2);
+        $this->tick($form, 'ntfy', 3);
         $form['notifications[ntfyUrl]'] = 'https://ntfy.example.org/mfp-ada';
         $form['notifications[ntfyToken]'] = 'tk_secret';
         $this->client->submit($form);
