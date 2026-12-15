@@ -2,7 +2,7 @@
  # The mark buttons of a talk. Clicking the active level removes the mark.
  # Variables: talk, mark (or null), levels, compact (icons only), return_to,
  # in_group (whether the user is in a group for the talk's conference, so
- # that sharing the mark reaches anyone; not in compact mode).
+ # that sharing the mark reaches anyone).
  # Watch later is off for talks that will not be recorded, unless set already.
  #}
 {% set current = mark ? mark.level : null %}
@@ -28,12 +28,35 @@
             </button>
         {% endfor %}
     </div>
-    {% if not compact and mark and (in_group|default(false) or mark.shared) %}
-        <button type="submit" name="visibility" value="{{ mark.shared ? 'private' : 'groups' }}" id="mark-{{ talk.id }}-visibility"
-                class="btn-reset d-inline-flex align-items-center gap-2 text-sm mark-visibility" aria-pressed="{{ mark.shared ? 'true' : 'false' }}">
+    {#-
+     # Who sees the mark, always in the same place. With a mark, a button that
+     # changes it right away. Without one, a checkbox preset from the profile
+     # that the next mark button sends along: a mark can be private from the start.
+     #}
+    {% set in_group = in_group|default(false) %}
+    {% set vis_id = 'mark-' ~ talk.id ~ '-visibility' ~ (compact ? '-compact') %}
+    {% if mark and (in_group or mark.shared) %}
+        {% set state = mark.shared ? (in_group ? 'mark.shared' : 'mark.shared_no_group') : 'mark.private' %}
+        {% set action = mark.shared ? 'mark.make_private' : 'mark.share' %}
+        <button type="submit" name="visibility" value="{{ mark.shared ? 'private' : 'groups' }}" id="{{ vis_id }}"
+                class="btn-reset mark-visibility text-sm" aria-pressed="{{ mark.shared ? 'true' : 'false' }}"
+                title="{{ state|trans }} · {{ action|trans }}">
             {{ ux_icon(mark.shared ? 'lucide:users' : 'lucide:lock') }}
-            {{ (mark.shared ? (in_group|default(false) ? 'mark.shared' : 'mark.shared_no_group') : 'mark.private')|trans }}
-            <span class="fg-2">· {{ (mark.shared ? 'mark.make_private' : 'mark.share')|trans }}</span>
+            <span{% if compact %} class="visually-hidden"{% endif %}>{{ state|trans }} <span class="fg-2">· {{ action|trans }}</span></span>
         </button>
+    {% elseif not mark and in_group %}
+        <input type="hidden" name="choose_visibility" value="1">
+        <label class="mark-visibility text-sm" title="{{ 'mark.share_new'|trans }}">
+            <input class="visually-hidden" type="checkbox" name="shared" value="1" id="{{ vis_id }}"{% if app.user.defaultVisibility.value == 'groups' %} checked{% endif %}
+                   aria-label="{{ 'mark.share_new'|trans }}">
+            <span class="if-shared">{{ ux_icon('lucide:users') }}</span>
+            <span class="if-private">{{ ux_icon('lucide:lock') }}</span>
+            {% if not compact %}
+                <span aria-hidden="true">
+                    <span class="if-shared">{{ 'mark.will_be_shared'|trans }} <span class="fg-2">· {{ 'mark.make_private'|trans }}</span></span>
+                    <span class="if-private">{{ 'mark.will_be_private'|trans }} <span class="fg-2">· {{ 'mark.share'|trans }}</span></span>
+                </span>
+            {% endif %}
+        </label>
     {% endif %}
 </form>

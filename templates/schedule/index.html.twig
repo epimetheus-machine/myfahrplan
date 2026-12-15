@@ -242,7 +242,7 @@
                                 {% endif %}
                             </div>
                             <div class="talk-actions">
-                                {{ include('talk/_mark.html.twig', {mark: row.mark, compact: true}) }}
+                                {{ include('talk/_mark.html.twig', {mark: row.mark, compact: true, in_group: view.inGroup}) }}
                                 {{ include('talk/_watch.html.twig', {watch: row.watch, compact: true}) }}
                             </div>
                         </li>

@@ -67,6 +67,35 @@
     }
 
     /* On narrow screens, long labels wrap inside their buttons rather than overflow. */
+    /* Who sees the mark: a button, or before marking a checkbox (see _mark.html.twig). */
+    .mark-visibility {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 2rem;
+        cursor: pointer;
+        border-radius: var(--bs-border-radius);
+
+        &:has(input:focus-visible) {
+            outline: var(--bs-focus-ring);
+            outline-offset: 2px;
+        }
+
+        /* In the list, next to the buttons, it stays in the background. */
+        .talk-actions & {
+            color: var(--bs-fg-2);
+
+            &:hover {
+                color: var(--bs-fg-1);
+            }
+        }
+
+        &:has(input:checked) .if-private,
+        &:not(:has(input:checked)) .if-shared {
+            display: none;
+        }
+    }
+
     .mark-form .btn-group,
     .watch-form .btn-group {
         max-width: 100%;
