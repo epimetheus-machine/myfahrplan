@@ -229,7 +229,7 @@
                                 <p class="fg-2 text-sm mb-0">
                                     {{ include('talk/_meta.html.twig') }}
                                     {% if row.commentCount %}
-                                        <span class="d-inline-flex align-items-center gap-2 ms-2" title="{{ 'schedule.comments'|trans({count: row.commentCount}) }}">{{ ux_icon('lucide:message-square') }} {{ row.commentCount }}</span>
+                                        <span class="talk-comments ms-2" title="{{ 'schedule.comments'|trans({count: row.commentCount}) }}">{{ ux_icon('lucide:message-square') }} {{ row.commentCount }}</span>
                                     {% endif %}
                                     {% if row.groupMarks is not empty %}
                                         {{ include('schedule/_group_marks.html.twig', {marks: row.groupMarks, size: 'xs', max: 5}) }}

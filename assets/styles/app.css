@@ -87,7 +87,9 @@
         font-weight: 600;
     }
 
-    .no-recording svg {
+    /* Icons in the line of text below a talk: centered on the text, without making the line taller. */
+    .no-recording svg,
+    .talk-comments svg {
         vertical-align: -0.25em;
     }
 
