@@ -14,6 +14,14 @@ import htmx from 'htmx.org';
 window.htmx = htmx;
 
 /*
+ * No attribute settling: before settling, htmx gives a swapped-in element the
+ * classes of the old element with the same id, so CSS transitions can run
+ * from old to new. The mark and watch buttons have ids (for the focus) and
+ * transitions (Bootstrap's), so every button faded into its new look.
+ */
+htmx.config.attributesToSettle = [];
+
+/*
  * When an htmx request cannot be answered with the updated element, fall back
  * to a full page: after the session expired, the request is redirected to the
  * login page, which must not end up inside the form; and on error responses

@@ -59,7 +59,6 @@
         gap: 0.5rem 1rem;
     }
 
-    /* While htmx sends the form. */
     .talk-actions {
         display: flex;
         flex-wrap: wrap;
@@ -77,9 +76,12 @@
         }
     }
 
+    /* While htmx sends the form, if that takes a moment: a quick answer
+       should not blink. */
     .mark-form.htmx-request,
     .watch-form.htmx-request {
         opacity: 0.6;
+        transition: opacity 0.1s 0.2s;
     }
 
     .group-mark-list li+li {
