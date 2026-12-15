@@ -199,6 +199,9 @@ mark:
     shared_no_group: Shared, but none of your groups is for this conference
     share: Share
     make_private: Make private
+    share_new: Share the mark with your groups
+    will_be_shared: Your groups will see your mark
+    will_be_private: Only you will see your mark
 
 talk:
     dialog:

@@ -64,7 +64,12 @@ final class TalkController extends AbstractController
                 $mark = null;
             }
         } elseif (null === $mark) {
-            $mark = new TalkMark($user, $talk, $level, $this->clock->now(), $user->getDefaultVisibility());
+            // The form's sharing checkbox, preset from the profile; without it (not
+            // in a group for the conference) the profile's default.
+            $visibility = $payload->has('choose_visibility')
+                ? ($inGroup && $payload->getBoolean('shared') ? Visibility::Groups : Visibility::Private)
+                : $user->getDefaultVisibility();
+            $mark = new TalkMark($user, $talk, $level, $this->clock->now(), $visibility);
             $this->entityManager->persist($mark);
         } else {
             $mark->setLevel($level, $this->clock->now());

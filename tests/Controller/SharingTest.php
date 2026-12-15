@@ -11,6 +11,7 @@ use App\Tests\AccountFactoryTrait;
 use App\Tests\Schedule\ScheduleServer;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 
 /**
  * Sharing marks and notes with the members of one's groups.
@@ -147,6 +148,41 @@ final class SharingTest extends WebTestCase
         self::assertSame('checked', $crawler->filter('#talk_comment_shared')->attr('checked'));
     }
 
+    public function testChooseTheVisibilityBeforeMarking(): void
+    {
+        $this->actAs($this->ada);
+        $this->setDefaultVisibility('groups');
+
+        // Before marking, the checkbox shows the default, in the list and on the talk page.
+        $crawler = $this->client->request('GET', self::SCHEDULE);
+        $checkbox = $crawler->filter('.talk-row .mark-form input[type="checkbox"][name="shared"]')->first();
+        self::assertNotNull($checkbox->attr('checked'));
+        $crawler = $this->client->request('GET', self::OPENING);
+        self::assertSelectorTextContains('.mark-visibility', 'Your groups will see your mark');
+
+        // Unticked, the new mark is private, whatever the default.
+        $form = $crawler->filter('.mark-form button[value="attending"]')->form();
+        $shared = $form['shared'];
+        self::assertInstanceOf(ChoiceFormField::class, $shared);
+        $shared->untick();
+        $this->client->submit($form);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.mark-visibility', 'Only you see this mark');
+        $this->actAs($this->grace);
+        $this->client->request('GET', self::OPENING);
+        self::assertSelectorNotExists('#groups li');
+
+        // In the list, a marked talk has the button that changes it right away.
+        $this->actAs($this->ada);
+        $crawler = $this->client->request('GET', self::SCHEDULE);
+        $row = $crawler->filter('.talk-row')->first();
+        self::assertSame('Only you see this mark · Share', $row->filter('button.mark-visibility')->attr('title'));
+        $this->client->submit($row->filter('button.mark-visibility')->form());
+        $this->actAs($this->grace);
+        $this->client->request('GET', self::OPENING);
+        self::assertSelectorTextContains('#groups li', 'Ada – Attending');
+    }
+
     public function testSharedNotes(): void
     {
         $this->actAs($this->ada);
@@ -200,6 +236,9 @@ final class SharingTest extends WebTestCase
 
         $form = $crawler->filter('.mark-form');
         $this->client->request('POST', (string) $form->attr('action'), ['_token' => $form->filter('input[name="_token"]')->attr('value'), 'visibility' => 'groups']);
+        // Nor can a new mark be shared through the form's checkbox.
+        $this->client->request('POST', (string) $form->attr('action'), ['_token' => $form->filter('input[name="_token"]')->attr('value'), 'level' => 'none']);
+        $this->client->request('POST', (string) $form->attr('action'), ['_token' => $form->filter('input[name="_token"]')->attr('value'), 'level' => 'maybe', 'choose_visibility' => '1', 'shared' => '1']);
         $this->client->request('GET', self::OPENING);
         self::assertSelectorNotExists('.mark-visibility');
 
