@@ -11,6 +11,7 @@ final readonly class ScheduleView
      * @param list<\DateTimeImmutable> $allDays
      * @param list<Room>               $rooms
      * @param list<string>             $tracks
+     * @param list<string>             $languages             the talks' language codes, lowercase
      * @param list<string>             $tags                  the user's tags in this conference
      * @param bool                     $inGroup               whether the user is in a group for the conference
      * @param list<string>             $favoriteSpeakerIds    the user's favorite speaker identities
@@ -35,6 +36,7 @@ final readonly class ScheduleView
         public array $tracks,
         public array $tags,
         public bool $inGroup = false,
+        public array $languages = [],
         public array $favoriteSpeakerIds = [],
         public bool $hasMainStages = false,
         public ?\DateTimeImmutable $firstStart = null,

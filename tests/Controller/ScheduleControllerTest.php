@@ -103,6 +103,25 @@ final class ScheduleControllerTest extends WebTestCase
         $this->assertTitles($client, ['room' => 'nope', 'day' => 'tomorrow', 'mark' => 'all of them'], ['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
     }
 
+    public function testLanguageFilter(): void
+    {
+        [$client] = $this->setUpConference();
+        $connection = self::entityManager()->getConnection();
+        $connection->executeStatement("UPDATE talk SET language = 'DE' WHERE title = 'Mapping the Rails'");
+
+        $crawler = $this->assertTitles($client, ['language' => 'de'], ['Mapping the Rails']);
+        self::assertSame(['All', 'DE', 'EN'], $crawler->filter('#filter-language option')->each(static fn ($node): string => $node->text()));
+        self::assertSame('de', $crawler->filter('#filter-language option[selected]')->attr('value'));
+        // Codes are compared without case.
+        $this->assertTitles($client, ['language' => 'EN'], ['Opening Ceremony', 'Soldering Workshop']);
+
+        // Without languages in the schedule, there is nothing to choose.
+        $connection->executeStatement('UPDATE talk SET language = NULL');
+        $client->request('GET', self::SCHEDULE);
+        self::assertSelectorExists('#filter-language[disabled]');
+        self::assertSelectorTextContains('#filter-language-help', 'This schedule gives no languages.');
+    }
+
     public function testMainStages(): void
     {
         [$client, $user] = $this->setUpConference();
@@ -628,6 +647,10 @@ final class ScheduleControllerTest extends WebTestCase
         $dialog = new Crawler($fragment, 'http://localhost'.self::OPENING);
         self::assertSame('Opening Ceremony', $dialog->filter('#talk-dialog-title')->text());
         self::assertSame(self::OPENING, $dialog->selectLink('Open talk page')->attr('href'));
+        self::assertCount(1, $dialog->filter('.dialog-footer button[data-bs-dismiss="dialog"]'));
+        // Below the dialog's title (h2), its sections have h3 headings.
+        self::assertCount(0, $dialog->filter('.dialog-body h2'));
+        self::assertSame('Your mark', $dialog->filter('#dialog-mark-heading')->text());
         self::assertCount(1, $dialog->filter('.mark-form button#mark-'.$dialog->filter('[data-talk-id]')->attr('data-talk-id').'-attending'));
         self::assertCount(1, $dialog->filter('.watch-form'));
         self::assertCount(1, $dialog->filter('.conference-facts a[href="https://schedule.example.org/talk/101"]'));
@@ -671,6 +694,13 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('.conference-facts', 'Friday, August 14, 2026, 10:00–10:30');
         self::assertSelectorTextContains('.conference-facts', '30 minutes');
         self::assertSelectorTextContains('.conference-facts', 'Recording Recorded');
+        // Room, track and language lead to the schedule, filtered on all days.
+        $facts = $client->getCrawler()->filter('.conference-facts');
+        $hallA = self::entityManager()->getRepository(Room::class)->findOneBy(['name' => 'Hall A']);
+        self::assertNotNull($hallA);
+        self::assertSame(self::SCHEDULE.'?day=all&room='.$hallA->getId()->toRfc4122(), $facts->selectLink('Hall A')->attr('href'));
+        self::assertSame(self::SCHEDULE.'?day=all&track=Community', $facts->selectLink('Community')->attr('href'));
+        self::assertSame(self::SCHEDULE.'?day=all&language=en', $facts->selectLink('EN')->attr('href'));
         self::assertSelectorTextContains('main', 'Welcome to Example Camp.');
         // A rule separates the talk from the notes.
         self::assertSelectorExists('hr + #comments');
@@ -692,6 +722,8 @@ final class ScheduleControllerTest extends WebTestCase
 
         $client->request('GET', '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-999999999999');
         self::assertResponseStatusCodeSame(404);
+        // The track link's filter (the opening was renamed by the import above).
+        $this->assertTitles($client, ['day' => 'all', 'track' => 'Community'], ['Opening']);
     }
 
     public function testTags(): void

@@ -6,6 +6,18 @@
  * so they win over Bootstrap's defaults without !important, while
  * Bootstrap's helpers and utilities still win over them.
  */
+/*
+ * A calmer blue in dark mode: Bootstrap's oklch(60% 0.24 240) is close to the
+ * most saturated blue a screen shows, which glares on a dark background. Same
+ * hue, less chroma; white text on buttons gets 5.5:1 contrast (was 3.6:1),
+ * links 8:1. Light mode keeps Bootstrap's colors. Outside the layer, like
+ * Bootstrap's own color tokens, which would win over a layered rule.
+ */
+:root {
+    --bs-primary-bg: light-dark(var(--bs-blue-500), oklch(52% 0.13 245));
+    --bs-primary-fg: light-dark(var(--bs-blue-600), oklch(75% 0.11 245));
+}
+
 @layer custom {
     :root {
         /* System fonts only: no web fonts are loaded. */
@@ -47,7 +59,6 @@
         gap: 0.5rem 1rem;
     }
 
-    /* While htmx sends the form. */
     .talk-actions {
         display: flex;
         flex-wrap: wrap;
@@ -65,9 +76,12 @@
         }
     }
 
+    /* While htmx sends the form, if that takes a moment: a quick answer
+       should not blink. */
     .mark-form.htmx-request,
     .watch-form.htmx-request {
         opacity: 0.6;
+        transition: opacity 0.1s 0.2s;
     }
 
     .group-mark-list li+li {
@@ -87,7 +101,9 @@
         font-weight: 600;
     }
 
-    .no-recording svg {
+    /* Icons in the line of text below a talk: centered on the text, without making the line taller. */
+    .no-recording svg,
+    .talk-comments svg {
         vertical-align: -0.25em;
     }
 
@@ -121,17 +137,17 @@
         display: grid;
         grid-template-columns: 1.5rem 1fr;
         column-gap: 0.75rem;
-        padding: 0.75rem 0.75rem 0.75rem calc(0.75rem - 3px);
+        padding: 0.75rem;
         border-top: 1px solid var(--bs-border-color);
-        border-inline-start: 3px solid transparent;
     }
 
     .notification:last-child {
         border-bottom: 1px solid var(--bs-border-color);
     }
 
+    /* An inset shadow rather than a side border, see .talk-row. */
     .notification.is-unread {
-        border-inline-start-color: var(--bs-primary-fg);
+        box-shadow: inset 3px 0 0 var(--bs-primary-fg);
     }
 
     .notification-icon {
@@ -296,9 +312,9 @@
         grid-template-columns: 4rem 1fr auto;
         gap: 0.25rem 1rem;
         align-items: start;
-        padding: 0.75rem 0.5rem;
+        /* Room for the mark color below. */
+        padding: 0.75rem 0.5rem 0.75rem calc(0.5rem + 3px);
         border-bottom: 1px solid var(--bs-border-color);
-        border-inline-start: 3px solid transparent;
     }
 
     /* Below the sticky day heading when the page jumps to a row. */
@@ -306,17 +322,23 @@
         scroll-margin-top: 4rem;
     }
 
-    /* From the mark form, so the color follows htmx updates of the form. */
+    /*
+     * The mark color, from the mark form, so it follows htmx updates of the
+     * form. An inset shadow rather than a side border: borders of different
+     * widths meet at an angle, which shows as a small triangle in the corner
+     * with the row's separator. The shadow takes no space and stops at the
+     * separator; without blur, it is as cheap to paint as a border.
+     */
     .talk-row:has(.mark-form[data-mark="attending"]) {
-        border-inline-start-color: var(--bs-success-fg);
+        box-shadow: inset 3px 0 0 var(--bs-success-fg);
     }
 
     .talk-row:has(.mark-form[data-mark="maybe"]) {
-        border-inline-start-color: var(--bs-warning-fg);
+        box-shadow: inset 3px 0 0 var(--bs-warning-fg);
     }
 
     .talk-row:has(.mark-form[data-mark="watch_later"]) {
-        border-inline-start-color: var(--bs-info-fg);
+        box-shadow: inset 3px 0 0 var(--bs-info-fg);
     }
 
     .talk-row.is-cancelled .talk-title a {

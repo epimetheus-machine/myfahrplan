@@ -25,12 +25,12 @@
 
     <hr class="my-3">
 
-    <section class="mb-3" aria-label="{{ 'talk.your_mark'|trans }}">
-        <h2 class="text-md">{{ 'talk.your_mark'|trans }}</h2>
+    <section class="mb-3" aria-labelledby="dialog-mark-heading">
+        <h3 class="text-md" id="dialog-mark-heading">{{ 'talk.your_mark'|trans }}</h3>
         {{ include('talk/_mark.html.twig', {compact: false, return_to: null}) }}
     </section>
-    <section class="mb-4" aria-label="{{ 'watch.title'|trans }}">
-        <h2 class="text-md">{{ 'watch.title'|trans }}</h2>
+    <section class="mb-4" aria-labelledby="dialog-watch-heading">
+        <h3 class="text-md" id="dialog-watch-heading">{{ 'watch.title'|trans }}</h3>
         {{ include('talk/_watch.html.twig', {compact: false, return_to: null}) }}
     </section>
 

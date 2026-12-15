@@ -130,8 +130,10 @@ schedule:
         mark: Your marks
         room: Room
         track: Track
+        language: Language
         tag: Tag
         no_tracks: This schedule has no tracks.
+        no_languages: This schedule gives no languages.
         no_tags: Tag talks on their pages to filter by your tags.
         all: All
         submit: Filter

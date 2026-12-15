@@ -98,6 +98,16 @@
                     {% if view.tracks is empty %}<div class="form-text" id="filter-track-help">{{ 'schedule.filter.no_tracks'|trans }}</div>{% endif %}
                 </div>
                 <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
+                    <label class="form-label" for="filter-language">{{ 'schedule.filter.language'|trans }}</label>
+                    <select class="form-control form-control-sm form-control-caret" id="filter-language" name="language"{% if view.languages is empty %} disabled aria-describedby="filter-language-help"{% endif %}>
+                        <option value="">{{ 'schedule.filter.all'|trans }}</option>
+                        {% for language in view.languages %}
+                            <option value="{{ language }}"{% if filter.language == language %} selected{% endif %}>{{ language|upper }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if view.languages is empty %}<div class="form-text" id="filter-language-help">{{ 'schedule.filter.no_languages'|trans }}</div>{% endif %}
+                </div>
+                <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
                     <label class="form-label" for="filter-tag">{{ 'schedule.filter.tag'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-tag" name="tag"{% if view.tags is empty %} disabled aria-describedby="filter-tag-help"{% endif %}>
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
@@ -219,7 +229,7 @@
                                 <p class="fg-2 text-sm mb-0">
                                     {{ include('talk/_meta.html.twig') }}
                                     {% if row.commentCount %}
-                                        <span class="d-inline-flex align-items-center gap-2 ms-2" title="{{ 'schedule.comments'|trans({count: row.commentCount}) }}">{{ ux_icon('lucide:message-square') }} {{ row.commentCount }}</span>
+                                        <span class="talk-comments ms-2" title="{{ 'schedule.comments'|trans({count: row.commentCount}) }}">{{ ux_icon('lucide:message-square') }} {{ row.commentCount }}</span>
                                     {% endif %}
                                     {% if row.groupMarks is not empty %}
                                         {{ include('schedule/_group_marks.html.twig', {marks: row.groupMarks, size: 'xs', max: 5}) }}

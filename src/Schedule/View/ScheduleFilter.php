@@ -54,6 +54,8 @@ final readonly class ScheduleFilter
         public ?bool $mainStages = null,
         /** With NOW: the talks starting in this many hours are shown, besides the running ones. */
         public int $hours = 1,
+        /** Language code as in the schedule, lowercase. */
+        public ?string $language = null,
     ) {
     }
 
@@ -91,6 +93,7 @@ final readonly class ScheduleFilter
                 default => null,
             },
             hours: \is_int($hours) ? $hours : 1,
+            language: null !== ($language = $value('language', 20)) ? mb_strtolower($language) : null,
         );
     }
 
@@ -99,7 +102,7 @@ final readonly class ScheduleFilter
      */
     public function isActive(): bool
     {
-        return null !== $this->room || null !== $this->track || null !== $this->mark || null !== $this->tag || null !== $this->query;
+        return null !== $this->room || null !== $this->track || null !== $this->language || null !== $this->mark || null !== $this->tag || null !== $this->query;
     }
 
     /**
@@ -115,7 +118,7 @@ final readonly class ScheduleFilter
      */
     public function withDefaultDay(string $day): self
     {
-        return $this->dayChosen ? $this : new self($day, $this->room, $this->track, $this->mark, $this->tag, $this->query, mainStages: $this->mainStages);
+        return $this->dayChosen ? $this : new self($day, $this->room, $this->track, $this->mark, $this->tag, $this->query, mainStages: $this->mainStages, language: $this->language);
     }
 
     /**
@@ -123,7 +126,7 @@ final readonly class ScheduleFilter
      */
     public function withDefaultMainStages(bool $mainStages): self
     {
-        return null !== $this->mainStages ? $this : new self($this->day, $this->room, $this->track, $this->mark, $this->tag, $this->query, $this->dayChosen, $mainStages, $this->hours);
+        return null !== $this->mainStages ? $this : new self($this->day, $this->room, $this->track, $this->mark, $this->tag, $this->query, $this->dayChosen, $mainStages, $this->hours, $this->language);
     }
 
     /**
@@ -157,6 +160,7 @@ final readonly class ScheduleFilter
             'day' => $this->day ?? ($this->dayChosen ? self::ALL_DAYS : null),
             'room' => $this->room,
             'track' => $this->track,
+            'language' => $this->language,
             'mark' => $this->mark,
             'tag' => $this->tag,
             'q' => $this->query,
