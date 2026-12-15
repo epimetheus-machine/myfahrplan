@@ -123,17 +123,17 @@
         display: grid;
         grid-template-columns: 1.5rem 1fr;
         column-gap: 0.75rem;
-        padding: 0.75rem 0.75rem 0.75rem calc(0.75rem - 3px);
+        padding: 0.75rem;
         border-top: 1px solid var(--bs-border-color);
-        border-inline-start: 3px solid transparent;
     }
 
     .notification:last-child {
         border-bottom: 1px solid var(--bs-border-color);
     }
 
+    /* An inset shadow rather than a side border, see .talk-row. */
     .notification.is-unread {
-        border-inline-start-color: var(--bs-primary-fg);
+        box-shadow: inset 3px 0 0 var(--bs-primary-fg);
     }
 
     .notification-icon {
@@ -298,9 +298,9 @@
         grid-template-columns: 4rem 1fr auto;
         gap: 0.25rem 1rem;
         align-items: start;
-        padding: 0.75rem 0.5rem;
+        /* Room for the mark color below. */
+        padding: 0.75rem 0.5rem 0.75rem calc(0.5rem + 3px);
         border-bottom: 1px solid var(--bs-border-color);
-        border-inline-start: 3px solid transparent;
     }
 
     /* Below the sticky day heading when the page jumps to a row. */
@@ -308,17 +308,23 @@
         scroll-margin-top: 4rem;
     }
 
-    /* From the mark form, so the color follows htmx updates of the form. */
+    /*
+     * The mark color, from the mark form, so it follows htmx updates of the
+     * form. An inset shadow rather than a side border: borders of different
+     * widths meet at an angle, which shows as a small triangle in the corner
+     * with the row's separator. The shadow takes no space and stops at the
+     * separator; without blur, it is as cheap to paint as a border.
+     */
     .talk-row:has(.mark-form[data-mark="attending"]) {
-        border-inline-start-color: var(--bs-success-fg);
+        box-shadow: inset 3px 0 0 var(--bs-success-fg);
     }
 
     .talk-row:has(.mark-form[data-mark="maybe"]) {
-        border-inline-start-color: var(--bs-warning-fg);
+        box-shadow: inset 3px 0 0 var(--bs-warning-fg);
     }
 
     .talk-row:has(.mark-form[data-mark="watch_later"]) {
-        border-inline-start-color: var(--bs-info-fg);
+        box-shadow: inset 3px 0 0 var(--bs-info-fg);
     }
 
     .talk-row.is-cancelled .talk-title a {
