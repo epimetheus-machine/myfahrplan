@@ -54,5 +54,22 @@
             {{ form_widget(form) }}
             <button class="btn-solid theme-primary" type="submit">{{ 'account.save_profile'|trans }}</button>
         {{ form_end(form) }}
+
+        {% if mark_counts.total > 0 %}
+            <section class="mt-5" id="marks-visibility" aria-labelledby="marks-visibility-heading">
+                <h3 class="text-lg mb-2" id="marks-visibility-heading">{{ 'account.marks_visibility.title'|trans }}</h3>
+                <p class="mb-1">{{ 'account.marks_visibility.counts'|trans({total: mark_counts.total, shared: mark_counts.shared}) }}</p>
+                <p class="fg-2 text-sm">{{ 'account.marks_visibility.help'|trans }}</p>
+                <form class="hstack gap-2 flex-wrap" method="post" action="{{ path('app_account_marks_visibility') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('marks-visibility') }}">
+                    <button class="btn-outline theme-primary" type="submit" name="visibility" value="groups"{% if mark_counts.shared == mark_counts.total %} disabled{% endif %}>
+                        {{ ux_icon('lucide:users') }} {{ 'account.marks_visibility.share_all'|trans }}
+                    </button>
+                    <button class="btn-outline theme-secondary" type="submit" name="visibility" value="private"{% if mark_counts.shared == 0 %} disabled{% endif %}>
+                        {{ ux_icon('lucide:lock') }} {{ 'account.marks_visibility.private_all'|trans }}
+                    </button>
+                </form>
+            </section>
+        {% endif %}
     </section>
 {% endblock %}
