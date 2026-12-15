@@ -22,22 +22,26 @@
 
         {{ include('talk/_facts.html.twig') }}
 
+        {{ include('talk/_group_marks.html.twig') }}
+
+        <hr class="my-5">
+
         <section class="mb-4" aria-labelledby="mark-heading">
-            <h2 class="visually-hidden" id="mark-heading">{{ 'talk.your_mark'|trans }}</h2>
+            <h2 class="text-lg" id="mark-heading">{{ 'talk.your_mark'|trans }}</h2>
             {{ include('talk/_mark.html.twig', {compact: false, return_to: null}) }}
         </section>
 
         <section class="mb-4" aria-labelledby="watch-heading">
-            <h2 class="visually-hidden" id="watch-heading">{{ 'watch.title'|trans }}</h2>
+            <h2 class="text-lg" id="watch-heading">{{ 'watch.title'|trans }}</h2>
             {{ include('talk/_watch.html.twig', {compact: false, return_to: null}) }}
         </section>
-
-        {{ include('talk/_group_marks.html.twig') }}
 
         <section class="mb-4" id="tags" aria-labelledby="tags-heading">
             <h2 class="text-lg mb-2" id="tags-heading">{{ 'talk.tags.title'|trans }}</h2>
             {{ include('talk/_tags.html.twig') }}
         </section>
+
+        <hr class="my-5">
 
         {% if talk.abstract %}
             <section class="mb-4 talk-text" aria-labelledby="abstract-heading">

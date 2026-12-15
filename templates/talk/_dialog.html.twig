@@ -21,14 +21,20 @@
 
     {{ include('talk/_facts.html.twig') }}
 
+    {{ include('talk/_group_marks.html.twig', {heading_level: 3}) }}
+
+    <hr class="my-3">
+
     <section class="mb-3" aria-label="{{ 'talk.your_mark'|trans }}">
+        <h2 class="text-md">{{ 'talk.your_mark'|trans }}</h2>
         {{ include('talk/_mark.html.twig', {compact: false, return_to: null}) }}
     </section>
     <section class="mb-4" aria-label="{{ 'watch.title'|trans }}">
+        <h2 class="text-md">{{ 'watch.title'|trans }}</h2>
         {{ include('talk/_watch.html.twig', {compact: false, return_to: null}) }}
     </section>
 
-    {{ include('talk/_group_marks.html.twig', {heading_level: 3}) }}
+    <hr class="my-3">
 
     {% if talk.abstract %}
         <section class="talk-text" aria-labelledby="dialog-abstract-heading">
