@@ -34,10 +34,10 @@
                                 {% if app.user %}
                                     {% set unread_notifications = unread_notification_count() %}
                                     <li class="nav-item">
-                                        <a class="nav-link nav-notifications" href="{{ path('app_notifications') }}" title="{{ 'nav.notifications'|trans }}"{% if app.current_route == 'app_notifications' %} aria-current="page"{% endif %}>
+                                        <a class="nav-link nav-notifications position-relative" href="{{ path('app_notifications') }}" title="{{ 'nav.notifications'|trans }}"{% if app.current_route == 'app_notifications' %} aria-current="page"{% endif %}>
                                             {{ ux_icon('lucide:bell', {'aria-hidden': 'true'}) }}
                                             <span class="visually-hidden">{{ 'nav.notifications'|trans }}</span>
-                                            {% if unread_notifications > 0 %}<span class="badge badge-solid theme-primary">{{ unread_notifications }}<span class="visually-hidden"> {{ 'nav.notifications_unread'|trans }}</span></span>{% endif %}
+                                            {% if unread_notifications > 0 %}<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill border border-bg theme-primary">{{ unread_notifications }}<span class="visually-hidden"> {{ 'nav.notifications_unread'|trans }}</span></span>{% endif %}
                                         </a>
                                     </li>
                                 {% else %}
