@@ -6,6 +6,18 @@
  * so they win over Bootstrap's defaults without !important, while
  * Bootstrap's helpers and utilities still win over them.
  */
+/*
+ * A calmer blue in dark mode: Bootstrap's oklch(60% 0.24 240) is close to the
+ * most saturated blue a screen shows, which glares on a dark background. Same
+ * hue, less chroma; white text on buttons gets 5.5:1 contrast (was 3.6:1),
+ * links 8:1. Light mode keeps Bootstrap's colors. Outside the layer, like
+ * Bootstrap's own color tokens, which would win over a layered rule.
+ */
+:root {
+    --bs-primary-bg: light-dark(var(--bs-blue-500), oklch(52% 0.13 245));
+    --bs-primary-fg: light-dark(var(--bs-blue-600), oklch(75% 0.11 245));
+}
+
 @layer custom {
     :root {
         /* System fonts only: no web fonts are loaded. */
