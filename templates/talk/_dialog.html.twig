@@ -45,5 +45,7 @@
     {% endif %}
 </div>
 <div class="dialog-footer">
-    <a class="btn btn-outline theme-primary" href="{{ talk_url }}">{{ ux_icon('lucide:maximize-2') }} {{ 'talk.dialog.open_page'|trans }}</a>
+    <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">{{ 'talk.dialog.close'|trans }}</button>
+
+    <a class="btn btn-outline theme-primary" href="{{ talk_url }}">{{ 'talk.dialog.open_page'|trans }} {{ ux_icon('lucide:arrow-right') }}</a>
 </div>
