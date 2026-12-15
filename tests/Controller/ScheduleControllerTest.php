@@ -103,6 +103,25 @@ final class ScheduleControllerTest extends WebTestCase
         $this->assertTitles($client, ['room' => 'nope', 'day' => 'tomorrow', 'mark' => 'all of them'], ['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
     }
 
+    public function testLanguageFilter(): void
+    {
+        [$client] = $this->setUpConference();
+        $connection = self::entityManager()->getConnection();
+        $connection->executeStatement("UPDATE talk SET language = 'DE' WHERE title = 'Mapping the Rails'");
+
+        $crawler = $this->assertTitles($client, ['language' => 'de'], ['Mapping the Rails']);
+        self::assertSame(['All', 'DE', 'EN'], $crawler->filter('#filter-language option')->each(static fn ($node): string => $node->text()));
+        self::assertSame('de', $crawler->filter('#filter-language option[selected]')->attr('value'));
+        // Codes are compared without case.
+        $this->assertTitles($client, ['language' => 'EN'], ['Opening Ceremony', 'Soldering Workshop']);
+
+        // Without languages in the schedule, there is nothing to choose.
+        $connection->executeStatement('UPDATE talk SET language = NULL');
+        $client->request('GET', self::SCHEDULE);
+        self::assertSelectorExists('#filter-language[disabled]');
+        self::assertSelectorTextContains('#filter-language-help', 'This schedule gives no languages.');
+    }
+
     public function testMainStages(): void
     {
         [$client, $user] = $this->setUpConference();

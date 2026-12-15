@@ -60,6 +60,7 @@ final class ScheduleViewBuilder
         $days = [];
         $rooms = [];
         $tracks = [];
+        $languages = [];
         foreach ($this->talks->findForSchedule($conference) as $talk) {
             $id = $talk->getId()->toRfc4122();
             $favoriteSpeaker = [] !== array_filter($talk->getPersons(), static fn (ConferencePerson $person): bool => \in_array($person->getSpeakerIdentity()?->getId()->toRfc4122(), $favoriteIds, true));
@@ -77,6 +78,9 @@ final class ScheduleViewBuilder
             }
             if (null !== $track = $talk->getTrack()) {
                 $tracks[$track] = $track;
+            }
+            if (null !== $language = $talk->getLanguage()) {
+                $languages[mb_strtolower($language)] = mb_strtolower($language);
             }
         }
 
@@ -138,6 +142,7 @@ final class ScheduleViewBuilder
         ksort($days);
         usort($rooms, static fn (Room $a, Room $b): int => [$a->getPosition(), $a->getName()] <=> [$b->getPosition(), $b->getName()]);
         natcasesort($tracks);
+        ksort($languages);
 
         return new ScheduleView(
             filter: $filter,
@@ -147,6 +152,7 @@ final class ScheduleViewBuilder
             allDays: array_values($days),
             rooms: $rooms,
             tracks: array_values($tracks),
+            languages: array_values($languages),
             tags: $this->tags->findLabelsByUser($user, $conference),
             inGroup: $this->memberships->isInGroupFor($user, $conference),
             favoriteSpeakerIds: $favoriteIds,
@@ -173,6 +179,9 @@ final class ScheduleViewBuilder
             return false;
         }
         if (null !== $filter->track && $talk->getTrack() !== $filter->track) {
+            return false;
+        }
+        if (null !== $filter->language && mb_strtolower($talk->getLanguage() ?? '') !== $filter->language) {
             return false;
         }
         if (null !== $filter->tag && !\in_array($filter->tag, $row->tags, true)) {
