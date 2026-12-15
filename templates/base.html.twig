@@ -83,7 +83,7 @@
                                             <legend class="text-sm fg-2">{{ 'nav.theme.label'|trans }}</legend>
                                             <div class="btn-group">
                                                 {% for theme, icon in {system: 'sun-moon', light: 'sun', dark: 'moon'} %}
-                                                    <label class="btn btn-sm btn-outline btn-check theme-secondary">
+                                                    <label class="btn-sm btn-outline btn-check theme-secondary">
                                                         <input type="radio" name="theme" value="{{ theme }}" autocomplete="off"{% if theme == 'system' %} checked{% endif %}>
                                                         {{ ux_icon('lucide:' ~ icon, {'aria-hidden': 'true'}) }}
                                                         {{ ('nav.theme.' ~ theme)|trans }}

@@ -20,18 +20,18 @@
             <div class="hstack gap-2 flex-wrap">
                 <form method="post" action="{{ path('app_account_calendar') }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('calendar') }}">
-                    <button class="btn btn-outline theme-primary" type="submit">{{ 'account.calendar.rotate'|trans }}</button>
+                    <button class="btn-outline theme-primary" type="submit">{{ 'account.calendar.rotate'|trans }}</button>
                 </form>
                 <form method="post" action="{{ path('app_account_calendar_disable') }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('calendar') }}">
-                    <button class="btn btn-outline theme-danger" type="submit">{{ 'account.calendar.disable'|trans }}</button>
+                    <button class="btn-outline theme-danger" type="submit">{{ 'account.calendar.disable'|trans }}</button>
                 </form>
             </div>
         {% else %}
             <p class="fg-2">{{ 'account.calendar.inactive'|trans }}</p>
             <form method="post" action="{{ path('app_account_calendar') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('calendar') }}">
-                <button class="btn btn-solid theme-primary" type="submit">{{ 'account.calendar.create'|trans }}</button>
+                <button class="btn-solid theme-primary" type="submit">{{ 'account.calendar.create'|trans }}</button>
             </form>
         {% endif %}
 

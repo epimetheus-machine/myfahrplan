@@ -19,7 +19,7 @@
                         <span>{{ membership.user.displayName }} <span class="fg-2">{{ membership.user.email }}</span></span>
                         <form class="ms-auto" method="post" action="{{ path('app_admin_group_member_remove', {id: group.id, membership: membership.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('group-members') }}">
-                            <button class="btn btn-sm btn-outline theme-danger" type="submit" aria-label="{{ 'admin.group.remove_member'|trans({name: membership.user.displayName}) }}">{{ 'admin.group.remove'|trans }}</button>
+                            <button class="btn-sm btn-outline theme-danger" type="submit" aria-label="{{ 'admin.group.remove_member'|trans({name: membership.user.displayName}) }}">{{ 'admin.group.remove'|trans }}</button>
                         </form>
                     </li>
                 {% endfor %}
@@ -36,7 +36,7 @@
                             <option value="{{ user.id }}">{{ user.displayName }} ({{ user.email }})</option>
                         {% endfor %}
                     </select>
-                    <button class="btn btn-outline theme-primary" type="submit">{{ 'admin.group.add'|trans }}</button>
+                    <button class="btn-outline theme-primary" type="submit">{{ 'admin.group.add'|trans }}</button>
                 </div>
             </form>
         {% endif %}
@@ -46,7 +46,7 @@
         <h3 class="text-md fw-semibold mb-3" id="settings-heading">{{ 'admin.group.settings'|trans }}</h3>
         {{ form_start(form) }}
             {{ form_widget(form) }}
-            <button class="btn btn-solid theme-primary" type="submit">{{ 'admin.group.save'|trans }}</button>
+            <button class="btn-solid theme-primary" type="submit">{{ 'admin.group.save'|trans }}</button>
         {{ form_end(form) }}
     </section>
 
@@ -55,7 +55,7 @@
         <p class="mt-2">{{ 'admin.group.delete_text'|trans }}</p>
         <form method="post" action="{{ path('app_admin_group_delete', {id: group.id}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('delete-group') }}">
-            <button class="btn btn-solid theme-danger" type="submit">{{ 'admin.group.delete_confirm'|trans({name: group.name}) }}</button>
+            <button class="btn-solid theme-danger" type="submit">{{ 'admin.group.delete_confirm'|trans({name: group.name}) }}</button>
         </form>
     </details>
 {% endblock %}

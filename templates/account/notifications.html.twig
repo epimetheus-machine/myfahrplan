@@ -26,7 +26,7 @@
                 {{ form_row(form.ntfyToken) }}
                 {% if not form.removeNtfyToken.rendered %}{{ form_row(form.removeNtfyToken) }}{% endif %}
             </fieldset>
-            <button class="btn btn-solid theme-primary" type="submit">{{ 'account.notifications.save'|trans }}</button>
+            <button class="btn-solid theme-primary" type="submit">{{ 'account.notifications.save'|trans }}</button>
         {{ form_end(form) }}
 
         {% if can_test_email or notification_settings.ntfyUrl %}
@@ -34,13 +34,13 @@
                 {% if can_test_email %}
                     <form method="post" action="{{ path('app_account_notification_test', {channel: 'email'}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('notification-test') }}">
-                        <button class="btn btn-outline theme-primary btn-sm" type="submit">{{ 'account.notifications.test_email'|trans }}</button>
+                        <button class="btn-outline theme-primary btn-sm" type="submit">{{ 'account.notifications.test_email'|trans }}</button>
                     </form>
                 {% endif %}
                 {% if notification_settings.ntfyUrl %}
                     <form method="post" action="{{ path('app_account_notification_test', {channel: 'ntfy'}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('notification-test') }}">
-                        <button class="btn btn-outline theme-primary btn-sm" type="submit">{{ 'account.notifications.test_ntfy'|trans }}</button>
+                        <button class="btn-outline theme-primary btn-sm" type="submit">{{ 'account.notifications.test_ntfy'|trans }}</button>
                     </form>
                 {% endif %}
             </div>

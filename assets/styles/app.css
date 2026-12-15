@@ -71,7 +71,7 @@
     .watch-form .btn-group {
         max-width: 100%;
 
-        &>.btn {
+        &>[class*="btn-"] {
             white-space: normal;
         }
     }

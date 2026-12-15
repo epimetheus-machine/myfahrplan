@@ -10,7 +10,7 @@
                     <p class="mb-0">{{ 'account.email_unverified'|trans }}</p>
                     <form method="post" action="{{ path('app_account_resend_verification') }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('resend-verification') }}">
-                        <button class="btn btn-outline theme-warning btn-sm" type="submit">{{ 'account.resend_verification'|trans }}</button>
+                        <button class="btn-outline theme-warning btn-sm" type="submit">{{ 'account.resend_verification'|trans }}</button>
                     </form>
                 </div>
             </div>
@@ -38,7 +38,7 @@
                 {% if app.user.hasAvatar %}
                     <form method="post" action="{{ path('app_account_avatar_delete') }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('avatar-delete') }}">
-                        <button class="btn btn-outline theme-danger btn-sm" type="submit">{{ 'account.avatar.remove'|trans }}</button>
+                        <button class="btn-outline theme-danger btn-sm" type="submit">{{ 'account.avatar.remove'|trans }}</button>
                     </form>
                 {% else %}
                     <p class="fg-2 mb-0">{{ 'account.avatar.none'|trans }}</p>
@@ -46,13 +46,13 @@
             </div>
             {{ form_start(avatar_form) }}
                 {{ form_widget(avatar_form) }}
-                <button class="btn btn-outline theme-primary" type="submit">{{ 'account.avatar.upload'|trans }}</button>
+                <button class="btn-outline theme-primary" type="submit">{{ 'account.avatar.upload'|trans }}</button>
             {{ form_end(avatar_form) }}
         </section>
 
         {{ form_start(form) }}
             {{ form_widget(form) }}
-            <button class="btn btn-solid theme-primary" type="submit">{{ 'account.save_profile'|trans }}</button>
+            <button class="btn-solid theme-primary" type="submit">{{ 'account.save_profile'|trans }}</button>
         {{ form_end(form) }}
     </section>
 {% endblock %}

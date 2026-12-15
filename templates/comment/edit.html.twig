@@ -10,7 +10,7 @@
         {{ form_start(form) }}
             {{ form_widget(form) }}
             <div class="hstack gap-3">
-                <button class="btn btn-solid theme-primary" type="submit">{{ 'talk.comment.save'|trans }}</button>
+                <button class="btn-solid theme-primary" type="submit">{{ 'talk.comment.save'|trans }}</button>
                 <a href="{{ path('app_talk', {slug: talk.conference.slug, guid: talk.guid}) }}#comment-{{ comment.id }}">{{ 'talk.comment.cancel'|trans }}</a>
             </div>
         {{ form_end(form) }}

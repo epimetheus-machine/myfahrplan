@@ -40,11 +40,11 @@
                                 <div class="hstack gap-2 justify-content-end">
                                     <form method="post" action="{{ path('app_admin_speaker_accept', {id: suggestion.id}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('speaker-suggestion') }}">
-                                        <button class="btn btn-sm btn-solid theme-primary" type="submit">{{ 'admin.speaker.accept'|trans }}</button>
+                                        <button class="btn-sm btn-solid theme-primary" type="submit">{{ 'admin.speaker.accept'|trans }}</button>
                                     </form>
                                     <form method="post" action="{{ path('app_admin_speaker_reject', {id: suggestion.id}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('speaker-suggestion') }}">
-                                        <button class="btn btn-sm btn-outline theme-secondary" type="submit">{{ 'admin.speaker.reject'|trans }}</button>
+                                        <button class="btn-sm btn-outline theme-secondary" type="submit">{{ 'admin.speaker.reject'|trans }}</button>
                                     </form>
                                 </div>
                             </td>
