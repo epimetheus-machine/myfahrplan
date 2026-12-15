@@ -219,9 +219,13 @@ talk:
     not_recorded: Will not be recorded
     recording:
         title: Recording
-        unknown: Unknown
-        yes: Recorded
-        no: Not recorded
+        unknown: Not stated in the schedule
+        yes_future: Will be recorded
+        yes_running: Is being recorded
+        yes_past: Was recorded
+        no_future: Will not be recorded
+        no_running: Is not being recorded
+        no_past: Was not recorded
     your_mark: Your mark
     abstract: Abstract
     description: Description
@@ -324,7 +328,8 @@ account:
         current: Your avatar
         none: Without an image, the first letter of your name is shown.
     default_visibility: Who sees your new marks and notes
-    default_visibility_help: You can change this for each mark and note.
+    default_visibility_help: Applies to the marks and notes you add from now on. You can still choose for each one.
+    default_visibility_help_marks: Applies to the marks and notes you add from now on. You can still choose for each one. Your existing marks keep theirs; to change them all, use the buttons under “Your marks” below.
     visibility:
         private: Only me
         groups: The members of my groups

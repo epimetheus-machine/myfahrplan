@@ -29,7 +29,8 @@ final class ProfileType extends AbstractType
 
         $builder->add('defaultVisibility', EnumType::class, [
             'label' => 'account.default_visibility',
-            'help' => 'account.default_visibility_help',
+            // Only new marks and notes take it: say how to change the others.
+            'help' => $options['has_marks'] ? 'account.default_visibility_help_marks' : 'account.default_visibility_help',
             'class' => Visibility::class,
             'expanded' => true,
             'choice_label' => static fn (Visibility $visibility): string => 'account.visibility.'.$visibility->value,
@@ -38,6 +39,7 @@ final class ProfileType extends AbstractType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => User::class]);
+        $resolver->setDefaults(['data_class' => User::class, 'has_marks' => false]);
+        $resolver->setAllowedTypes('has_marks', 'bool');
     }
 }
