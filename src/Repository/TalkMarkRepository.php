@@ -52,6 +52,42 @@ class TalkMarkRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return array{total: int, shared: int}
+     */
+    public function countByUser(User $user): array
+    {
+        /** @var array{total: int|string, shared: int|string|null} $counts */
+        $counts = $this->createQueryBuilder('m')
+            ->select('COUNT(m.id) AS total', 'SUM(CASE WHEN m.visibility = :groups THEN 1 ELSE 0 END) AS shared')
+            ->where('m.user = :user')
+            ->setParameter('user', $user->getId(), 'uuid')
+            ->setParameter('groups', Visibility::Groups->value)
+            ->getQuery()
+            ->getSingleResult();
+
+        return ['total' => (int) $counts['total'], 'shared' => (int) $counts['shared']];
+    }
+
+    /**
+     * Gives all of a user's marks this visibility.
+     *
+     * @return int the number of marks changed
+     */
+    public function setVisibilityOfAll(User $user, Visibility $visibility, \DateTimeImmutable $now): int
+    {
+        /** @var int $changed */
+        $changed = $this->getEntityManager()->createQuery(
+            'UPDATE '.TalkMark::class.' m SET m.visibility = :visibility, m.updatedAt = :now WHERE m.user = :user AND m.visibility <> :visibility'
+        )
+            ->setParameter('visibility', $visibility->value)
+            ->setParameter('now', $now, 'datetime_immutable')
+            ->setParameter('user', $user->getId(), 'uuid')
+            ->execute();
+
+        return $changed;
+    }
+
+    /**
      * The marks on a talk that these users shared with their groups, ordered
      * by level and name.
      *

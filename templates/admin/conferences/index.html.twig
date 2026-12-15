@@ -7,7 +7,7 @@
     {{ include('admin/_nav.html.twig') }}
 
     <p>
-        <a class="btn btn-solid theme-primary" href="{{ path('app_admin_conference_new') }}">{{ ux_icon('lucide:calendar-days') }} {{ 'admin.conference.add'|trans }}</a>
+        <a class="btn-solid theme-primary" href="{{ path('app_admin_conference_new') }}">{{ ux_icon('lucide:calendar-days') }} {{ 'admin.conference.add'|trans }}</a>
     </p>
 
     {% if conferences is empty %}

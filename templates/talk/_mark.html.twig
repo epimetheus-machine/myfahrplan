@@ -20,7 +20,7 @@
             {% set unavailable = level.value == 'watch_later' and talk.notRecorded and not active %}
             {#- Stable ids, unique per form (the schedule row and the talk dialog can both be on the page): htmx gives the focus back to the clicked button after the swap. -#}
             <button type="submit" name="level" value="{{ active ? 'none' : level.value }}" id="mark-{{ talk.id }}-{{ level.value }}{{ compact ? '-compact' }}"
-                    class="btn btn-sm {{ active ? 'btn-solid theme-' ~ themes[level.value] : 'btn-outline theme-secondary' }}"
+                    class="btn-sm {{ active ? 'btn-solid theme-' ~ themes[level.value] : 'btn-outline theme-secondary' }}"
                     aria-pressed="{{ active ? 'true' : 'false' }}"{% if unavailable %} disabled{% endif %}
                     title="{{ ('mark.' ~ level.value)|trans }}{% if talk.notRecorded and level.value == 'watch_later' %} ({{ 'talk.not_recorded'|trans }}){% endif %}">
                 {{ ux_icon('lucide:' ~ icons[level.value]) }}

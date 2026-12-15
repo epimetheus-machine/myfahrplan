@@ -3,6 +3,10 @@
 app:
     name: myFahrplan
 
+copy:
+    action: Copy
+    done: Copied
+
 nav:
     label: Main navigation
     login: Log in
@@ -321,6 +325,12 @@ account:
     visibility:
         private: Only me
         groups: The members of my groups
+    marks_visibility:
+        title: Your marks
+        counts: '{total, plural, =0 {You have not marked any talks yet.} one {You marked one talk; {shared, plural, =0 {the mark is private.} other {the mark is shared with your groups.}}} other {You marked # talks; {shared, plural, =0 {all marks are private.} other {# of them are shared with your groups.}}}}'
+        help: Change the visibility of all your marks at once, for example if you shared more or less than you meant to. Notes keep their visibility.
+        share_all: Share all with my groups
+        private_all: Make all private
     groups:
         none: You are not in a group yet. Groups are managed by the admin.
         list: '{count, plural, one {Your group and its conferences:} other {Your groups and their conferences:}}'
@@ -334,6 +344,9 @@ account:
         avatar_saved: Your avatar was saved.
         avatar_removed: Your avatar was removed.
         profile_saved: Your profile has been saved.
+        marks_visibility:
+            groups: '{count, plural, =0 {All your marks were shared already.} one {One more mark is now shared with your groups.} other {# more marks are now shared with your groups.}}'
+            private: '{count, plural, =0 {All your marks were private already.} one {One more mark is now private.} other {# more marks are now private.}}'
         password_changed: Your password has been changed.
         notifications_saved: Your notification settings have been saved.
         verification_sent: 'We sent a confirmation link to {email}. Check your inbox.'

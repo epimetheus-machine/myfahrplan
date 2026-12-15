@@ -18,7 +18,7 @@
             {% set unavailable = kind == 'recording' and talk.notRecorded and not active %}
             {#- Stable ids, unique per form (the schedule row and the talk dialog can both be on the page): htmx gives the focus back to the clicked button after the swap. -#}
             <button type="submit" name="{{ kind }}" value="{{ active ? '0' : '1' }}" id="watch-{{ talk.id }}-{{ kind }}{{ compact ? '-compact' }}"
-                    class="btn btn-sm {{ active ? 'btn-solid theme-primary' : 'btn-outline theme-secondary' }}"
+                    class="btn-sm {{ active ? 'btn-solid theme-primary' : 'btn-outline theme-secondary' }}"
                     aria-pressed="{{ active ? 'true' : 'false' }}"{% if unavailable %} disabled{% endif %}
                     title="{{ ('watch.' ~ kind)|trans }}{% if talk.notRecorded and kind == 'recording' %} ({{ 'talk.not_recorded'|trans }}){% endif %}">
                 {{ ux_icon('lucide:' ~ icons[kind]) }}

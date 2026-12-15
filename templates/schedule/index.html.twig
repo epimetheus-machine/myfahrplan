@@ -119,7 +119,7 @@
                 </div>
             </div>
             <div class="hstack align-items-center gap-3 mt-3">
-                <button class="btn btn-sm btn-solid theme-primary" type="submit">{{ ux_icon('lucide:list-filter') }} {{ 'schedule.filter.submit'|trans }}</button>
+                <button class="btn-sm btn-solid theme-primary" type="submit">{{ ux_icon('lucide:list-filter') }} {{ 'schedule.filter.submit'|trans }}</button>
                 {% if filter.active %}
                     <a href="{{ path('app_schedule', {slug: conference.slug, day: filter.toQuery.day ?? null}|merge(view_param)) }}">{{ 'schedule.filter.reset'|trans }}</a>
                 {% endif %}
@@ -131,10 +131,10 @@
     {% set list_url = path('app_schedule', filter.toQuery|merge({slug: conference.slug})) %}
     <div class="hstack flex-wrap align-items-center gap-3 mb-4">
         <nav class="view-switch btn-group" aria-label="{{ 'schedule.view.label'|trans }}">
-            <a class="btn btn-sm {{ view_mode == 'list' ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ list_url }}"{% if view_mode == 'list' %} aria-current="page"{% endif %}>{{ ux_icon('lucide:list') }} {{ 'schedule.view.list'|trans }}</a>
-            <a class="btn btn-sm {{ view_mode == 'timeline' ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'timeline'})) }}"{% if view_mode == 'timeline' %} aria-current="page"{% endif %}>{{ ux_icon('lucide:columns-3') }} {{ 'schedule.view.timeline'|trans }}</a>
+            <a class="btn-sm {{ view_mode == 'list' ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ list_url }}"{% if view_mode == 'list' %} aria-current="page"{% endif %}>{{ ux_icon('lucide:list') }} {{ 'schedule.view.list'|trans }}</a>
+            <a class="btn-sm {{ view_mode == 'timeline' ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'timeline'})) }}"{% if view_mode == 'timeline' %} aria-current="page"{% endif %}>{{ ux_icon('lucide:columns-3') }} {{ 'schedule.view.timeline'|trans }}</a>
             {#- A little easter egg: only the icon. #}
-            <a class="btn btn-sm {{ view_mode == 'fahrplan' ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'fahrplan'})) }}" title="{{ 'schedule.view.fahrplan'|trans }}"{% if view_mode == 'fahrplan' %} aria-current="page"{% endif %}>{{ ux_icon('lucide:train-front', {'aria-hidden': 'true'}) }}<span class="visually-hidden">{{ 'schedule.view.fahrplan'|trans }}</span></a>
+            <a class="btn-sm {{ view_mode == 'fahrplan' ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'fahrplan'})) }}" title="{{ 'schedule.view.fahrplan'|trans }}"{% if view_mode == 'fahrplan' %} aria-current="page"{% endif %}>{{ ux_icon('lucide:train-front', {'aria-hidden': 'true'}) }}<span class="visually-hidden">{{ 'schedule.view.fahrplan'|trans }}</span></a>
         </nav>
         {#- Changing the switch submits its form (see app.js); without JavaScript, the button does. #}
         {% if view.hasMainStages and filter.mainStagesApplicable %}
@@ -149,7 +149,7 @@
                         <input type="checkbox" name="stages" value="main" id="main-stages" role="switch" switch data-auto-submit{% if filter.mainStages %} checked{% endif %}>
                     </div>
                     <label for="main-stages">{{ 'schedule.main_stages'|trans }}</label>
-                    <noscript><button class="btn btn-sm btn-outline theme-primary" type="submit">{{ 'schedule.filter.submit'|trans }}</button></noscript>
+                    <noscript><button class="btn-sm btn-outline theme-primary" type="submit">{{ 'schedule.filter.submit'|trans }}</button></noscript>
                 </div>
             </form>
         {% endif %}
@@ -167,7 +167,7 @@
             {% if view.newCount > 0 %}
                 <form method="post" action="{{ path('app_schedule_seen', {slug: conference.slug}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('schedule-seen') }}">
-                    <button class="btn btn-sm btn-outline theme-primary" type="submit">{{ ux_icon('lucide:check-check', {'aria-hidden': 'true'}) }} {{ 'schedule.new.seen'|trans }}</button>
+                    <button class="btn-sm btn-outline theme-primary" type="submit">{{ ux_icon('lucide:check-check', {'aria-hidden': 'true'}) }} {{ 'schedule.new.seen'|trans }}</button>
                 </form>
             {% endif %}
         </div>
@@ -256,7 +256,7 @@
         {#- Back at the last talk shown so far, the next ones follow below it. #}
         {% set last_talk = view.days is empty ? null : (view.days|last).rows|last.talk %}
         <p class="mt-4 text-center">
-            <a class="btn btn-sm btn-outline theme-primary" href="{{ path('app_schedule', view_query|merge({hours: view.moreHours})) }}{{ last_talk ? ({timeline: '#tl-', fahrplan: '#fp-'}[view_mode] ?? '#talk-') ~ last_talk.id }}">{{ 'schedule.now.more'|trans }}</a>
+            <a class="btn-sm btn-outline theme-primary" href="{{ path('app_schedule', view_query|merge({hours: view.moreHours})) }}{{ last_talk ? ({timeline: '#tl-', fahrplan: '#fp-'}[view_mode] ?? '#talk-') ~ last_talk.id }}">{{ 'schedule.now.more'|trans }}</a>
         </p>
     {% endif %}
 

@@ -51,7 +51,8 @@ final class InvitationControllerTest extends WebTestCase
         self::assertResponseRedirects('/admin/invitations');
 
         $crawler = $client->followRedirect();
-        $url = $crawler->filter('.alert input[readonly]')->attr('value');
+        $url = $crawler->filter('#invitation-url')->attr('value');
+        self::assertSelectorExists('.alert button[data-copy="invitation-url"]');
         self::assertIsString($url);
         self::assertSame(1, preg_match('#^http://localhost/invite/([A-Za-z0-9_-]{43})$#', $url, $matches));
         self::assertSelectorTextContains('tbody', 'For Grace');

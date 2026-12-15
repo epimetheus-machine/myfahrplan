@@ -48,6 +48,7 @@ final class CalendarControllerTest extends WebTestCase
         $url = (string) $crawler->filter('#calendar-url')->attr('value');
         self::assertMatchesRegularExpression('#^http://localhost/ical/[A-Za-z0-9_-]{43}/plan\.ics$#', $url);
         self::assertSelectorExists('#calendar a[href="'.str_replace('http://', 'webcal://', $url).'"]');
+        self::assertSelectorExists('#calendar button[data-copy="calendar-url"][title="Copy"]');
         self::assertSelectorTextContains('#calendar', 'Your feed is on.');
 
         // The URL is only shown once, and the token itself is not stored.

@@ -28,6 +28,6 @@
         <datalist id="tag-suggestions">
             {% for suggestion in tag_suggestions|filter(s => s not in tags) %}<option value="{{ suggestion }}">{% endfor %}
         </datalist>
-        <button class="btn btn-sm btn-outline theme-primary" type="submit">{{ 'talk.tags.add'|trans }}</button>
+        <button class="btn-sm btn-outline theme-primary" type="submit">{{ 'talk.tags.add'|trans }}</button>
     </form>
 </div>

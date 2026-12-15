@@ -8,6 +8,7 @@ use App\Calendar\FeedOptions;
 use App\Entity\NotificationChannel;
 use App\Entity\User;
 use App\Entity\UserAvatar;
+use App\Entity\Visibility;
 use App\Form\AvatarType;
 use App\Form\ChangePasswordType;
 use App\Form\Model\ChangePasswordData;
@@ -20,6 +21,7 @@ use App\Notification\Channel\DeliveryChannel;
 use App\Notification\Channel\DeliveryFailedException;
 use App\Repository\GroupRepository;
 use App\Repository\NotificationSettingsRepository;
+use App\Repository\TalkMarkRepository;
 use App\Repository\UserAvatarRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -54,6 +56,7 @@ final class AccountController extends AbstractController
         GroupRepository $groups,
         MailerStatus $mailerStatus,
         UserAvatarRepository $avatars,
+        TalkMarkRepository $marks,
         AvatarImage $avatarImage,
         ClockInterface $clock,
         TranslatorInterface $translator,
@@ -104,7 +107,26 @@ final class AccountController extends AbstractController
             'avatar_form' => $avatarForm,
             'email_enabled' => $mailerStatus->isEnabled(),
             'groups' => $groups->findByUser($user),
+            'mark_counts' => $marks->countByUser($user),
         ], $avatarForm->isSubmitted() && !$avatarForm->isValid() ? $this->statusFor($avatarForm) : $this->statusFor($form));
+    }
+
+    /**
+     * Shares all of the user's marks with their groups, or makes them all
+     * private: for when the default visibility was not what they wanted.
+     */
+    #[Route('/account/marks/visibility', name: 'app_account_marks_visibility', methods: ['POST'])]
+    #[IsCsrfTokenValid('marks-visibility')]
+    public function marksVisibility(Request $request, #[CurrentUser] User $user, TalkMarkRepository $marks, ClockInterface $clock, TranslatorInterface $translator): Response
+    {
+        $visibility = Visibility::tryFrom($request->getPayload()->getString('visibility'));
+        if (null === $visibility) {
+            throw $this->createNotFoundException();
+        }
+        $changed = $marks->setVisibilityOfAll($user, $visibility, $clock->now());
+        $this->addFlash('success', $translator->trans('account.flash.marks_visibility.'.$visibility->value, ['count' => $changed]));
+
+        return $this->redirectToRoute('app_account', ['_fragment' => 'marks-visibility']);
     }
 
     #[Route('/account/avatar/delete', name: 'app_account_avatar_delete', methods: ['POST'])]

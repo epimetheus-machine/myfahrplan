@@ -2,7 +2,14 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\MarkLevel;
+use App\Entity\Talk;
+use App\Entity\TalkMark;
+use App\Entity\User;
+use App\Entity\Visibility;
+use App\Schedule\ScheduleImporter;
 use App\Tests\AccountFactoryTrait;
+use App\Tests\Schedule\ScheduleServer;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -55,6 +62,66 @@ final class AccountControllerTest extends WebTestCase
         $client->followRedirect();
         self::assertSelectorTextContains('.alert', 'Your profile has been saved.');
         self::assertSame('Ada L.', self::findUser('ada@example.org')?->getDisplayName());
+    }
+
+    public function testChangeTheVisibilityOfAllMarks(): void
+    {
+        $client = self::createClient(server: ['HTTP_ORIGIN' => 'http://localhost']);
+        $user = self::createUser();
+        $client->loginUser($user);
+
+        $client->request('GET', '/account');
+        self::assertSelectorNotExists('#marks-visibility');
+
+        ScheduleServer::queueFixture('example.xml');
+        self::getContainer()->get(ScheduleImporter::class)->createConference(ScheduleServer::URL, 60);
+        $now = new \DateTimeImmutable('-1 hour');
+        foreach (['101' => Visibility::Groups, '102' => Visibility::Private, '103' => Visibility::Private] as $suffix => $visibility) {
+            $talk = self::entityManager()->getRepository(Talk::class)->findOneBy(['guid' => '5f3c1e2a-7b8d-4c9e-a0f1-000000000'.$suffix]);
+            self::assertNotNull($talk);
+            self::entityManager()->persist(new TalkMark($user, $talk, MarkLevel::Attending, $now, $visibility));
+        }
+        self::entityManager()->flush();
+
+        $client->request('GET', '/account');
+        self::assertSelectorTextContains('#marks-visibility', 'You marked 3 talks; 1 of them are shared with your groups.');
+
+        $client->submitForm('Share all with my groups');
+        self::assertResponseRedirects('/account#marks-visibility');
+        $client->followRedirect();
+        self::assertSelectorTextContains('.alert', '2 more marks are now shared with your groups.');
+        self::assertSelectorTextContains('#marks-visibility', '3 of them are shared');
+        self::assertSelectorExists('#marks-visibility button[value="groups"][disabled]');
+        self::assertSame([Visibility::Groups], self::visibilities($user));
+
+        $client->submitForm('Make all private');
+        $client->followRedirect();
+        self::assertSelectorTextContains('.alert', '3 more marks are now private.');
+        self::assertSelectorTextContains('#marks-visibility', 'all marks are private');
+        self::assertSelectorExists('#marks-visibility button[value="private"][disabled]');
+        self::assertSame([Visibility::Private], self::visibilities($user, touched: true));
+
+        // Without a valid token, nothing changes.
+        $client->request('POST', '/account/marks/visibility', ['visibility' => 'groups', '_token' => 'wrong']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame([Visibility::Private], self::visibilities($user));
+    }
+
+    /**
+     * @return list<Visibility> the distinct visibilities of the user's marks
+     */
+    private static function visibilities(User $user, bool $touched = false): array
+    {
+        self::entityManager()->clear();
+        $marks = self::entityManager()->getRepository(TalkMark::class)->findBy(['user' => $user->getId()]);
+        foreach ($marks as $mark) {
+            // Like changing one mark (TalkMark::setVisibility()).
+            if ($touched) {
+                self::assertGreaterThan(new \DateTimeImmutable('-1 minute'), $mark->getUpdatedAt());
+            }
+        }
+
+        return array_values(array_unique(array_map(static fn (TalkMark $mark): Visibility => $mark->getVisibility(), $marks), \SORT_REGULAR));
     }
 
     public function testInvalidDisplayNameIsNotShown(): void

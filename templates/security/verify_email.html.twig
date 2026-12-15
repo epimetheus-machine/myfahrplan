@@ -10,7 +10,7 @@
             <p class="fg-2">{{ 'verify_email.invalid_help'|trans }}</p>
         {% else %}
             <p>{{ ('verify_email.' ~ status)|trans({email: email}) }}</p>
-            <a class="btn btn-solid theme-primary" href="{{ path(app.user ? 'app_account' : 'app_login') }}">{{ 'verify_email.continue'|trans }}</a>
+            <a class="btn-solid theme-primary" href="{{ path(app.user ? 'app_account' : 'app_login') }}">{{ 'verify_email.continue'|trans }}</a>
         {% endif %}
     </div>
 {% endblock %}
