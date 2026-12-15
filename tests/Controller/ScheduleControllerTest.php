@@ -694,6 +694,13 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('.conference-facts', 'Friday, August 14, 2026, 10:00–10:30');
         self::assertSelectorTextContains('.conference-facts', '30 minutes');
         self::assertSelectorTextContains('.conference-facts', 'Recording Recorded');
+        // Room, track and language lead to the schedule, filtered on all days.
+        $facts = $client->getCrawler()->filter('.conference-facts');
+        $hallA = self::entityManager()->getRepository(Room::class)->findOneBy(['name' => 'Hall A']);
+        self::assertNotNull($hallA);
+        self::assertSame(self::SCHEDULE.'?day=all&room='.$hallA->getId()->toRfc4122(), $facts->selectLink('Hall A')->attr('href'));
+        self::assertSame(self::SCHEDULE.'?day=all&track=Community', $facts->selectLink('Community')->attr('href'));
+        self::assertSame(self::SCHEDULE.'?day=all&language=en', $facts->selectLink('EN')->attr('href'));
         self::assertSelectorTextContains('main', 'Welcome to Example Camp.');
         // A rule separates the talk from the notes.
         self::assertSelectorExists('hr + #comments');
@@ -715,6 +722,8 @@ final class ScheduleControllerTest extends WebTestCase
 
         $client->request('GET', '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-999999999999');
         self::assertResponseStatusCodeSame(404);
+        // The track link's filter (the opening was renamed by the import above).
+        $this->assertTitles($client, ['day' => 'all', 'track' => 'Community'], ['Opening']);
     }
 
     public function testTags(): void
