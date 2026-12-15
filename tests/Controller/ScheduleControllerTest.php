@@ -27,6 +27,7 @@ final class ScheduleControllerTest extends WebTestCase
 
     private const string SCHEDULE = '/conferences/excamp26';
     private const string OPENING = '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000101';
+    private const string SOLDERING = '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000103';
 
     protected function tearDown(): void
     {
@@ -524,33 +525,36 @@ final class ScheduleControllerTest extends WebTestCase
     {
         [$client] = $this->setUpConference();
 
+        // Only the talk page and the dialog have the watch buttons, not the list.
         $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
-        $row = $crawler->filter('.talk-row');
-        $client->submit($row->filter('.watch-form button[name="venue"]')->form());
-        self::assertResponseRedirects(self::SCHEDULE.'?q=opening#'.$row->attr('id'));
+        self::assertCount(0, $crawler->filter('.talk-row .watch-form'));
+
+        $crawler = $client->request('GET', self::OPENING);
+        $client->submit($crawler->filter('.watch-form button[name="venue"]')->form());
+        self::assertResponseRedirects(self::OPENING);
 
         $crawler = $client->followRedirect();
-        self::assertSame('true', $crawler->filter('.talk-row button[title="Watched at the venue"]')->attr('aria-pressed'));
-        self::assertSame('false', $crawler->filter('.talk-row button[title="Watched the recording"]')->attr('aria-pressed'));
+        self::assertSame('true', $crawler->filter('.watch-form button[name="venue"]')->attr('aria-pressed'));
+        self::assertSame('false', $crawler->filter('.watch-form button[name="recording"]')->attr('aria-pressed'));
         // Watching is separate from the marks.
-        self::assertSelectorExists('.talk-row .mark-form[data-mark="none"]');
+        self::assertSelectorExists('.mark-form[data-mark="none"]');
 
         $this->assertTitles($client, ['mark' => 'watched'], ['Opening Ceremony']);
         $this->assertTitles($client, ['mark' => 'unwatched'], ['Mapping the Rails', 'Soldering Workshop']);
 
         // Both kinds are independent toggles.
-        $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
-        $client->submit($crawler->filter('.talk-row button[title="Watched the recording"]')->form());
-        $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
-        $client->submit($crawler->filter('.talk-row button[title="Watched at the venue"]')->form());
+        $crawler = $client->request('GET', self::OPENING);
+        $client->submit($crawler->filter('.watch-form button[name="recording"]')->form());
         $crawler = $client->followRedirect();
-        self::assertSame('false', $crawler->filter('.talk-row button[title="Watched at the venue"]')->attr('aria-pressed'));
-        self::assertSame('true', $crawler->filter('.talk-row button[title="Watched the recording"]')->attr('aria-pressed'));
+        $client->submit($crawler->filter('.watch-form button[name="venue"]')->form());
+        $crawler = $client->followRedirect();
+        self::assertSame('false', $crawler->filter('.watch-form button[name="venue"]')->attr('aria-pressed'));
+        self::assertSame('true', $crawler->filter('.watch-form button[name="recording"]')->attr('aria-pressed'));
         $this->assertTitles($client, ['mark' => 'watched'], ['Opening Ceremony']);
 
         // Clearing the last kind removes the record.
-        $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
-        $client->submit($crawler->filter('.talk-row button[title="Watched the recording"]')->form());
+        $crawler = $client->request('GET', self::OPENING);
+        $client->submit($crawler->filter('.watch-form button[name="recording"]')->form());
         $this->assertTitles($client, ['mark' => 'watched'], []);
         self::assertSame(0, self::entityManager()->getRepository(TalkWatch::class)->count());
     }
@@ -594,20 +598,21 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertNotNull($row->filter('button[value="watch_later"]')->attr('disabled'));
         self::assertSame('Watch later (Will not be recorded)', $row->filter('button[value="watch_later"]')->attr('title'));
         self::assertCount(1, $row->filter('button[value="watch_later"] svg.lucide-video-off'));
-        self::assertNotNull($row->filter('button[name="recording"]')->attr('disabled'));
-        self::assertCount(1, $row->filter('button[name="recording"] svg.lucide-monitor-x'));
         self::assertNull($row->filter('button[value="attending"]')->attr('disabled'));
-        self::assertNull($row->filter('button[name="venue"]')->attr('disabled'));
+        $crawler = $client->request('GET', self::SOLDERING);
+        self::assertNotNull($crawler->filter('.watch-form button[name="recording"]')->attr('disabled'));
+        self::assertCount(1, $crawler->filter('.watch-form button[name="recording"] svg.lucide-monitor-x'));
+        self::assertNull($crawler->filter('.watch-form button[name="venue"]')->attr('disabled'));
         // The talk page and dialog say so; other schedules may not tell.
-        $client->request('GET', '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000103', server: ['HTTP_HX_REQUEST' => 'true']);
+        $client->request('GET', self::SOLDERING, server: ['HTTP_HX_REQUEST' => 'true']);
         self::assertStringContainsString('<dt>Recording</dt>', (string) $client->getResponse()->getContent());
         self::assertStringContainsString('<dd>Not recorded</dd>', (string) $client->getResponse()->getContent());
         $client->request('GET', '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000102');
         self::assertSelectorTextContains('.conference-facts', 'Recording Unknown');
         // Other talks keep them.
-        $crawler = $client->request('GET', self::SCHEDULE.'?q=opening');
-        self::assertNull($crawler->filter('.talk-row button[value="watch_later"]')->attr('disabled'));
-        self::assertNull($crawler->filter('.talk-row button[name="recording"]')->attr('disabled'));
+        $crawler = $client->request('GET', self::OPENING);
+        self::assertNull($crawler->filter('.mark-form button[value="watch_later"]')->attr('disabled'));
+        self::assertNull($crawler->filter('.watch-form button[name="recording"]')->attr('disabled'));
 
         // Set before the schedule said so, they can still be undone.
         $talk = self::entityManager()->getRepository(Talk::class)->findOneBy(['title' => 'Soldering Workshop']);
@@ -621,7 +626,8 @@ final class ScheduleControllerTest extends WebTestCase
         self::entityManager()->flush();
         $crawler = $client->request('GET', self::SCHEDULE.'?q=soldering');
         self::assertNull($crawler->filter('.talk-row button[value="none"]')->attr('disabled'));
-        self::assertNull($crawler->filter('.talk-row button[name="recording"]')->attr('disabled'));
+        $crawler = $client->request('GET', self::SOLDERING);
+        self::assertNull($crawler->filter('.watch-form button[name="recording"]')->attr('disabled'));
     }
 
     public function testTalkDialog(): void
