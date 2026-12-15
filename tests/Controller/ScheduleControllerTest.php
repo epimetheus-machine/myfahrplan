@@ -628,6 +628,10 @@ final class ScheduleControllerTest extends WebTestCase
         $dialog = new Crawler($fragment, 'http://localhost'.self::OPENING);
         self::assertSame('Opening Ceremony', $dialog->filter('#talk-dialog-title')->text());
         self::assertSame(self::OPENING, $dialog->selectLink('Open talk page')->attr('href'));
+        self::assertCount(1, $dialog->filter('.dialog-footer button[data-bs-dismiss="dialog"]'));
+        // Below the dialog's title (h2), its sections have h3 headings.
+        self::assertCount(0, $dialog->filter('.dialog-body h2'));
+        self::assertSame('Your mark', $dialog->filter('#dialog-mark-heading')->text());
         self::assertCount(1, $dialog->filter('.mark-form button#mark-'.$dialog->filter('[data-talk-id]')->attr('data-talk-id').'-attending'));
         self::assertCount(1, $dialog->filter('.watch-form'));
         self::assertCount(1, $dialog->filter('.conference-facts a[href="https://schedule.example.org/talk/101"]'));
