@@ -3,6 +3,10 @@
 app:
     name: myFahrplan
 
+copy:
+    action: Copy
+    done: Copied
+
 nav:
     label: Main navigation
     login: Log in

@@ -1,0 +1,15 @@
+{#
+ # A text field to copy from (a link), with a button that copies it.
+ # Variables: id, value, label (the field's accessible name).
+ # assets/app.js copies on click and shows the check icon for a moment; without
+ # the clipboard API it selects the text instead, for Ctrl+C.
+ #}
+<div class="input-group">
+    <input class="form-control font-monospace" id="{{ id }}" type="text" value="{{ value }}" readonly aria-label="{{ label }}">
+    <button class="btn-outline theme-secondary" type="button" data-copy="{{ id }}" title="{{ 'copy.action'|trans }}">
+        {{ ux_icon('lucide:clipboard-copy', {'data-copy-icon': 'copy'}) }}
+        {{ ux_icon('lucide:check', {'data-copy-icon': 'done', hidden: true}) }}
+        <span class="visually-hidden">{{ 'copy.action'|trans }}</span>
+    </button>
+</div>
+<span class="visually-hidden" role="status" id="{{ id }}-status" data-done="{{ 'copy.done'|trans }}"></span>

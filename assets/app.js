@@ -263,3 +263,33 @@ if (marquees.length > 0) {
     marquees.forEach((link) => observer.observe(link));
     reducedMotion.addEventListener('change', () => marquees.forEach(runMarquee));
 }
+
+/*
+ * Copy buttons (templates/_copy_field.html.twig): copy the field's text and
+ * show a check for a moment. The clipboard API needs HTTPS (or localhost);
+ * without it, the text is selected for Ctrl+C.
+ */
+document.addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-copy]');
+    const field = button && document.getElementById(button.dataset.copy);
+    if (!field) {
+        return;
+    }
+    try {
+        await navigator.clipboard.writeText(field.value);
+    } catch {
+        field.focus();
+        field.select();
+
+        return;
+    }
+    const status = document.getElementById(`${field.id}-status`);
+    const icons = button.querySelectorAll('[data-copy-icon]');
+    const show = (done) => {
+        icons.forEach((icon) => icon.toggleAttribute('hidden', (icon.dataset.copyIcon === 'done') !== done));
+        status.textContent = done ? status.dataset.done : '';
+    };
+    show(true);
+    clearTimeout(button.copyTimer);
+    button.copyTimer = setTimeout(() => show(false), 2000);
+});

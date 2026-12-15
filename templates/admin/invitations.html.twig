@@ -14,7 +14,7 @@
         <div class="alert theme-success mb-4" role="status">
             <div class="vstack gap-2 w-100">
                 <p class="mb-0">{{ 'admin.invitation.created'|trans }}</p>
-                <input class="form-control font-monospace user-select-all" type="text" value="{{ new_invitation_url }}" readonly aria-label="{{ 'admin.invitation.link'|trans }}">
+                {{ include('_copy_field.html.twig', {id: 'invitation-url', value: new_invitation_url, label: 'admin.invitation.link'|trans}) }}
             </div>
         </div>
     {% endif %}
