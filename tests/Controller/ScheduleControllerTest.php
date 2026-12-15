@@ -604,11 +604,28 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.watch-form button[name="recording"] svg.lucide-monitor-x'));
         self::assertNull($crawler->filter('.watch-form button[name="venue"]')->attr('disabled'));
         // The talk page and dialog say so; other schedules may not tell.
+        // The workshop is on 15 August, 12:00–13:30 UTC.
+        self::mockTime('2026-08-15 11:59:00 UTC');
         $client->request('GET', self::SOLDERING, server: ['HTTP_HX_REQUEST' => 'true']);
         self::assertStringContainsString('<dt>Recording</dt>', (string) $client->getResponse()->getContent());
-        self::assertStringContainsString('<dd>Not recorded</dd>', (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('<dd>Will not be recorded</dd>', (string) $client->getResponse()->getContent());
+        self::mockTime('2026-08-15 12:00:00 UTC');
+        $client->request('GET', self::SOLDERING);
+        self::assertSelectorTextContains('.conference-facts', 'Recording Is not being recorded');
+        self::mockTime('2026-08-15 13:30:00 UTC');
+        $client->request('GET', self::SOLDERING);
+        self::assertSelectorTextContains('.conference-facts', 'Recording Was not recorded');
         $client->request('GET', '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000102');
-        self::assertSelectorTextContains('.conference-facts', 'Recording Unknown');
+        self::assertSelectorTextContains('.conference-facts', 'Recording Not stated in the schedule');
+        // The opening (14 August, 08:00–08:30 UTC) will be recorded.
+        $client->request('GET', self::OPENING);
+        self::assertSelectorTextContains('.conference-facts', 'Recording Was recorded');
+        self::mockTime('2026-08-14 08:10:00 UTC');
+        $client->request('GET', self::OPENING);
+        self::assertSelectorTextContains('.conference-facts', 'Recording Is being recorded');
+        self::mockTime('2026-08-13 08:00:00 UTC');
+        $client->request('GET', self::OPENING);
+        self::assertSelectorTextContains('.conference-facts', 'Recording Will be recorded');
         // Other talks keep them.
         $crawler = $client->request('GET', self::OPENING);
         self::assertNull($crawler->filter('.mark-form button[value="watch_later"]')->attr('disabled'));
@@ -699,7 +716,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Opening Ceremony');
         self::assertSelectorTextContains('.conference-facts', 'Friday, August 14, 2026, 10:00–10:30');
         self::assertSelectorTextContains('.conference-facts', '30 minutes');
-        self::assertSelectorTextContains('.conference-facts', 'Recording Recorded');
+        self::assertSelectorTextContains('.conference-facts', 'Recording Was recorded');
         // Room, track and language lead to the schedule, filtered on all days.
         $facts = $client->getCrawler()->filter('.conference-facts');
         $hallA = self::entityManager()->getRepository(Room::class)->findOneBy(['name' => 'Hall A']);

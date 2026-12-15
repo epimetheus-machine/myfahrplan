@@ -1,6 +1,7 @@
 {#
  # When and where a talk is. Room, track and language link to the schedule,
- # filtered to them on all days. Variables: talk, conference.
+ # filtered to them on all days. Variables: talk, conference, now (whether
+ # the talk will be, is being or was recorded).
  #}
 <dl class="conference-facts mb-4">
     {% if talk.url %}
@@ -17,5 +18,6 @@
     {% if talk.type %}<dt>{{ 'talk.type'|trans }}</dt><dd>{{ talk.type }}</dd>{% endif %}
     {% if talk.language %}<dt>{{ 'talk.language'|trans }}</dt><dd><a href="{{ path('app_schedule', {slug: conference.slug, day: 'all', language: talk.language|lower}) }}">{{ talk.language|upper }}</a></dd>{% endif %}
     <dt>{{ 'talk.recording.title'|trans }}</dt>
-    <dd>{{ ('talk.recording.' ~ (talk.doNotRecord is null ? 'unknown' : (talk.doNotRecord ? 'no' : 'yes')))|trans }}</dd>
+    {% set phase = now < talk.startsAt ? 'future' : (now < talk.endsAt ? 'running' : 'past') %}
+    <dd>{{ ('talk.recording.' ~ (talk.doNotRecord is null ? 'unknown' : (talk.doNotRecord ? 'no_' : 'yes_') ~ phase))|trans }}</dd>
 </dl>

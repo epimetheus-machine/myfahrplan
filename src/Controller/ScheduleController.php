@@ -112,6 +112,7 @@ final class ScheduleController extends AbstractController
         GroupMembershipRepository $memberships,
         SpeakerFavoriteRepository $favorites,
         TalkChangeRepository $changes,
+        ClockInterface $clock,
         Request $request,
     ): Response {
         $talk = $talks->findOneByConferenceAndGuid($conference, $guid) ?? throw $this->createNotFoundException('Talk not found.');
@@ -123,6 +124,7 @@ final class ScheduleController extends AbstractController
             $response = $this->render('talk/_dialog.html.twig', [
                 'conference' => $conference,
                 'talk' => $talk,
+                'now' => $clock->now(),
                 'mark' => $marks->findOneByUserAndTalk($user, $talk),
                 'watch' => $watches->findOneByUserAndTalk($user, $talk),
                 'group_marks' => $marks->findSharedOnTalk($fellows, $talk),
@@ -138,6 +140,7 @@ final class ScheduleController extends AbstractController
         $response = $this->render('talk/show.html.twig', [
             'conference' => $conference,
             'talk' => $talk,
+            'now' => $clock->now(),
             'mark' => $marks->findOneByUserAndTalk($user, $talk),
             'watch' => $watches->findOneByUserAndTalk($user, $talk),
             'tags' => $tags->findLabelsByUserAndTalk($user, $talk),
