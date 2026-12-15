@@ -72,6 +72,7 @@ final class AccountControllerTest extends WebTestCase
 
         $client->request('GET', '/account');
         self::assertSelectorNotExists('#marks-visibility');
+        self::assertSelectorTextNotContains('#profile', 'Your existing marks keep theirs');
 
         ScheduleServer::queueFixture('example.xml');
         self::getContainer()->get(ScheduleImporter::class)->createConference(ScheduleServer::URL, 60);
@@ -85,6 +86,8 @@ final class AccountControllerTest extends WebTestCase
 
         $client->request('GET', '/account');
         self::assertSelectorTextContains('#marks-visibility', 'You marked 3 talks; 1 of them are shared with your groups.');
+        self::assertSelectorTextContains('#profile', 'Applies to the marks and notes you add from now on.');
+        self::assertSelectorTextContains('#profile', 'to change them all, use the buttons under “Your marks” below.');
 
         $client->submitForm('Share all with my groups');
         self::assertResponseRedirects('/account#marks-visibility');

@@ -88,7 +88,8 @@ final class AccountController extends AbstractController
             }
         }
 
-        $form = $this->container->get('form.factory')->createNamed('profile', ProfileType::class, $user);
+        $markCounts = $marks->countByUser($user);
+        $form = $this->container->get('form.factory')->createNamed('profile', ProfileType::class, $user, ['has_marks' => $markCounts['total'] > 0]);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->flush();
@@ -107,7 +108,7 @@ final class AccountController extends AbstractController
             'avatar_form' => $avatarForm,
             'email_enabled' => $mailerStatus->isEnabled(),
             'groups' => $groups->findByUser($user),
-            'mark_counts' => $marks->countByUser($user),
+            'mark_counts' => $markCounts,
         ], $avatarForm->isSubmitted() && !$avatarForm->isValid() ? $this->statusFor($avatarForm) : $this->statusFor($form));
     }
 
