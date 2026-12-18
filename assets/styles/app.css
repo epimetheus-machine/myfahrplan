@@ -157,6 +157,10 @@
         padding: 0.1em 0.45em;
     }
 
+    #nav-drawer {
+        --bs-drawer-width: 320px;
+    }
+
     /* Lined up with the text of the drawer's links. */
     .theme-switch {
         padding-inline: 0.5rem;
