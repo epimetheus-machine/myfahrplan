@@ -486,6 +486,11 @@
         display: none;
     }
 
+    /* Lines between the rooms are for time across only. */
+    .timeline-room-line {
+        display: none;
+    }
+
     /* Which part of the rooms is in view: a thumb on a track, after the hours. */
     .timeline-bar {
         position: relative;
@@ -718,6 +723,15 @@
             visibility: visible;
         }
 
+        /* A light line across the day above each room, like the hour lines. */
+        .timeline-room-line {
+            display: block;
+            grid-row: var(--line) / span var(--span);
+            grid-column: 2 / -1;
+            border-top: 1px solid color-mix(in srgb, var(--bs-border-color) 60%, transparent);
+            pointer-events: none;
+        }
+
         /* A line down all rooms, the label at the top. */
         .timeline-hour {
             grid-row: 1 / -1;
@@ -820,11 +834,6 @@
         svg {
             width: 1.75rem;
             height: 1.75rem;
-        }
-
-        /* Turned a quarter while time runs across. */
-        &[aria-pressed="true"] svg {
-            rotate: 90deg;
         }
     }
 
