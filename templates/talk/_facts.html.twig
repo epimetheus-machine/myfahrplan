@@ -6,7 +6,7 @@
 <dl class="conference-facts mb-4">
     {% if talk.url %}
         <dt>{{ 'talk.schedule'|trans }}</dt>
-        <dd><a class="icon-link" href="{{ talk.url }}" rel="noopener noreferrer">{{ 'talk.original'|trans }} {{ ux_icon('lucide:external-link') }}</a></dd>
+        <dd><a class="icon-link" href="{{ talk.url }}" target="_blank" rel="noopener noreferrer">{{ 'talk.original'|trans }} {{ ux_icon('lucide:external-link') }}</a></dd>
     {% endif %}
     <dt>{{ 'talk.when'|trans }}</dt>
     <dd>
