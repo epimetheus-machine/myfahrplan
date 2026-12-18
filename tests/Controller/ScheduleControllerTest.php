@@ -895,9 +895,11 @@ final class ScheduleControllerTest extends WebTestCase
         $nonce = (string) $style->attr('nonce');
         self::assertNotSame('', $nonce);
         self::assertStringContainsString("style-src 'self' 'nonce-".$nonce."'", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
-        self::assertStringContainsString('grid-area: 2 / 2 / 8 / span 1;', $style->text());
+        // As custom properties, which app.css places with rooms or time across.
+        self::assertStringContainsString('{ --start: 2; --end: 8; --line: 2; --span: 1; }', $style->text());
         // A column per lane, sized from the room width (see app.css), for the timeline and the room names in its heading.
-        self::assertStringContainsString('#timeline-1, #timeline-rooms-1 { --rooms: 2; grid-template-columns: var(--timeline-hours) repeat(1, max(var(--timeline-lane-min), calc(var(--timeline-room) / 1))) repeat(1, ', $style->text());
+        self::assertStringContainsString('#timeline-1, #timeline-rooms-1 { --rooms: 2; --lanes: 2; --slots: ', $style->text());
+        self::assertStringContainsString('--room-tracks: repeat(1, max(var(--timeline-lane-min), calc(var(--timeline-room) / 1))) repeat(1, ', $style->text());
 
         // The room names for the sticky day heading, and the position bar, are shown by app.js.
         self::assertSelectorExists('section .timeline-head > h2.day-heading#day-1');
@@ -907,6 +909,9 @@ final class ScheduleControllerTest extends WebTestCase
         // All days have the same rooms, so they scroll sideways together.
         self::assertSame(['Hall A', 'Hall B'], $crawler->filter('#timeline-2 > .timeline-room')->each(static fn ($node): string => $node->text()));
         self::assertSame('10:00', $crawler->filter('#timeline-1 .timeline-hour > span')->first()->text());
+        // With time across, the heading shows the hours instead; the button to swap the axes is shown by app.js.
+        self::assertSame('10:00', $crawler->filter('#timeline-rooms-1 > .timeline-hour > span')->first()->text());
+        self::assertSelectorExists('button.timeline-axes-toggle[data-timeline-axes][aria-pressed="false"][hidden]');
 
         // Filtering keeps the view.
         // A GET form: submitForm() would send POST.
