@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Entity\Conference;
 use App\Entity\User;
 use App\Repository\ConferenceRepository;
 use App\Repository\GroupRepository;
@@ -11,37 +12,42 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class HomeController extends AbstractController
 {
+    public function __construct(
+        private readonly ConferenceRepository $conferences,
+        private readonly TalkMarkRepository $marks,
+        private readonly GroupRepository $groups,
+    ) {
+    }
+
+    /**
+     * The landing page; once logged in, the list of conferences.
+     */
     #[Route('/', name: 'app_home', methods: ['GET'])]
-    public function index(
-        #[CurrentUser] ?User $user,
-        ConferenceRepository $conferences,
-        TalkRepository $talks,
-        TalkMarkRepository $marks,
-        GroupRepository $groups,
-    ): Response {
+    public function index(#[CurrentUser] ?User $user): Response
+    {
         if (null === $user) {
             return $this->render('home/index.html.twig');
         }
 
-        $markCounts = $marks->countByUserPerConference($user);
+        return $this->redirectToRoute('app_conferences');
+    }
 
-        // The names of the user's groups per conference id.
-        $groupNames = [];
-        foreach ($groups->findByUser($user) as $group) {
-            foreach ($group->getConferences() as $conference) {
-                $groupNames[$conference->getId()->toRfc4122()][] = $group->getName();
-            }
-        }
+    #[Route('/conferences', name: 'app_conferences', methods: ['GET'])]
+    #[IsGranted(User::ROLE_USER)]
+    public function conferences(#[CurrentUser] User $user, TalkRepository $talks): Response
+    {
+        $markCounts = $this->marks->countByUserPerConference($user);
+        $groupNames = $this->groupNamesPerConference($user);
 
         // The user's conferences: where they marked talks or plan with a group.
         $own = [];
         $other = [];
-        foreach ($conferences->findAllOrdered() as $conference) {
-            $id = $conference->getId()->toRfc4122();
-            if (($markCounts[$id] ?? 0) > 0 || isset($groupNames[$id])) {
+        foreach ($this->conferences->findAllOrdered() as $conference) {
+            if ($this->isOwn($conference, $markCounts, $groupNames)) {
                 $own[] = $conference;
             } else {
                 $other[] = $conference;
@@ -55,5 +61,31 @@ final class HomeController extends AbstractController
             'mark_counts' => $markCounts,
             'group_names' => $groupNames,
         ]);
+    }
+
+    /**
+     * @return array<string, list<string>> the names of the user's groups per conference id
+     */
+    private function groupNamesPerConference(User $user): array
+    {
+        $groupNames = [];
+        foreach ($this->groups->findByUser($user) as $group) {
+            foreach ($group->getConferences() as $conference) {
+                $groupNames[$conference->getId()->toRfc4122()][] = $group->getName();
+            }
+        }
+
+        return $groupNames;
+    }
+
+    /**
+     * @param array<string, int>          $markCounts
+     * @param array<string, list<string>> $groupNames
+     */
+    private function isOwn(Conference $conference, array $markCounts, array $groupNames): bool
+    {
+        $id = $conference->getId()->toRfc4122();
+
+        return ($markCounts[$id] ?? 0) > 0 || isset($groupNames[$id]);
     }
 }

@@ -48,7 +48,7 @@ final class DashboardTest extends WebTestCase
         $entityManager->flush();
 
         $client->loginUser($ada);
-        $client->request('GET', '/');
+        $client->request('GET', '/conferences');
 
         self::assertSelectorCount(2, '#own-conferences .card');
         self::assertSelectorExists('#own-conferences a[href="/conferences/excamp26"]');
@@ -66,7 +66,7 @@ final class DashboardTest extends WebTestCase
         self::getContainer()->get(ScheduleImporter::class)->createConference(ScheduleServer::URL, 60);
 
         $client->loginUser(self::createUser());
-        $client->request('GET', '/');
+        $client->request('GET', '/conferences');
 
         self::assertSelectorTextContains('#own-conferences', 'Conferences appear here once you mark a talk');
         self::assertSelectorCount(1, '#other-conferences .card');
@@ -76,9 +76,13 @@ final class DashboardTest extends WebTestCase
     {
         $client = self::createClient();
         $client->loginUser(self::createUser());
-        $client->request('GET', '/');
+        $client->request('GET', '/conferences');
 
         self::assertSelectorTextContains('main', 'There are no conferences yet.');
         self::assertSelectorNotExists('#own-conferences');
+        self::assertSelectorExists('#nav-drawer a[href="/conferences"][aria-current="page"]');
+
+        $client->request('GET', '/');
+        self::assertResponseRedirects('/conferences');
     }
 }

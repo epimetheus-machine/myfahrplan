@@ -71,6 +71,7 @@ final class PasswordResetTest extends WebTestCase
         ]);
         self::assertResponseRedirects('/');
         $this->client->followRedirect();
+        $this->client->followRedirect();
         self::assertSelectorTextContains('.alert', 'Your password has been changed and you are logged in.');
         self::assertSelectorTextContains('#nav-drawer-title', 'Ada');
 

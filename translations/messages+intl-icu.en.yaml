@@ -16,6 +16,7 @@ nav:
     settings: Settings
     open_menu: Open menu
     close_menu: Close menu
+    conferences: Conferences
     speakers: Speakers
     notifications: Notifications
     notifications_unread: unread

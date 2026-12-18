@@ -48,6 +48,7 @@ final class EmailVerificationTest extends WebTestCase
         $link = self::linkIn($email);
 
         $this->client->followRedirect();
+        $this->client->followRedirect();
         self::assertSelectorTextContains('.alert', 'We sent you an e-mail to confirm your address.');
 
         // Works without being logged in, e.g. on another device.
