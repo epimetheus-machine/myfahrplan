@@ -29,6 +29,8 @@ final readonly class ParsedTalk
         public array $persons = [],
         /** The conference day the schedule lists the talk under; may differ from the start date after midnight. */
         public ?\DateTimeImmutable $day = null,
+        /** pretalx's short code of the talk, as other tools (e.g. halfnarp) refer to it. */
+        public ?string $code = null,
     ) {
     }
 }

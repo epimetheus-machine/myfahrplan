@@ -32,6 +32,10 @@ class Talk
     #[ORM\Column(length: 50, nullable: true)]
     private ?string $sourceId = null;
 
+    /** pretalx's short code, by which other tools (e.g. halfnarp) refer to the talk. */
+    #[ORM\Column(length: 50, nullable: true)]
+    private ?string $code = null;
+
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $slug = null;
 
@@ -124,6 +128,11 @@ class Talk
     public function getSourceId(): ?string
     {
         return $this->sourceId;
+    }
+
+    public function getCode(): ?string
+    {
+        return $this->code;
     }
 
     public function getSlug(): ?string
@@ -258,6 +267,7 @@ class Talk
     public function update(ParsedTalk $parsed, ?Room $room, array $persons): void
     {
         $this->sourceId = $parsed->sourceId;
+        $this->code = $parsed->code;
         $this->slug = $parsed->slug;
         $this->title = $parsed->title;
         $this->subtitle = $parsed->subtitle;
