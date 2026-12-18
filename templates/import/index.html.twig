@@ -1,0 +1,84 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'import.title'|trans }} – {{ conference.title }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <header class="mb-4">
+        <p class="mb-1"><a class="icon-link" href="{{ path('app_schedule', {slug: conference.slug}) }}">{{ ux_icon('lucide:arrow-left') }} {{ conference.title }}</a></p>
+        <h1 class="text-xl mb-1">{{ 'import.title'|trans }}</h1>
+    </header>
+
+    <section class="narrow mb-5" aria-labelledby="import-source-heading">
+        <h2 class="visually-hidden" id="import-source-heading">{{ 'import.source.title'|trans }}</h2>
+        <p>{{ 'import.lead'|trans }}</p>
+        <form method="post" action="{{ path('app_import_find', {slug: conference.slug}) }}" enctype="multipart/form-data">
+            <input type="hidden" name="_token" value="{{ csrf_token('import') }}">
+            <div class="mb-3">
+                <label class="form-label" for="import-source">{{ 'import.source.text'|trans }}</label>
+                <textarea class="form-control font-monospace" id="import-source" name="source" rows="4" aria-describedby="import-source-help">{{ source }}</textarea>
+                <div class="form-text" id="import-source-help">{{ 'import.source.text_help'|trans }}</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="import-file">{{ 'import.source.file'|trans }}</label>
+                <input class="form-control" id="import-file" type="file" name="file" accept=".json,.txt,.csv,application/json,text/plain,text/csv" aria-describedby="import-file-help">
+                <div class="form-text" id="import-file-help">{{ 'import.source.file_help'|trans }}</div>
+            </div>
+            {% if error is defined %}<div class="alert theme-danger mb-3" role="alert">{{ error }}</div>{% endif %}
+            <button class="btn-solid theme-primary" type="submit">{{ ux_icon('lucide:search') }} {{ 'import.find'|trans }}</button>
+        </form>
+    </section>
+
+    {% if searched|default(false) %}
+        <section id="import-result" aria-labelledby="import-result-heading">
+            <h2 class="text-lg mb-2" id="import-result-heading">{{ 'import.found'|trans({count: talks|length}) }}</h2>
+            {% if unknown_guids > 0 %}<p class="fg-2">{{ 'import.unknown'|trans({count: unknown_guids}) }}</p>{% endif %}
+            {% if talks is empty %}
+                <p class="fg-2">{{ 'import.none'|trans }}</p>
+            {% else %}
+                {% set icons = {attending: 'circle-check', maybe: 'circle-help', watch_later: 'video'} %}
+                {% set themes = {attending: 'success', maybe: 'warning', watch_later: 'info'} %}
+                <form method="post" action="{{ path('app_import_apply', {slug: conference.slug}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('import') }}">
+                    <p class="fg-2">{{ 'import.choose'|trans }}</p>
+                    <ol class="list-unstyled import-list mb-4">
+                        {% for talk in talks %}
+                            {% set mark = marks[talk.id.toRfc4122] ?? null %}
+                            {% set current = mark ? mark.level.value : 'attending' %}
+                            {% set guid = talk.guid.toRfc4122 %}
+                            <li class="import-row">
+                                <div>
+                                    <div class="fg-2 text-sm"><time datetime="{{ talk.startsAt|date('c') }}">{{ talk.startsAt|format_datetime(pattern: 'EEE, d MMM, HH:mm', timezone: conference.timeZone) }}</time>{% if talk.room %} · {{ talk.room.name }}{% endif %}</div>
+                                    <div class="fw-medium">{{ talk.title }}</div>
+                                    {% if mark %}<div class="fg-2 text-sm">{{ 'import.marked'|trans({level: ('mark.' ~ mark.level.value)|trans}) }}</div>{% endif %}
+                                </div>
+                                <div class="btn-group" role="radiogroup" aria-label="{{ 'mark.label'|trans({title: talk.title}) }}">
+                                    {% for level in levels %}
+                                        {% set unavailable = level.value == 'watch_later' and talk.notRecorded and current != 'watch_later' %}
+                                        <label class="btn-sm btn-outline btn-check theme-secondary" data-mark-theme="{{ themes[level.value] }}" title="{{ ('mark.' ~ level.value)|trans }}">
+                                            <input type="radio" name="marks[{{ guid }}]" value="{{ level.value }}"{% if current == level.value %} checked{% endif %}{% if unavailable %} disabled{% endif %}>
+                                            {{ ux_icon('lucide:' ~ (level.value == 'watch_later' and talk.notRecorded ? 'video-off' : icons[level.value])) }}
+                                            <span class="visually-hidden">{{ ('mark.' ~ level.value)|trans }}</span>
+                                        </label>
+                                    {% endfor %}
+                                    <label class="btn-sm btn-outline btn-check theme-secondary" title="{{ 'import.skip'|trans }}">
+                                        <input type="radio" name="marks[{{ guid }}]" value="">
+                                        {{ ux_icon('lucide:x') }}
+                                        <span class="visually-hidden">{{ 'import.skip'|trans }}</span>
+                                    </label>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                    {% if in_group %}
+                        <div class="form-field mb-3">
+                            <input class="check" type="checkbox" id="import-shared" name="shared" value="1"{% if app.user.defaultVisibility.value == 'groups' %} checked{% endif %} aria-describedby="import-shared-help">
+                            <label for="import-shared">{{ 'import.shared'|trans }}</label>
+                            <div class="form-text" id="import-shared-help">{{ 'import.shared_help'|trans }}</div>
+                        </div>
+                    {% endif %}
+                    <button class="btn-solid theme-primary" type="submit">{{ 'import.apply'|trans({count: talks|length}) }}</button>
+                </form>
+            {% endif %}
+        </section>
+    {% endif %}
+{% endblock %}

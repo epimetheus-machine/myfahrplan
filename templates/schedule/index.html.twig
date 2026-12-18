@@ -45,6 +45,13 @@
                     <a class="nav-link{{ filter.day == value ? ' active' }}" href="{{ path('app_schedule', tab_query|merge({day: value})) }}"{% if filter.day == value %} aria-current="page"{% endif %}>{{ day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') }}</a>
                 </li>
             {% endfor %}
+            {#- Tools for this conference. #}
+            <li class="nav-item ms-auto">
+                <button class="btn-text theme-secondary btn-sm" type="button" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">{{ 'schedule.tools.label'|trans }}</button>
+                <div class="menu">
+                    <a class="menu-item" href="{{ path('app_import', {slug: conference.slug}) }}">{{ ux_icon('lucide:download') }} {{ 'schedule.tools.import'|trans }}</a>
+                </div>
+            </li>
         </ul>
     </nav>
 

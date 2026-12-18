@@ -68,6 +68,7 @@ final class ScheduleParserTest extends TestCase
         [$opening, $rails, $workshop] = $talks;
         self::assertSame('5f3c1e2a-7b8d-4c9e-a0f1-000000000101', $opening->guid->toRfc4122());
         self::assertSame('101', $opening->sourceId);
+        self::assertSame('OPEN3X', $opening->code);
         self::assertSame('Opening Ceremony', $opening->title);
         self::assertNull($opening->subtitle);
         self::assertSame('2026-08-14T08:00:00+00:00', $opening->start->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM));
@@ -157,6 +158,20 @@ final class ScheduleParserTest extends TestCase
 
         self::assertCount(2, $schedule->talks);
         self::assertSame(['Skipped the talk "Opening Ceremony": it has no valid start time.'], $schedule->warnings);
+    }
+
+    public function testTakesPretalxCodeFromTheUrl(): void
+    {
+        // pretalx's XML export has no code attribute, but the talk URL has it.
+        $content = str_replace(' code="OPEN3X"', '', ScheduleServer::fixture('example.xml'));
+        $content = str_replace('https://schedule.example.org/talk/101', 'https://cfp.example.org/excamp26/talk/3XCCN3/', $content);
+        $content = str_replace(' code="RAIL7Q"', '', $content);
+
+        [$opening, $rails] = $this->parser->parse($content)->talks;
+
+        self::assertSame('3XCCN3', $opening->code);
+        // Numeric ids in URLs of other tools are no codes.
+        self::assertNull($rails->code);
     }
 
     public function testUsesDayAndStartTimeWithoutDate(): void

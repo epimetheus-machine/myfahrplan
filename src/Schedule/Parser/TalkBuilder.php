@@ -73,6 +73,21 @@ final class TalkBuilder
             doNotRecord: Values::bool($fields['do_not_record'] ?? null),
             persons: $parsedPersons,
             day: Values::date($dayDate),
+            code: Values::text($fields['code'] ?? null, 50) ?? self::codeFromUrl(Values::text($fields['url'] ?? null)),
         );
+    }
+
+    /**
+     * pretalx's code from a talk URL such as https://cfp.example.org/40c3/talk/3XCCN3/,
+     * for its XML export, which has no code attribute. Only uppercase letters
+     * and digits, with a letter: numeric ids of other tools are not codes.
+     */
+    private static function codeFromUrl(?string $url): ?string
+    {
+        if (null === $url || 1 !== preg_match('#/talk/([A-Z0-9]{4,20})/?(?:[?\#].*)?$#', $url, $match) || 1 !== preg_match('/[A-Z]/', $match[1])) {
+            return null;
+        }
+
+        return $match[1];
     }
 }

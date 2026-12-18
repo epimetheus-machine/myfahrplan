@@ -18,6 +18,46 @@
     --bs-primary-fg: light-dark(var(--bs-blue-600), oklch(75% 0.11 245));
 }
 
+/*
+ * Import: grey like the mark buttons in the list, the chosen mark in its
+ * color. Outside the layer: the theme classes would win over a layered rule.
+ */
+.import-row .btn-check[data-mark-theme="success"]:has(input:checked) {
+    --bs-theme-base: var(--bs-success-base);
+    --bs-theme-fg: var(--bs-success-fg);
+    --bs-theme-fg-emphasis: var(--bs-success-fg-emphasis);
+    --bs-theme-bg: var(--bs-success-bg);
+    --bs-theme-bg-subtle: var(--bs-success-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-success-bg-muted);
+    --bs-theme-border: var(--bs-success-border);
+    --bs-theme-focus-ring: var(--bs-success-focus-ring);
+    --bs-theme-contrast: var(--bs-success-contrast);
+}
+
+.import-row .btn-check[data-mark-theme="warning"]:has(input:checked) {
+    --bs-theme-base: var(--bs-warning-base);
+    --bs-theme-fg: var(--bs-warning-fg);
+    --bs-theme-fg-emphasis: var(--bs-warning-fg-emphasis);
+    --bs-theme-bg: var(--bs-warning-bg);
+    --bs-theme-bg-subtle: var(--bs-warning-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-warning-bg-muted);
+    --bs-theme-border: var(--bs-warning-border);
+    --bs-theme-focus-ring: var(--bs-warning-focus-ring);
+    --bs-theme-contrast: var(--bs-warning-contrast);
+}
+
+.import-row .btn-check[data-mark-theme="info"]:has(input:checked) {
+    --bs-theme-base: var(--bs-info-base);
+    --bs-theme-fg: var(--bs-info-fg);
+    --bs-theme-fg-emphasis: var(--bs-info-fg-emphasis);
+    --bs-theme-bg: var(--bs-info-bg);
+    --bs-theme-bg-subtle: var(--bs-info-bg-subtle);
+    --bs-theme-bg-muted: var(--bs-info-bg-muted);
+    --bs-theme-border: var(--bs-info-border);
+    --bs-theme-focus-ring: var(--bs-info-focus-ring);
+    --bs-theme-contrast: var(--bs-info-contrast);
+}
+
 @layer custom {
     :root {
         /* System fonts only: no web fonts are loaded. */
@@ -682,6 +722,17 @@
             grid-column: 2;
             justify-content: flex-start;
         }
+    }
+
+    /* Import: a talk, then its mark buttons; stacked on narrow screens. */
+    .import-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+        padding-block: 0.75rem;
+        border-bottom: var(--bs-border-width) solid var(--bs-border-color);
     }
 
     .tag-input {
