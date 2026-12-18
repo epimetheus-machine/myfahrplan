@@ -41,6 +41,27 @@ class ConferenceRepository extends ServiceEntityRepository
     }
 
     /**
+     * Conferences with dates that end on this day or later, in order of
+     * their start.
+     *
+     * @return list<Conference>
+     */
+    public function findNotEndedBefore(\DateTimeImmutable $day): array
+    {
+        /** @var list<Conference> $conferences */
+        $conferences = $this->createQueryBuilder('c')
+            ->where('c.startDate IS NOT NULL')
+            ->andWhere('COALESCE(c.endDate, c.startDate) >= :day')
+            ->setParameter('day', $day->format('Y-m-d'))
+            ->orderBy('c.startDate', 'ASC')
+            ->addOrderBy('c.title', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $conferences;
+    }
+
+    /**
      * Conferences whose automatic import is due.
      *
      * @return list<Conference>

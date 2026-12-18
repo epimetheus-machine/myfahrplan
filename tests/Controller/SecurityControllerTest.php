@@ -27,6 +27,8 @@ final class SecurityControllerTest extends WebTestCase
         self::assertTrue($cookie->isHttpOnly());
         self::assertEqualsWithDelta(time() + 30 * 86400, (int) $cookie->getExpiresTime(), 60);
 
+        // Home, and from there the conference on now or the list of conferences.
+        $client->followRedirect();
         $client->followRedirect();
         self::assertSelectorTextContains('#nav-drawer-title', 'Ada');
         self::assertNotNull(self::findUser('ada@example.org')?->getLastLoginAt());
@@ -113,7 +115,7 @@ final class SecurityControllerTest extends WebTestCase
         $client = self::createClient(server: ['HTTP_ORIGIN' => 'http://localhost']);
         $client->loginUser(self::createUser());
 
-        $client->request('GET', '/');
+        $client->request('GET', '/conferences');
         $client->submitForm('Log out');
         self::assertResponseRedirects('http://localhost/');
 

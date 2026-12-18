@@ -47,7 +47,7 @@ final class ScheduleControllerTest extends WebTestCase
     {
         [$client] = $this->setUpConference();
 
-        $client->request('GET', '/');
+        $client->request('GET', '/conferences');
         self::assertSelectorTextContains('.conference-list a[href="'.self::SCHEDULE.'"]', 'Example Camp 2026');
         self::assertSelectorTextContains('.conference-list', '3 talks');
     }

@@ -54,7 +54,7 @@ final class NotificationControllerTest extends WebTestCase
         $client->submitForm('Add', ['user' => $grace->getId()->toRfc4122()]);
 
         $client->loginUser($grace);
-        $client->request('GET', '/');
+        $client->request('GET', '/conferences');
         self::assertSelectorTextSame('.nav-notifications .badge', '1 unread');
 
         $crawler = $client->request('GET', '/notifications');

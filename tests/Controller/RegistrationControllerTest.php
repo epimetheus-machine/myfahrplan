@@ -37,6 +37,7 @@ final class RegistrationControllerTest extends WebTestCase
         self::assertResponseRedirects('/');
 
         $client->followRedirect();
+        $client->followRedirect();
         self::assertSelectorTextContains('.alert', 'Your account has been created.');
         self::assertSelectorTextContains('#nav-drawer-title', 'Grace');
 
