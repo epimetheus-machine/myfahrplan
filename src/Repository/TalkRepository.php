@@ -70,6 +70,44 @@ class TalkRepository extends ServiceEntityRepository
     }
 
     /**
+     * The conference's talks with one of these guids or pretalx codes, in
+     * order of their start.
+     *
+     * @param list<string> $guids
+     * @param list<string> $codes
+     *
+     * @return list<Talk>
+     */
+    public function findByConferenceAndReferences(Conference $conference, array $guids, array $codes): array
+    {
+        if ([] === $guids && [] === $codes) {
+            return [];
+        }
+
+        $qb = $this->createQueryBuilder('t')
+            ->leftJoin('t.room', 'r')->addSelect('r')
+            ->where('t.conference = :conference')
+            ->setParameter('conference', $conference->getId(), 'uuid')
+            ->orderBy('t.startsAt', 'ASC')
+            ->addOrderBy('r.position', 'ASC')
+            ->addOrderBy('t.title', 'ASC');
+        $or = $qb->expr()->orX();
+        if ([] !== $guids) {
+            $or->add('t.guid IN (:guids)');
+            $qb->setParameter('guids', $guids);
+        }
+        if ([] !== $codes) {
+            $or->add('t.code IN (:codes)');
+            $qb->setParameter('codes', $codes);
+        }
+
+        /** @var list<Talk> $talks */
+        $talks = $qb->andWhere($or)->getQuery()->getResult();
+
+        return $talks;
+    }
+
+    /**
      * The talks of a speaker across conferences, with all their persons,
      * newest conference first.
      *

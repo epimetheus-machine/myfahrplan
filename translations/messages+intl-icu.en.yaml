@@ -153,6 +153,9 @@ schedule:
         mark_groups: Marked by you or your groups
         mark_favorites: With your favorite speakers
     group_marks: '{count, plural, one {# person from your groups marked this talk} other {# people from your groups marked this talk}}'
+    tools:
+        label: Tools
+        import: Import marks
     days:
         label: Conference days
         all: All
@@ -561,6 +564,29 @@ admin:
             succeeded: Imported
             unchanged: Unchanged
             failed: Failed
+
+import:
+    title: Import marks
+    lead: Mark the talks you chose in another tool, such as halfnarp or skedz. Paste its link or the talks' codes or IDs, or upload its export file. You can review the talks before they are marked.
+    source:
+        title: Where to import from
+        text: Link, codes or IDs
+        text_help: For example halfnarp's link to the Hub, or a list of pretalx codes (3XCCN3) or talk IDs (guids).
+        file: Or a file
+        file_help: An export, such as skedz's JSON file, up to 1 MB. Nothing is stored.
+    find: Find talks
+    too_large: The file is larger than 1 MB.
+    found: '{count, plural, =0 {No talks found} one {One talk found} other {# talks found}}'
+    none: Nothing in it is a talk of this conference. Was it exported for another one?
+    unknown: '{count, plural, one {One ID in it belongs to no talk of this conference.} other {# IDs in it belong to no talk of this conference.}}'
+    choose: Choose a mark for each talk. Talks you leave out, and talks marked already, stay as they are unless you choose another mark.
+    marked: 'Marked already: {level}'
+    skip: Leave out
+    shared: Share the new marks with your groups
+    shared_help: Marks you set before keep their visibility.
+    apply: Set marks
+    flash:
+        done: '{count, plural, =0 {No marks changed.} one {One talk marked.} other {# talks marked.}}'
 
 calendar:
     name: myFahrplan
