@@ -8,6 +8,7 @@ use App\Repository\ConferenceRepository;
 use App\Repository\GroupRepository;
 use App\Repository\TalkMarkRepository;
 use App\Repository\TalkRepository;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -24,16 +25,21 @@ final class HomeController extends AbstractController
     }
 
     /**
-     * The landing page; once logged in, the list of conferences.
+     * The landing page; once logged in, the conference that is on now or comes
+     * next (the brand link leads here), or else the list of conferences.
      */
     #[Route('/', name: 'app_home', methods: ['GET'])]
-    public function index(#[CurrentUser] ?User $user): Response
+    public function index(#[CurrentUser] ?User $user, ClockInterface $clock): Response
     {
         if (null === $user) {
             return $this->render('home/index.html.twig');
         }
 
-        return $this->redirectToRoute('app_conferences');
+        $current = $this->findCurrent($user, $clock->now());
+
+        return null !== $current
+            ? $this->redirectToRoute('app_schedule', ['slug' => $current->getSlug()])
+            : $this->redirectToRoute('app_conferences');
     }
 
     #[Route('/conferences', name: 'app_conferences', methods: ['GET'])]
@@ -61,6 +67,37 @@ final class HomeController extends AbstractController
             'mark_counts' => $markCounts,
             'group_names' => $groupNames,
         ]);
+    }
+
+    /**
+     * The conference on now, else the next one, by the dates of its schedule
+     * in its own time zone: the user's own conferences first, then any.
+     */
+    private function findCurrent(User $user, \DateTimeImmutable $now): ?Conference
+    {
+        $markCounts = $this->marks->countByUserPerConference($user);
+        $groupNames = $this->groupNamesPerConference($user);
+
+        // The first of each kind, by rank: own and on now (0), own and coming
+        // (1), other and on now (2), other and coming (3). Candidates come in
+        // order of their start.
+        $found = [];
+        foreach ($this->conferences->findNotEndedBefore($now->modify('-1 day')) as $conference) {
+            $start = $conference->getStartDate();
+            $end = $conference->getEndDate() ?? $start;
+            if (null === $start || null === $end) {
+                continue;
+            }
+            $today = $now->setTimezone($conference->getDateTimeZone())->format('Y-m-d');
+            if ($end->format('Y-m-d') < $today) {
+                continue;
+            }
+            $rank = ($this->isOwn($conference, $markCounts, $groupNames) ? 0 : 2) + ($start->format('Y-m-d') > $today ? 1 : 0);
+            $found[$rank] ??= $conference;
+        }
+        ksort($found);
+
+        return $found[array_key_first($found)] ?? null;
     }
 
     /**
