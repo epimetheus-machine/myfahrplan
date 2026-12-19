@@ -24,6 +24,7 @@ final readonly class ScheduleView
      * @param int                      $newCount              the talks added since the user last reviewed the new talks
      * @param \DateTimeImmutable|null  $seenAt                when the user last reviewed the new talks
      * @param list<Room>               $newRooms              the rooms with talks found since then
+     * @param int                      $noRoomCount           the talks without a room, if they get a tab of their own: only among talks in rooms
      */
     public function __construct(
         /** The filter applied, with the default day if one applied. */
@@ -47,6 +48,7 @@ final readonly class ScheduleView
         public int $newCount = 0,
         public ?\DateTimeImmutable $seenAt = null,
         public array $newRooms = [],
+        public int $noRoomCount = 0,
     ) {
     }
 }

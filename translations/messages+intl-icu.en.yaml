@@ -152,6 +152,7 @@ schedule:
         mark_unwatched: Not watched yet
         mark_groups: Marked by you or your groups
         mark_favorites: With your favorite speakers
+        no_room: No room
     group_marks: '{count, plural, one {# person from your groups marked this talk} other {# people from your groups marked this talk}}'
     tools:
         label: Tools
@@ -163,6 +164,7 @@ schedule:
         groups: Group
         new: New
         now: Now
+        no_room: No room
     new:
         count: '{count, plural, one {new talk} other {new talks}}'
         badge: New
@@ -176,6 +178,9 @@ schedule:
         after: 'The conference ended {duration} ago.'
         duration: '{unit, select, day {{count, plural, one {# day} other {# days}}} hour {{count, plural, one {# hour} other {# hours}}} minute {{count, plural, one {# minute} other {# minutes}}} other {{count, plural, one {# second} other {# seconds}}}}'
         more: Load more…
+    no_room:
+        count: '{count, plural, one {talk without a room} other {talks without a room}}'
+        intro: These talks have no room in the schedule yet, so the days leave them out unless you marked them.
     main_stages: Main stages only
     view:
         label: View
@@ -218,6 +223,7 @@ talk:
     when: When
     duration: '{minutes, plural, one {# minute} other {# minutes}}'
     room: Room
+    location: Location
     track: Track
     type: Type
     language: Language

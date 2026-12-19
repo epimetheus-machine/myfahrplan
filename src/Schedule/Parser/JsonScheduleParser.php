@@ -14,13 +14,31 @@ final class JsonScheduleParser
 {
     public function parse(string $content): ParsedSchedule
     {
+        return $this->parseData(self::decode($content));
+    }
+
+    /**
+     * @return array<mixed>
+     *
+     * @throws InvalidScheduleException
+     */
+    public static function decode(string $content): array
+    {
         try {
             $data = json_decode($content, true, 64, \JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
             throw new InvalidScheduleException(\sprintf('The JSON file could not be read: %s', $e->getMessage()), previous: $e);
         }
 
-        $schedule = self::map(\is_array($data) ? ($data['schedule'] ?? null) : null);
+        return \is_array($data) ? $data : [];
+    }
+
+    /**
+     * @param array<mixed> $data
+     */
+    public function parseData(array $data): ParsedSchedule
+    {
+        $schedule = self::map($data['schedule'] ?? null);
         $conference = self::map($schedule['conference'] ?? null);
         if ([] === $conference) {
             throw new InvalidScheduleException('The JSON file is not a schedule: it has no "schedule.conference" object.');
