@@ -165,7 +165,9 @@ document.addEventListener('formdata', (event) => {
  */
 const timelines = [...document.querySelectorAll('[data-timeline]')];
 let settle = null;
-const hoursWidth = (scroller) => scroller.querySelector('.timeline-hour > span')?.offsetWidth ?? 0;
+const timeAcross = document.querySelector('.timeline-days.is-time-across') !== null;
+// The sticky first column: the hours, or with time across the room names.
+const hoursWidth = (scroller) => scroller.querySelector(timeAcross ? '.timeline > .timeline-room' : '.timeline-hour > span')?.offsetWidth ?? 0;
 
 for (const scroller of timelines) {
     const viewport = scroller.closest('.timeline-day')?.querySelector('.timeline-rooms-viewport');
@@ -221,6 +223,16 @@ for (const scroller of timelines) {
     viewport.hidden = false;
     scroller.closest('.timeline-day').classList.add('has-sticky-rooms');
     update();
+}
+
+/*
+ * With time across (axes=time), the days start at the current time if it is
+ * on the timeline, unless a link to a talk already scrolled it into view.
+ */
+const nowLine = document.querySelector('.timeline > .timeline-now');
+if (timeAcross && nowLine && !window.location.hash) {
+    const left = Math.max(0, nowLine.offsetLeft - hoursWidth(timelines[0]) - 32);
+    timelines.forEach((scroller) => { scroller.scrollLeft = left; });
 }
 
 /*

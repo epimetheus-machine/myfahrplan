@@ -12,7 +12,7 @@
         <h1 class="text-xl mb-1">{{ conference.title }}</h1>
     </header>
 
-    {% set view_param = view_mode != 'list' ? {view: view_mode} : {} %}
+    {% set view_param = (view_mode != 'list' ? {view: view_mode} : {})|merge(time_across ? {axes: 'time'} : {}) %}
     {% set view_query = filter.toQuery|merge(view_param)|merge({slug: conference.slug}) %}
     {#- Mine, Group and New are tabs of their own, mark filters across all days: the other tabs drop them, and keep every other filter. New only while there are new talks. #}
     {% set mark_tabs = {marked: 'schedule.days.marked'}|merge(view.inGroup ? {groups: 'schedule.days.groups'} : {})|merge(view.newCount > 0 or filter.mark == 'new' ? {new: 'schedule.days.new'} : {}) %}
@@ -61,7 +61,7 @@
         <summary>{{ 'schedule.filter.label'|trans }}</summary>
         <form class="card mt-1" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
             <div class="card-body">
-            {% if view_mode != 'list' %}<input type="hidden" name="view" value="{{ view_mode }}">{% endif %}
+            {% if view_mode != 'list' %}<input type="hidden" name="view" value="{{ view_mode }}">{% endif %}{% if time_across %}<input type="hidden" name="axes" value="time">{% endif %}
             <label class="form-label" for="filter-q">{{ 'schedule.filter.search'|trans }}</label>
             <input class="form-control form-control-sm" id="filter-q" type="search" name="q" value="{{ filter.query }}" placeholder="{{ 'schedule.filter.search_placeholder'|trans }}">
             <div class="row gy-3 align-items-start mt-3">

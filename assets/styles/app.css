@@ -444,6 +444,8 @@
      */
     .timeline-day {
         --timeline-hours: 3.5rem;
+        /* The sticky first column: the hours, or with time across the rooms. */
+        --timeline-lead: var(--timeline-hours);
     }
 
     .timeline-head {
@@ -468,7 +470,7 @@
     .timeline-rooms-viewport {
         container-type: inline-size;
         overflow: hidden;
-        clip-path: inset(0 0 0 var(--timeline-hours));
+        clip-path: inset(0 0 0 var(--timeline-lead));
         margin-top: 0.25rem;
     }
 
@@ -478,12 +480,23 @@
         will-change: transform;
     }
 
+    /* The hours in the heading are for time across only. */
+    .timeline-rooms>.timeline-hour,
+    .timeline-rooms>.timeline-now-label {
+        display: none;
+    }
+
+    /* Lines between the rooms are for time across only. */
+    .timeline-room-line {
+        display: none;
+    }
+
     /* Which part of the rooms is in view: a thumb on a track, after the hours. */
     .timeline-bar {
         position: relative;
         height: 0.25rem;
         margin-block: 0.125rem 0.25rem;
-        margin-inline-start: var(--timeline-hours);
+        margin-inline-start: var(--timeline-lead);
         border-radius: 1rem;
         background-color: var(--bs-border-color);
         cursor: pointer;
@@ -510,7 +523,7 @@
         overscroll-behavior-x: contain;
         scroll-snap-type: x mandatory;
         /* Rooms snap next to the sticky hours, not below them. */
-        scroll-padding-inline-start: var(--timeline-hours);
+        scroll-padding-inline-start: var(--timeline-lead);
         /* The bar in the day heading shows the position instead. */
         scrollbar-width: none;
     }
@@ -528,6 +541,7 @@
         --timeline-slot: 0.75rem;
         position: relative;
         display: grid;
+        grid-template-rows: auto repeat(var(--slots), var(--timeline-slot));
         min-width: min-content;
     }
 
@@ -537,6 +551,7 @@
         --timeline-room: max(14rem, calc((100cqi - var(--timeline-hours)) / var(--rooms, 1)));
         /* Rooms with overlapping talks get wider, so each lane stays readable. */
         --timeline-lane-min: 8rem;
+        grid-template-columns: var(--timeline-hours) var(--room-tracks);
     }
 
     /* Narrow screens: one room at a time, swiped one by one. */
@@ -555,6 +570,7 @@
 
     .timeline-room {
         grid-row: 1;
+        grid-column: var(--line) / span var(--span);
         scroll-snap-align: start;
         padding: 0.25rem 0.5rem;
         font-weight: 600;
@@ -573,6 +589,7 @@
 
     /* A light line across all rooms; the label sticks to the start, covering talks scrolling below it. */
     .timeline-hour {
+        grid-row: var(--line) / span 12;
         grid-column: 1 / -1;
         border-top: 1px solid color-mix(in srgb, var(--bs-border-color) 60%, transparent);
 
@@ -597,6 +614,7 @@
      */
     .timeline-now,
     .timeline-now-label {
+        grid-row: var(--now-line);
         height: 0;
         translate: 0 calc(var(--now-offset, 0) * var(--timeline-slot) - 1px);
         pointer-events: none;
@@ -644,7 +662,184 @@
         border-radius: 0.375em;
     }
 
+    /*
+     * Time across (axes=time): a row per room lane, a
+     * column per 5 minutes. The same positions, on the other axis. The room
+     * names stick to the start, written upwards over several lines; the hours
+     * are in the sticky day heading.
+     */
+    .timeline-days.is-time-across {
+        .timeline-day {
+            --timeline-lead: 3.5rem;
+        }
+
+        /* Talks don't keep to the hours: no snapping. */
+        .timeline-scroll {
+            scroll-snap-type: none;
+        }
+
+        .timeline,
+        .timeline-rooms {
+            --timeline-slot: 1.75rem;
+            grid-template-columns: var(--timeline-lead) repeat(var(--slots), var(--timeline-slot));
+        }
+
+        .timeline {
+            grid-template-rows: 1.75rem repeat(var(--lanes), minmax(4.5rem, auto));
+        }
+
+        .timeline-room {
+            grid-row: var(--line) / span var(--span);
+            grid-column: 1;
+            scroll-snap-align: none;
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem 0.25rem;
+            font-size: 0.8125rem;
+            line-height: 1.2;
+            text-align: center;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            writing-mode: vertical-rl;
+            rotate: 180deg;
+            /* The talks set the height of a row; long names wrap onto more lines instead. */
+            contain: size;
+            overflow: hidden;
+            background-color: var(--bs-bg-body);
+            border-top: 1px solid var(--bs-border-color);
+        }
+
+        .timeline-rooms>.timeline-room {
+            display: none;
+        }
+
+        /* The hours are in the heading instead: the room names stay in the timeline. */
+        .timeline-day.has-sticky-rooms .timeline>.timeline-room {
+            height: auto;
+            padding-block: 0.5rem;
+            visibility: visible;
+        }
+
+        /* A light line across the day above each room, like the hour lines. */
+        .timeline-room-line {
+            display: block;
+            grid-row: var(--line) / span var(--span);
+            grid-column: 2 / -1;
+            border-top: 1px solid color-mix(in srgb, var(--bs-border-color) 60%, transparent);
+            pointer-events: none;
+        }
+
+        /* A line down all rooms, the label at the top. */
+        .timeline-hour {
+            grid-row: 1 / -1;
+            grid-column: var(--line) / span 12;
+            border-top: 0;
+            border-inline-start: 1px solid color-mix(in srgb, var(--bs-border-color) 60%, transparent);
+
+            &>span {
+                position: static;
+                width: auto;
+                height: auto;
+                background-color: transparent;
+            }
+        }
+
+        .timeline-rooms>.timeline-hour {
+            display: block;
+            grid-row: 1;
+        }
+
+        /* In the heading instead. */
+        .timeline-day.has-sticky-rooms .timeline>.timeline-hour>span {
+            visibility: hidden;
+        }
+
+        .timeline-day.has-sticky-rooms .timeline {
+            grid-template-rows: 0 repeat(var(--lanes), minmax(4.5rem, auto));
+        }
+
+        .timeline-now,
+        .timeline-now-label {
+            grid-row: 2 / -1;
+            grid-column: var(--now-line);
+            width: 0;
+            height: auto;
+            translate: calc(var(--now-offset, 0) * var(--timeline-slot) - 1px) 0;
+        }
+
+        .timeline-now {
+            border-top: 0;
+            border-inline-start: 2px solid var(--bs-danger-bg);
+        }
+
+        .timeline-now-label {
+            grid-row: 1;
+            position: relative;
+            z-index: 3;
+
+            &::before {
+                display: none;
+            }
+
+            &>span {
+                translate: -50% 0;
+            }
+        }
+
+        .timeline-rooms>.timeline-now-label {
+            display: block;
+        }
+
+        .timeline-day.has-sticky-rooms .timeline>.timeline-now-label {
+            display: none;
+        }
+
+        .timeline-item {
+            grid-area: var(--line) / var(--start) / span var(--span) / var(--end);
+            margin: 2px 1px;
+            border-inline-start-width: 3px;
+        }
+    }
+
+    /* Swaps the timeline's axes: a round button in the bottom corner (a link). */
+    .timeline-axes-toggle {
+        position: fixed;
+        inset-inline-end: calc(1rem + env(safe-area-inset-right));
+        bottom: calc(1rem + env(safe-area-inset-bottom));
+        z-index: 10;
+        display: grid;
+        place-items: center;
+        width: 3.5rem;
+        height: 3.5rem;
+        padding: 0;
+        color: var(--bs-primary-contrast, #fff);
+        background-color: var(--bs-primary-bg, var(--bs-primary-base));
+        border: 0;
+        text-decoration: none;
+        border-radius: 50%;
+        box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.25);
+
+        &:hover {
+            filter: brightness(1.1);
+        }
+
+        &:focus-visible {
+            outline: 3px solid var(--bs-primary-fg);
+            outline-offset: 2px;
+        }
+
+        svg {
+            width: 1.75rem;
+            height: 1.75rem;
+        }
+    }
+
     .timeline-item {
+        grid-area: var(--start) / var(--line) / var(--end) / span var(--span);
         position: relative;
         z-index: 1;
         min-width: 0;
