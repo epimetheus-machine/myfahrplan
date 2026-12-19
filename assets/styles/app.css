@@ -663,18 +663,19 @@
     }
 
     /*
-     * Time across (app.js, stored on the device): a row per room lane, a
+     * Time across (axes=time): a row per room lane, a
      * column per 5 minutes. The same positions, on the other axis. The room
      * names stick to the start, written upwards over several lines; the hours
      * are in the sticky day heading.
      */
-    :root[data-timeline-axes="time"] {
+    .timeline-days.is-time-across {
         .timeline-day {
             --timeline-lead: 3.5rem;
         }
 
+        /* Talks don't keep to the hours: no snapping. */
         .timeline-scroll {
-            scroll-snap-type: x proximity;
+            scroll-snap-type: none;
         }
 
         .timeline,
@@ -736,7 +737,6 @@
         .timeline-hour {
             grid-row: 1 / -1;
             grid-column: var(--line) / span 12;
-            scroll-snap-align: start;
             border-top: 0;
             border-inline-start: 1px solid color-mix(in srgb, var(--bs-border-color) 60%, transparent);
 
@@ -805,7 +805,7 @@
         }
     }
 
-    /* Swaps the timeline's axes: a round button in the bottom corner. */
+    /* Swaps the timeline's axes: a round button in the bottom corner (a link). */
     .timeline-axes-toggle {
         position: fixed;
         inset-inline-end: calc(1rem + env(safe-area-inset-right));
@@ -819,6 +819,7 @@
         color: var(--bs-primary-contrast, #fff);
         background-color: var(--bs-primary-bg, var(--bs-primary-base));
         border: 0;
+        text-decoration: none;
         border-radius: 50%;
         box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.25);
 

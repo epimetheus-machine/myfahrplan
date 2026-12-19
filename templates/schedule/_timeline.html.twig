@@ -11,11 +11,11 @@
  # a bar showing which part of the rooms is in view. All days have the same
  # columns, so scrolling one day sideways scrolls the others along.
  #
- # The button at the end swaps the axes (app.js): time across, a row per room,
+ # The link at the end swaps the axes (axes=time): time across, a row per room,
  # the room names written upwards at the start. Positions are set as custom
  # properties, which app.css places on either axis; with time across, the
  # sticky day heading shows the hours instead of the rooms.
- # Variables: conference, view, timeline, filter, now.
+ # Variables: conference, view, view_query, timeline, time_across, filter, now.
  #}
 {#- In the now view and on a day's tab, the current time as a line across the first day, if it falls within its hours: its 5-minute slot, and how far into it. #}
 {%- set now_slot = (filter.now or filter.day is not null) and timeline is not empty ? (now.timestamp - (timeline|first).hours|first.timestamp) / 300 : -1 %}
@@ -39,6 +39,7 @@
     {%- endfor %}
 </style>
 
+<div class="timeline-days{{ time_across ? ' is-time-across' }}">
 {% for day in timeline %}
     {% set d = loop.index %}
     <section class="timeline-day mb-5" aria-labelledby="day-{{ d }}">
@@ -101,10 +102,12 @@
         </div>
     </section>
 {% endfor %}
+</div>
 
-{#- Swaps the axes: rooms across and time downwards, or time across and rooms downwards. Stored on the device; app.js shows it. #}
+{#- Swaps the axes: rooms across and time downwards, or time across and rooms downwards. #}
 {% if timeline is not empty %}
-    <button class="timeline-axes-toggle" type="button" data-timeline-axes aria-pressed="false" aria-label="{{ 'schedule.timeline.swap_axes'|trans }}" title="{{ 'schedule.timeline.swap_axes'|trans }}" hidden>
+    {% set axes_query = time_across ? view_query|filter((value, key) => key != 'axes') : view_query|merge({axes: 'time'}) %}
+    <a class="timeline-axes-toggle" href="{{ path('app_schedule', axes_query) }}" aria-label="{{ 'schedule.timeline.swap_axes'|trans }}" title="{{ 'schedule.timeline.swap_axes'|trans }}">
         {{ ux_icon('material:pivot-table-chart') }}
-    </button>
+    </a>
 {% endif %}

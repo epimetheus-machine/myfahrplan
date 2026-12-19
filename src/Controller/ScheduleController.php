@@ -68,12 +68,15 @@ final class ScheduleController extends AbstractController
             'fahrplan' => 'fahrplan',
             default => 'list',
         };
+        // On the timeline, time can run across instead of the rooms.
+        $timeAcross = 'timeline' === $viewMode && 'time' === $request->query->get('axes');
 
         return $this->render('schedule/index.html.twig', [
             'conference' => $conference,
             'filter' => $view->filter,
             'view' => $view,
             'view_mode' => $viewMode,
+            'time_across' => $timeAcross,
             'timeline' => 'timeline' === $viewMode ? $timelineBuilder->build($view, $conference->getDateTimeZone()) : null,
             'fahrplan' => 'fahrplan' === $viewMode ? $fahrplanBuilder->build($view, $conference->getDateTimeZone()) : null,
             'levels' => MarkLevel::cases(),

@@ -4,10 +4,9 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="light dark">
-        {#- Applies the theme chosen in the menu and the timeline's axes (see app.js) before the page is drawn, so they do not flash. #}
+        {#- Applies the theme chosen in the menu (see app.js) before the page is drawn, so it does not flash. #}
         <script nonce="{{ csp_nonce() }}">
             try { const theme = localStorage.getItem('theme'); if (theme === 'light' || theme === 'dark') document.documentElement.dataset.bsTheme = theme; } catch {}
-            try { if (localStorage.getItem('timeline-axes') === 'time') document.documentElement.dataset.timelineAxes = 'time'; } catch {}
         </script>
         {# htmx would otherwise inject an inline <style> element, which the CSP blocks. #}
         <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>

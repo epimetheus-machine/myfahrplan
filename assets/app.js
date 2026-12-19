@@ -165,10 +165,9 @@ document.addEventListener('formdata', (event) => {
  */
 const timelines = [...document.querySelectorAll('[data-timeline]')];
 let settle = null;
-const timeAcross = () => document.documentElement.dataset.timelineAxes === 'time';
+const timeAcross = document.querySelector('.timeline-days.is-time-across') !== null;
 // The sticky first column: the hours, or with time across the room names.
-const hoursWidth = (scroller) => scroller.querySelector(timeAcross() ? '.timeline > .timeline-room' : '.timeline-hour > span')?.offsetWidth ?? 0;
-const timelineUpdates = [];
+const hoursWidth = (scroller) => scroller.querySelector(timeAcross ? '.timeline > .timeline-room' : '.timeline-hour > span')?.offsetWidth ?? 0;
 
 for (const scroller of timelines) {
     const viewport = scroller.closest('.timeline-day')?.querySelector('.timeline-rooms-viewport');
@@ -203,7 +202,6 @@ for (const scroller of timelines) {
         settle = setTimeout(() => timelines.forEach((timeline) => timeline.classList.remove('is-synced')), 200);
     }, { passive: true });
     window.addEventListener('resize', update);
-    timelineUpdates.push(update);
 
     // Centers the visible part on the pointer; snapping then aligns a room.
     const scrollToPointer = (event) => {
@@ -228,39 +226,13 @@ for (const scroller of timelines) {
 }
 
 /*
- * The button in the bottom corner swaps the timeline's axes: time across,
- * a row per room. Stored on this device, like the theme; the inline script in
- * base.html.twig applies it early. With time across, the days start at the
- * current time if it is on the timeline, else at the start.
+ * With time across (axes=time), the days start at the current time if it is
+ * on the timeline, unless a link to a talk already scrolled it into view.
  */
-const axesToggle = document.querySelector('[data-timeline-axes]');
-const showAxes = (initial = false) => {
-    axesToggle.setAttribute('aria-pressed', String(timeAcross()));
-    // On load, a link to a talk already scrolled it into view.
-    if (initial && (!timeAcross() || window.location.hash)) {
-        return;
-    }
-    const now = document.querySelector('.timeline > .timeline-now');
-    const left = timeAcross() && now ? Math.max(0, now.offsetLeft - hoursWidth(timelines[0]) - 32) : 0;
+const nowLine = document.querySelector('.timeline > .timeline-now');
+if (timeAcross && nowLine && !window.location.hash) {
+    const left = Math.max(0, nowLine.offsetLeft - hoursWidth(timelines[0]) - 32);
     timelines.forEach((scroller) => { scroller.scrollLeft = left; });
-    timelineUpdates.forEach((update) => update());
-};
-if (axesToggle && timelines.length > 0) {
-    axesToggle.hidden = false;
-    axesToggle.addEventListener('click', () => {
-        if (timeAcross()) {
-            delete document.documentElement.dataset.timelineAxes;
-        } else {
-            document.documentElement.dataset.timelineAxes = 'time';
-        }
-        try {
-            localStorage.setItem('timeline-axes', timeAcross() ? 'time' : 'rooms');
-        } catch {
-            // Without storage, the choice lasts until the next page.
-        }
-        showAxes();
-    });
-    showAxes(true);
 }
 
 /*

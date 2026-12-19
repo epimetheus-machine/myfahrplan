@@ -909,9 +909,21 @@ final class ScheduleControllerTest extends WebTestCase
         // All days have the same rooms, so they scroll sideways together.
         self::assertSame(['Hall A', 'Hall B'], $crawler->filter('#timeline-2 > .timeline-room')->each(static fn ($node): string => $node->text()));
         self::assertSame('10:00', $crawler->filter('#timeline-1 .timeline-hour > span')->first()->text());
-        // With time across, the heading shows the hours instead; the button to swap the axes is shown by app.js.
+        // With time across, the heading shows the hours instead.
         self::assertSame('10:00', $crawler->filter('#timeline-rooms-1 > .timeline-hour > span')->first()->text());
-        self::assertSelectorExists('button.timeline-axes-toggle[data-timeline-axes][aria-pressed="false"][hidden]');
+
+        // The round button swaps the axes by link; tabs and the filter keep them.
+        self::assertSelectorNotExists('.timeline-days.is-time-across');
+        $crawler = $client->click($crawler->filter('a.timeline-axes-toggle')->link());
+        self::assertSelectorExists('.timeline-days.is-time-across > section.timeline-day');
+        self::assertStringContainsString('axes=time', (string) $crawler->filter('.day-tabs a')->first()->attr('href'));
+        self::assertSelectorExists('form input[type="hidden"][name="axes"][value="time"]');
+        self::assertStringNotContainsString('axes=', (string) $crawler->filter('a.timeline-axes-toggle')->attr('href'));
+        // Only on the timeline.
+        $client->request('GET', '/conferences/excamp26?axes=time');
+        self::assertSelectorNotExists('.timeline-days');
+        self::assertSelectorNotExists('input[name="axes"]');
+        $crawler = $client->request('GET', '/conferences/excamp26?view=timeline&axes=time');
 
         // Filtering keeps the view.
         // A GET form: submitForm() would send POST.
