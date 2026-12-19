@@ -6,8 +6,8 @@ use App\Schedule\InvalidScheduleException;
 use App\Schedule\Model\ParsedSchedule;
 
 /**
- * Reads a schedule.xml, schedule.json or iCalendar file; the format is detected
- * from the content.
+ * Reads a schedule.xml, schedule.json, schedule.v2.json or iCalendar file; the
+ * format is detected from the content.
  */
 final class ScheduleParser
 {
@@ -15,6 +15,7 @@ final class ScheduleParser
         private readonly XmlScheduleParser $xmlParser,
         private readonly JsonScheduleParser $jsonParser,
         private readonly IcsScheduleParser $icsParser,
+        private readonly JsonV2ScheduleParser $jsonV2Parser = new JsonV2ScheduleParser(),
     ) {
     }
 
@@ -28,9 +29,16 @@ final class ScheduleParser
 
         return match (true) {
             str_starts_with($content, '<') => $this->xmlParser->parse($content),
-            str_starts_with($content, '{') => $this->jsonParser->parse($content),
+            str_starts_with($content, '{') => $this->parseJson($content),
             0 === strncasecmp($content, 'BEGIN:VCALENDAR', 15) => $this->icsParser->parse($content),
             default => throw new InvalidScheduleException('The file is neither a schedule.xml, a schedule.json nor an iCalendar file.'),
         };
+    }
+
+    private function parseJson(string $content): ParsedSchedule
+    {
+        $data = JsonScheduleParser::decode($content);
+
+        return JsonV2ScheduleParser::supports($data) ? $this->jsonV2Parser->parseData($data) : $this->jsonParser->parseData($data);
     }
 }

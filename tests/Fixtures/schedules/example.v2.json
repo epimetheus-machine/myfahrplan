@@ -1,0 +1,152 @@
+{
+    "$schema": "https://c3voc.de/schedule/schema2.json#beta-1",
+    "schedule": {
+        "version": "1.0 Alpaca",
+        "baseUrl": "https://schedule.example.org/",
+        "conference": {
+            "acronym": "excamp26",
+            "title": "Example Camp 2026",
+            "start": "2026-08-14T09:00:00+02:00",
+            "end": "2026-08-15T22:00:00+02:00",
+            "url": "https://schedule.example.org/",
+            "tracks": [
+                {"name": "Community", "slug": "community"},
+                {"name": "Science", "slug": "science"},
+                {"name": "Hardware", "slug": "hardware"}
+            ],
+            "rooms": [
+                {"type": "STAGE", "name": "Hall A", "slug": "hall-a", "guid": "8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a01", "features": {"recording": "RECORD_BY_DEFAULT"}},
+                {"type": "WORKSHOP", "name": "Hall B", "slug": "hall-b", "guid": "8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a02"}
+            ],
+            "days": [
+                {"index": 1, "date": "2026-08-14", "start": "2026-08-14T09:00:00+02:00", "end": "2026-08-15T03:00:00+02:00"},
+                {"index": 2, "date": "2026-08-15", "start": "2026-08-15T09:00:00+02:00", "end": "2026-08-16T03:00:00+02:00"}
+            ],
+            "timeZone": {"name": "Europe/Berlin"}
+        },
+        "events": [
+            {
+                "type": "TALK",
+                "guid": "5f3c1e2a-7b8d-4c9e-a0f1-000000000101",
+                "code": "OPEN3X",
+                "start": "2026-08-14T10:00:00+02:00",
+                "end": "2026-08-14T10:30:00+02:00",
+                "title": "Opening Ceremony",
+                "subtitle": null,
+                "languages": ["en"],
+                "abstract": "Welcome to Example Camp.",
+                "description": {"de": "Was euch in den nächsten zwei Tagen erwartet.", "en": "What to expect in the next two days."},
+                "participants": [
+                    {"role": "SPEAKER", "guid": "c2f1d6e8-4a3b-4c5d-8e9f-0000000000a1", "name": "Alice Example"}
+                ],
+                "url": "https://schedule.example.org/talk/101",
+                "slug": "excamp26-101-opening-ceremony",
+                "room": {"name": "Hall A", "slug": "hall-a", "guid": "8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a01"},
+                "track": {"slug": "community"},
+                "links": [],
+                "attachments": []
+            },
+            {
+                "type": "TALK",
+                "guid": "5f3c1e2a-7b8d-4c9e-a0f1-000000000102",
+                "start": "2026-08-14T11:00:00+02:00",
+                "end": "2026-08-14T12:00:00+02:00",
+                "title": "Mapping the Rails",
+                "subtitle": "Open data for railway nerds",
+                "languages": ["de", "en"],
+                "abstract": "How we mapped every track in the region.",
+                "description": null,
+                "participants": [
+                    {"role": "SPEAKER", "guid": "c2f1d6e8-4a3b-4c5d-8e9f-0000000000b2", "name": "Bob Builder"},
+                    {"role": "MODERATOR", "guid": "c2f1d6e8-4a3b-4c5d-8e9f-0000000000c3", "name": "Carol Example"}
+                ],
+                "url": "https://schedule.example.org/talk/102",
+                "slug": "excamp26-102-mapping-the-rails",
+                "room": {"guid": "8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a02"},
+                "track": {"slug": "science"},
+                "links": [],
+                "attachments": []
+            },
+            {
+                "type": "WORKSHOP",
+                "guid": "5f3c1e2a-7b8d-4c9e-a0f1-000000000104",
+                "start": "2026-08-15T01:30:00+02:00",
+                "end": "2026-08-15T02:15:00+02:00",
+                "title": "Late Night Lockpicking",
+                "subtitle": null,
+                "languages": [],
+                "abstract": "",
+                "description": null,
+                "participants": [],
+                "url": "https://schedule.example.org/event/lockpicking",
+                "slug": "late-night-lockpicking",
+                "location": {"@type": "Place", "name": "Lockpicking Village"},
+                "links": [],
+                "attachments": []
+            },
+            {
+                "type": "OTHER",
+                "guid": "5f3c1e2a-7b8d-4c9e-a0f1-000000000105",
+                "start": "2026-08-15T12:00:00+02:00",
+                "end": "2026-08-15T13:00:00+02:00",
+                "title": "Tea Meetup",
+                "subtitle": null,
+                "languages": ["en"],
+                "abstract": "",
+                "description": null,
+                "participants": [],
+                "url": "https://schedule.example.org/event/tea",
+                "slug": "tea-meetup",
+                "room": null,
+                "location": {"@type": "Place", "name": "TBA"},
+                "links": [],
+                "attachments": []
+            },
+            {
+                "type": "WORKSHOP",
+                "guid": "5f3c1e2a-7b8d-4c9e-a0f1-000000000103",
+                "code": "SOLD9Z",
+                "start": "2026-08-15T14:00:00+02:00",
+                "end": "2026-08-15T15:30:00+02:00",
+                "title": "Soldering Workshop",
+                "subtitle": null,
+                "languages": ["en"],
+                "abstract": "Build a blinking badge.",
+                "description": null,
+                "participants": [
+                    {"role": "SPEAKER", "guid": "c2f1d6e8-4a3b-4c5d-8e9f-0000000000c3", "name": "Carol Example"}
+                ],
+                "url": "https://schedule.example.org/talk/103",
+                "slug": "excamp26-103-soldering-workshop",
+                "room": {"name": "Hall A", "guid": "8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a01"},
+                "track": {"slug": "hardware"},
+                "links": [],
+                "attachments": []
+            },
+            {
+                "type": "TALK",
+                "guid": "5f3c1e2a-7b8d-4c9e-a0f1-000000000106",
+                "start": "2026-08-15T16:00:00+02:00",
+                "end": "2026-08-15T17:00:00+02:00",
+                "title": "Withdrawn Talk",
+                "subtitle": null,
+                "languages": ["en"],
+                "abstract": "",
+                "description": null,
+                "participants": [],
+                "url": "https://schedule.example.org/talk/106",
+                "slug": "withdrawn",
+                "room": {"guid": "8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a02"},
+                "state": "WITHDRAWN",
+                "links": [],
+                "attachments": []
+            },
+            {
+                "type": "BREAK",
+                "start": "2026-08-15T13:00:00+02:00",
+                "end": "2026-08-15T14:00:00+02:00",
+                "title": "Lunch"
+            }
+        ]
+    }
+}

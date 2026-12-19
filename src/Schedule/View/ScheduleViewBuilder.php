@@ -61,6 +61,7 @@ final class ScheduleViewBuilder
         $rooms = [];
         $tracks = [];
         $languages = [];
+        $noRoomCount = 0;
         foreach ($this->talks->findForSchedule($conference) as $talk) {
             $id = $talk->getId()->toRfc4122();
             $favoriteSpeaker = [] !== array_filter($talk->getPersons(), static fn (ConferencePerson $person): bool => \in_array($person->getSpeakerIdentity()?->getId()->toRfc4122(), $favoriteIds, true));
@@ -75,6 +76,8 @@ final class ScheduleViewBuilder
             $days[$talk->getDay()->format('Y-m-d')] = $talk->getDay();
             if (null !== $room = $talk->getRoom()) {
                 $rooms[$room->getId()->toRfc4122()] = $room;
+            } else {
+                ++$noRoomCount;
             }
             if (null !== $track = $talk->getTrack()) {
                 $tracks[$track] = $track;
@@ -94,6 +97,10 @@ final class ScheduleViewBuilder
             $filter = $filter->withDefaultMainStages($mainStages);
         }
         $mainStagesOnly = $hasMainStages && $filter->narrowsToMainStages();
+        // Talks without a room, among talks in rooms, have a tab of their own:
+        // schedule.v2.json can have many at once, which would crowd the days.
+        $hasNoRoomTab = $noRoomCount > 0 && [] !== $rooms;
+        $hidesNoRoom = $hasNoRoomTab && $filter->hidesTalksWithoutRoom();
 
         $firstStart = [] === $rows ? null : min(array_map(static fn (ScheduleRow $row): \DateTimeImmutable => $row->talk->getStartsAt(), $rows));
         $lastEnd = [] === $rows ? null : max(array_map(static fn (ScheduleRow $row): \DateTimeImmutable => $row->talk->getEndsAt(), $rows));
@@ -105,6 +112,10 @@ final class ScheduleViewBuilder
         $nextStart = null;
         foreach ($rows as $row) {
             if (!$this->matches($row, $filter) || ($mainStagesOnly && true !== $row->talk->getRoom()?->isMainStage())) {
+                continue;
+            }
+            // The user's own picks stay in their days.
+            if ($hidesNoRoom && null === $row->talk->getRoom() && null === $row->mark) {
                 continue;
             }
             if ($filter->isNow()) {
@@ -164,6 +175,7 @@ final class ScheduleViewBuilder
             runningMainStageCount: $runningMainStageCount,
             newCount: \count(array_filter($rows, static fn (ScheduleRow $row): bool => $row->new)),
             seenAt: $seenAt,
+            noRoomCount: $hasNoRoomTab ? $noRoomCount : 0,
             newRooms: null === $seenAt ? [] : array_values(array_filter($rooms, static fn (Room $room): bool => $room->getCreatedAt() > $seenAt)),
         );
     }
@@ -175,7 +187,11 @@ final class ScheduleViewBuilder
         if (null !== $filter->day && !$filter->isNow() && $talk->getDay()->format('Y-m-d') !== $filter->day) {
             return false;
         }
-        if (null !== $filter->room && $talk->getRoom()?->getId()->toRfc4122() !== $filter->room) {
+        if ($filter->isNoRoom()) {
+            if (null !== $talk->getRoom()) {
+                return false;
+            }
+        } elseif (null !== $filter->room && $talk->getRoom()?->getId()->toRfc4122() !== $filter->room) {
             return false;
         }
         if (null !== $filter->track && $talk->getTrack() !== $filter->track) {

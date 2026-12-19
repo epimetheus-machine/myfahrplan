@@ -33,11 +33,13 @@ final readonly class ScheduleFilter
     /** Values of the stages parameter: only the main stages, or all rooms. */
     public const string STAGES_MAIN = 'main';
     public const string STAGES_ALL = 'all';
+    /** The room value for the talks without a room, e.g. not placed yet. */
+    public const string NO_ROOM = 'none';
 
     public function __construct(
         /** Conference day, Y-m-d, or NOW; null for all days. */
         public ?string $day = null,
-        /** Room id. */
+        /** Room id, or NO_ROOM. */
         public ?string $room = null,
         public ?string $track = null,
         /** A MarkLevel value, MARKED, UNMARKED, WATCHED, UNWATCHED, GROUPS, FAVORITES or NEW. */
@@ -80,7 +82,7 @@ final readonly class ScheduleFilter
 
         return new self(
             day: $validDay ? $day : null,
-            room: null !== $room && Uuid::isValid($room) ? $room : null,
+            room: null !== $room && (self::NO_ROOM === $room || Uuid::isValid($room)) ? $room : null,
             track: $value('track'),
             mark: \in_array($mark, $markValues, true) ? $mark : null,
             tag: $value('tag'),
@@ -127,6 +129,23 @@ final readonly class ScheduleFilter
     public function withDefaultMainStages(bool $mainStages): self
     {
         return null !== $this->mainStages ? $this : new self($this->day, $this->room, $this->track, $this->mark, $this->tag, $this->query, $this->dayChosen, $mainStages, $this->hours, $this->language);
+    }
+
+    /**
+     * Whether only the talks without a room are shown.
+     */
+    public function isNoRoom(): bool
+    {
+        return self::NO_ROOM === $this->room;
+    }
+
+    /**
+     * Whether talks without a room stay out, where they have a tab of their
+     * own: unless a room, a mark filter or a search is chosen.
+     */
+    public function hidesTalksWithoutRoom(): bool
+    {
+        return null === $this->room && null === $this->mark && null === $this->query;
     }
 
     /**

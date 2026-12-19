@@ -15,6 +15,8 @@ final readonly class ParsedTalk
         public \DateTimeImmutable $start,
         public int $durationMinutes,
         public ?string $room = null,
+        /** Where a talk without a room takes place, as free text (schedule.v2.json). */
+        public ?string $location = null,
         public ?string $sourceId = null,
         public ?string $slug = null,
         public ?string $subtitle = null,

@@ -1,6 +1,6 @@
-{# Room, track and language of a talk, as a line of text, and whether it will not be recorded. Variable: talk. #}
+{# Room (or location), track and language of a talk, as a line of text, and whether it will not be recorded. Variable: talk. #}
 {%- set parts = [] -%}
-{%- if talk.room %}{% set parts = parts|merge([talk.room.name]) %}{% endif -%}
+{%- if talk.room %}{% set parts = parts|merge([talk.room.name]) %}{% elseif talk.location %}{% set parts = parts|merge([talk.location]) %}{% endif -%}
 {%- if talk.track %}{% set parts = parts|merge([talk.track]) %}{% endif -%}
 {%- if talk.language %}{% set parts = parts|merge([talk.language|upper]) %}{% endif -%}
 {{- parts|join(' · ') -}}

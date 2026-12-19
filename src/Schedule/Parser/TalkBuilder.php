@@ -61,6 +61,7 @@ final class TalkBuilder
             start: $start,
             durationMinutes: $duration ?? 0,
             room: Values::text($fields['room'] ?? null, 255) ?? $defaultRoom,
+            location: Values::text($fields['location'] ?? null, 255),
             sourceId: $id,
             slug: Values::text($fields['slug'] ?? null, 255),
             subtitle: Values::text($fields['subtitle'] ?? null),
