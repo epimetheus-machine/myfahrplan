@@ -223,7 +223,7 @@ talk:
     when: When
     duration: '{minutes, plural, one {# minute} other {# minutes}}'
     room: Room
-    location: Location
+    location_note: Free text from the schedule, not one of the conference's rooms.
     track: Track
     type: Type
     language: Language

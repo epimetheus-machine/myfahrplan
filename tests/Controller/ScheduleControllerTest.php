@@ -903,7 +903,9 @@ final class ScheduleControllerTest extends WebTestCase
         $this->assertTitles($client, ['day' => '2026-08-14'], ['Opening Ceremony', 'Mapping the Rails', 'Late Night Lockpicking']);
 
         $client->request('GET', self::SCHEDULE.'/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000104');
-        self::assertSelectorTextContains('.conference-facts', 'LocationLockpicking Village');
+        // In place of the room, marked as free text.
+        self::assertSelectorTextContains('.conference-facts', "RoomLockpicking Village Free text from the schedule, not one of the conference's rooms.");
+        self::assertSelectorNotExists('.conference-facts dd a:contains("Lockpicking Village")');
     }
 
     public function testNoRoomTabOnlyWithTalksWithoutRoom(): void

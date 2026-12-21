@@ -152,9 +152,9 @@ final class ScheduleParserTest extends TestCase
         self::assertNull($lockpicking->language);
         self::assertSame('workshop', $lockpicking->type);
 
-        // "TBA" is no location.
+        // The location as the schedule gives it.
         self::assertNull($tea->room);
-        self::assertNull($tea->location);
+        self::assertSame('TBA', $tea->location);
 
         self::assertSame(90, $workshop->durationMinutes);
         self::assertSame('2026-08-15', $workshop->day?->format('Y-m-d'));

@@ -250,14 +250,11 @@ final class JsonV2ScheduleParser
     }
 
     /**
-     * Where a talk without a room takes place, as the organizers wrote it;
-     * placeholders such as "TBA" or "tbd" say nothing.
+     * Where a talk without a room takes place, as the organizers wrote it.
      */
     private static function location(mixed $location): ?string
     {
-        $name = Values::text(\is_array($location) ? ($location['name'] ?? null) : $location, 255);
-
-        return null === $name || 1 === preg_match('/^t\.?\s*b\.?\s*[ad]\.?$/i', $name) ? null : $name;
+        return Values::text(\is_array($location) ? ($location['name'] ?? null) : $location, 255);
     }
 
     /**
