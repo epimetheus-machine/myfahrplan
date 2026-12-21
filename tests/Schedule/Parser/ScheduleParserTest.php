@@ -31,6 +31,7 @@ final class ScheduleParserTest extends TestCase
     {
         yield 'xml' => ['example.xml', ScheduleFormat::Xml];
         yield 'json' => ['example.json', ScheduleFormat::Json];
+        yield 'json v2' => ['example.v2.json', ScheduleFormat::JsonV2];
     }
 
     #[DataProvider('fixtures')]
@@ -105,6 +106,70 @@ final class ScheduleParserTest extends TestCase
         self::assertEquals(self::normalize($xml), self::normalize($json));
     }
 
+    public function testParsesJsonV2Talks(): void
+    {
+        $talks = $this->parser->parse(ScheduleServer::fixture('example.v2.json'))->talks;
+
+        // Without the break, which is no talk, and the withdrawn talk.
+        self::assertSame(['Opening Ceremony', 'Mapping the Rails', 'Late Night Lockpicking', 'Tea Meetup', 'Soldering Workshop'], array_map(static fn (ParsedTalk $talk): string => $talk->title, $talks));
+        [$opening, $rails, $lockpicking, $tea, $workshop] = $talks;
+
+        self::assertSame('5f3c1e2a-7b8d-4c9e-a0f1-000000000101', $opening->guid->toRfc4122());
+        // Without an id, the code identifies the talk in the schedule.
+        self::assertSame('OPEN3X', $opening->sourceId);
+        self::assertSame('OPEN3X', $opening->code);
+        self::assertNull($opening->subtitle);
+        self::assertSame('2026-08-14T08:00:00+00:00', $opening->start->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM));
+        self::assertSame(30, $opening->durationMinutes);
+        self::assertSame('2026-08-14', $opening->day?->format('Y-m-d'));
+        self::assertSame('Hall A', $opening->room);
+        self::assertNull($opening->location);
+        // Tracks are referenced by slug.
+        self::assertSame('Community', $opening->track);
+        self::assertSame('Talk', $opening->type);
+        self::assertSame('en', $opening->language);
+        // The room records by default.
+        self::assertFalse($opening->doNotRecord);
+        self::assertSame('excamp26-101-opening-ceremony', $opening->slug);
+        self::assertSame('Welcome to Example Camp.', $opening->abstract);
+        // Texts by language: the talk's language.
+        self::assertSame('What to expect in the next two days.', $opening->description);
+        self::assertSame('https://schedule.example.org/talk/101', $opening->url);
+        self::assertEquals([new ParsedPerson('guid:c2f1d6e8-4a3b-4c5d-8e9f-0000000000a1', 'Alice Example', 'c2f1d6e8-4a3b-4c5d-8e9f-0000000000a1', null)], $opening->persons);
+
+        // Rooms are referenced by guid; the first of several languages.
+        self::assertSame('Hall B', $rails->room);
+        self::assertSame('de', $rails->language);
+        self::assertNull($rails->doNotRecord);
+        self::assertSame(['Bob Builder', 'Carol Example'], array_map(static fn (ParsedPerson $person): string => $person->name, $rails->persons));
+
+        // Not placed in a room: after midnight, still on the first day.
+        self::assertNull($lockpicking->room);
+        self::assertSame('Lockpicking Village', $lockpicking->location);
+        self::assertSame('2026-08-14', $lockpicking->day?->format('Y-m-d'));
+        self::assertSame(45, $lockpicking->durationMinutes);
+        self::assertNull($lockpicking->abstract);
+        self::assertNull($lockpicking->language);
+        self::assertSame('Workshop', $lockpicking->type);
+
+        // The location as the schedule gives it.
+        self::assertNull($tea->room);
+        self::assertSame('TBA', $tea->location);
+
+        self::assertSame(90, $workshop->durationMinutes);
+        self::assertSame('2026-08-15', $workshop->day?->format('Y-m-d'));
+        self::assertSame('Hardware', $workshop->track);
+    }
+
+    public function testJsonV2AndJsonGiveTheSameTalksInRooms(): void
+    {
+        $json = $this->parser->parse(ScheduleServer::fixture('example.json'))->talks;
+        $v2 = array_values(array_filter($this->parser->parse(ScheduleServer::fixture('example.v2.json'))->talks, static fn (ParsedTalk $talk): bool => null !== $talk->room));
+
+        $essentials = static fn (ParsedTalk $talk): array => [$talk->guid->toRfc4122(), $talk->title, $talk->start->getTimestamp(), $talk->durationMinutes, $talk->room, $talk->track, $talk->day?->format('Y-m-d'), $talk->url, $talk->slug];
+        self::assertSame(array_map($essentials, $json), array_map($essentials, $v2));
+    }
+
     public function testIgnoresByteOrderMarkAndWhiteSpace(): void
     {
         $schedule = $this->parser->parse("\u{FEFF}\n  ".ScheduleServer::fixture('example.json'));
@@ -124,6 +189,7 @@ final class ScheduleParserTest extends TestCase
         yield 'broken json' => ['{"schedule": ', 'The JSON file could not be read'];
         yield 'other json' => ['{"talks": []}', 'it has no "schedule.conference" object'];
         yield 'json without title' => ['{"schedule": {"conference": {"acronym": "x"}}}', 'no conference title'];
+        yield 'json v2 without title' => ['{"schedule": {"conference": {"acronym": "x"}, "events": []}}', 'no conference title'];
     }
 
     #[DataProvider('invalidSchedules')]

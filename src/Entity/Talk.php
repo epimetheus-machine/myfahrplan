@@ -78,6 +78,10 @@ class Talk
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?Room $room = null;
 
+    /** Where a talk without a room takes place, as free text from the schedule. */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $location = null;
+
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $url = null;
 
@@ -217,6 +221,11 @@ class Talk
         return $this->room;
     }
 
+    public function getLocation(): ?string
+    {
+        return $this->location;
+    }
+
     public function getUrl(): ?string
     {
         return $this->url;
@@ -286,6 +295,7 @@ class Talk
             $this->day = $parsed->day;
         }
         $this->room = $room;
+        $this->location = $parsed->location;
         $this->url = $parsed->url;
         $this->setPersons($persons);
     }

@@ -875,6 +875,49 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorNotExists('.talk-row.is-cancelled');
     }
 
+    public function testTalksWithoutRoomHaveATabOfTheirOwn(): void
+    {
+        [$client] = $this->setUpConference(fixture: 'example.v2.json');
+
+        // The days leave out the talks without a room.
+        $crawler = $this->assertTitles($client, [], ['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
+        self::assertSelectorTextContains('[role="status"]', '3 talks of 5');
+        $this->assertTitles($client, ['day' => '2026-08-14'], ['Opening Ceremony', 'Mapping the Rails']);
+
+        // They have a tab of their own, across all days, with the location if the schedule gives one.
+        $tab = $crawler->filter('.day-tabs a:contains("No room")');
+        // The last tab, without a count.
+        self::assertSame('No room', $crawler->filter('.day-tabs .nav-link')->last()->text());
+        $crawler = $client->click($tab->link());
+        self::assertSelectorExists('.day-tabs a[aria-current="page"]:contains("No room")');
+        self::assertSame(['Late Night Lockpicking', 'Tea Meetup'], $crawler->filter('.talk-row .talk-title a')->each(static fn ($node): string => $node->text()));
+        self::assertStringContainsString('Lockpicking Village', $crawler->filter('.talk-row')->first()->text());
+        self::assertSelectorExists('#filter-room option[value="none"][selected]');
+        // The tab's own filter does not open the filter form.
+        self::assertSelectorNotExists('details.schedule-filter[open]');
+        // The other tabs drop it.
+        self::assertStringNotContainsString('room=', (string) $crawler->filter('.day-tabs a:contains("All")')->attr('href'));
+
+        // Search finds them, and marked ones join their days.
+        $this->assertTitles($client, ['q' => 'lockpicking'], ['Late Night Lockpicking']);
+        $client->submit($client->getCrawler()->filter('.talk-row button[value="maybe"]')->form());
+        $this->assertTitles($client, ['day' => '2026-08-14'], ['Opening Ceremony', 'Mapping the Rails', 'Late Night Lockpicking']);
+
+        $client->request('GET', self::SCHEDULE.'/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000104');
+        // In place of the room, marked as free text.
+        self::assertSelectorTextContains('.conference-facts', "RoomLockpicking Village Free text from the schedule, not one of the conference's rooms.");
+        self::assertSelectorNotExists('.conference-facts dd a:contains("Lockpicking Village")');
+    }
+
+    public function testNoRoomTabOnlyWithTalksWithoutRoom(): void
+    {
+        [$client] = $this->setUpConference();
+
+        $client->request('GET', self::SCHEDULE);
+        self::assertSelectorNotExists('.day-tabs a:contains("No room")');
+        self::assertSelectorNotExists('#filter-room option[value="none"]');
+    }
+
     public function testTimelineView(): void
     {
         [$client] = $this->setUpConference();
@@ -936,16 +979,17 @@ final class ScheduleControllerTest extends WebTestCase
 
     /**
      * @param array<string, string> $replacements for the schedule fixture
+     * @param string                $fixture      the schedule fixture
      *
      * @return array{KernelBrowser, User, Conference}
      */
-    private function setUpConference(array $replacements = []): array
+    private function setUpConference(array $replacements = [], string $fixture = 'example.xml'): array
     {
         $client = self::createClient(server: ['HTTP_ORIGIN' => 'http://localhost']);
         $user = self::createUser();
         $client->loginUser($user);
 
-        ScheduleServer::queueFixture('example.xml', $replacements);
+        ScheduleServer::queueFixture($fixture, $replacements);
         $conference = self::getContainer()->get(ScheduleImporter::class)->createConference(ScheduleServer::URL, 60);
 
         return [$client, $user, $conference];

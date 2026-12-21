@@ -17,11 +17,14 @@
     {#- Mine, Group and New are tabs of their own, mark filters across all days: the other tabs drop them, and keep every other filter. New only while there are new talks. #}
     {% set mark_tabs = {marked: 'schedule.days.marked'}|merge(view.inGroup ? {groups: 'schedule.days.groups'} : {})|merge(view.newCount > 0 or filter.mark == 'new' ? {new: 'schedule.days.new'} : {}) %}
     {% set mark_tab = filter.day is null and filter.mark in mark_tabs|keys ? filter.mark : null %}
-    {% set tab_query = (mark_tab ? view_query|filter((value, key) => key != 'mark') : view_query)|filter((value, key) => key != 'hours') %}
+    {#- Talks without a room, among talks in rooms, have a tab of their own across all days, last and only while there are some, as the room filter "none"; the other tabs drop it. #}
+    {% set no_room_option = view.noRoomCount > 0 or filter.noRoom %}
+    {% set no_room_active = filter.noRoom and filter.day is null and mark_tab is null %}
+    {% set tab_query = (mark_tab ? view_query|filter((value, key) => key != 'mark') : view_query)|filter((value, key) => key != 'hours' and not (no_room_active and key == 'room')) %}
     {#- Always there with talks, so it can be found before the conference. #}
     {% set now_tab = view.allDays is not empty %}
     {% set all_query = tab_query|merge({day: 'all'}) %}
-    {% set all_active = filter.day is null and mark_tab is null %}
+    {% set all_active = filter.day is null and mark_tab is null and not no_room_active %}
     <nav class="day-tabs mb-4" aria-label="{{ 'schedule.days.label'|trans }}">
         <ul class="nav nav-underline">
             <li class="nav-item">
@@ -45,6 +48,11 @@
                     <a class="nav-link{{ filter.day == value ? ' active' }}" href="{{ path('app_schedule', tab_query|merge({day: value})) }}"{% if filter.day == value %} aria-current="page"{% endif %}>{{ day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') }}</a>
                 </li>
             {% endfor %}
+            {% if view.noRoomCount > 0 %}
+                <li class="nav-item">
+                    <a class="nav-link{{ no_room_active ? ' active' }}" href="{{ path('app_schedule', all_query|merge({room: 'none'})) }}"{% if no_room_active %} aria-current="page"{% endif %}>{{ 'schedule.days.no_room'|trans }}</a>
+                </li>
+            {% endif %}
             {#- Tools for this conference. #}
             <li class="nav-item ms-auto">
                 <button class="btn-text theme-secondary btn-sm" type="button" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">{{ 'schedule.tools.label'|trans }}</button>
@@ -56,7 +64,7 @@
     </nav>
 
     {#- Collapsed unless a filter other than the selected tab's is set. #}
-    {% set filter_open = filter.toQuery|filter((value, key) => key not in ['day', 'stages', 'hours']) != (mark_tab ? {mark: mark_tab} : {}) %}
+    {% set filter_open = filter.toQuery|filter((value, key) => key not in ['day', 'stages', 'hours']) != (mark_tab ? {mark: mark_tab} : (no_room_active ? {room: 'none'} : {})) %}
     <details class="schedule-filter mb-4"{% if filter_open %} open{% endif %}>
         <summary>{{ 'schedule.filter.label'|trans }}</summary>
         <form class="card mt-1" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
@@ -91,6 +99,7 @@
                         {% for room in view.rooms %}
                             <option value="{{ room.id }}"{% if filter.room == room.id.toRfc4122 %} selected{% endif %}>{{ room.name }}</option>
                         {% endfor %}
+                        {% if no_room_option %}<option value="none"{% if filter.noRoom %} selected{% endif %}>{{ 'schedule.filter.no_room'|trans }}</option>{% endif %}
                     </select>
                 </div>
                 {#- Always shown, so the form keeps its layout; disabled with nothing to choose. #}
@@ -178,6 +187,10 @@
                 </form>
             {% endif %}
         </div>
+    {% endif %}
+
+    {% if no_room_active %}
+        <p class="fg-2 mb-4">{{ 'schedule.no_room.intro'|trans }}</p>
     {% endif %}
 
     {% if view.days is empty and not (filter.now and fahrplan) %}

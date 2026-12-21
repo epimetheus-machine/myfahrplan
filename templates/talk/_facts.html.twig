@@ -13,7 +13,7 @@
         <time datetime="{{ talk.startsAt|date('c') }}">{{ talk.day|format_date('full', timezone: 'UTC') }}, {{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}–{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time>
         <span class="fg-2">({{ 'talk.duration'|trans({minutes: talk.durationMinutes}) }})</span>
     </dd>
-    {% if talk.room %}<dt>{{ 'talk.room'|trans }}</dt><dd><a href="{{ path('app_schedule', {slug: conference.slug, day: 'all', room: talk.room.id}) }}">{{ talk.room.name }}</a></dd>{% endif %}
+    {% if talk.room %}<dt>{{ 'talk.room'|trans }}</dt><dd><a href="{{ path('app_schedule', {slug: conference.slug, day: 'all', room: talk.room.id}) }}">{{ talk.room.name }}</a></dd>{% elseif talk.location %}<dt>{{ 'talk.room'|trans }}</dt><dd>{{ talk.location }} <small class="fg-2 d-block">{{ 'talk.location_note'|trans }}</small></dd>{% endif %}
     {% if talk.track %}<dt>{{ 'talk.track'|trans }}</dt><dd><a href="{{ path('app_schedule', {slug: conference.slug, day: 'all', track: talk.track}) }}">{{ talk.track }}</a></dd>{% endif %}
     {% if talk.type %}<dt>{{ 'talk.type'|trans }}</dt><dd>{{ talk.type }}</dd>{% endif %}
     {% if talk.language %}<dt>{{ 'talk.language'|trans }}</dt><dd><a href="{{ path('app_schedule', {slug: conference.slug, day: 'all', language: talk.language|lower}) }}">{{ talk.language|upper }}</a></dd>{% endif %}
