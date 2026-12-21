@@ -884,13 +884,12 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('[role="status"]', '3 talks of 5');
         $this->assertTitles($client, ['day' => '2026-08-14'], ['Opening Ceremony', 'Mapping the Rails']);
 
-        // They have a view of their own in the tools menu, across all days, with the location if the schedule gives one.
-        $link = $crawler->filter('.day-tabs .menu a:contains("No room")');
-        self::assertSame('No room 2 talks without a room', $link->text());
-        $crawler = $client->click($link->link());
-        self::assertSelectorExists('.day-tabs .menu a[aria-current="page"]:contains("No room")');
-        // No day tab is selected.
-        self::assertSelectorNotExists('.day-tabs .nav-link[aria-current="page"]');
+        // They have a tab of their own, across all days, with the location if the schedule gives one.
+        $tab = $crawler->filter('.day-tabs a:contains("No room")');
+        // The last tab, without a count.
+        self::assertSame('No room', $crawler->filter('.day-tabs .nav-link')->last()->text());
+        $crawler = $client->click($tab->link());
+        self::assertSelectorExists('.day-tabs a[aria-current="page"]:contains("No room")');
         self::assertSame(['Late Night Lockpicking', 'Tea Meetup'], $crawler->filter('.talk-row .talk-title a')->each(static fn ($node): string => $node->text()));
         self::assertStringContainsString('Lockpicking Village', $crawler->filter('.talk-row')->first()->text());
         self::assertSelectorExists('#filter-room option[value="none"][selected]');

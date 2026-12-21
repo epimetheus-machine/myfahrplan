@@ -179,7 +179,6 @@ schedule:
         duration: '{unit, select, day {{count, plural, one {# day} other {# days}}} hour {{count, plural, one {# hour} other {# hours}}} minute {{count, plural, one {# minute} other {# minutes}}} other {{count, plural, one {# second} other {# seconds}}}}'
         more: Load more…
     no_room:
-        count: '{count, plural, one {talk without a room} other {talks without a room}}'
         intro: These talks have no room in the schedule yet, so the days leave them out unless you marked them.
     main_stages: Main stages only
     view:
