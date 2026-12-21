@@ -392,6 +392,18 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Talks added since Aug 1, 2026');
         self::assertSelectorTextContains('main', 'New room: Hall C.');
 
+        // The button is above the list and again at its end, in every view.
+        self::assertSelectorCount(1, 'form[action$="/seen"]:has(~ section .talk-row)');
+        self::assertSelectorCount(1, 'section:has(.talk-row) ~ form[action$="/seen"]');
+        foreach (['timeline', 'fahrplan'] as $view) {
+            $client->request('GET', self::SCHEDULE.'?mark=new&view='.$view);
+            self::assertSelectorCount(2, 'form[action$="/seen"]');
+        }
+        // Not twice in a row when a filter leaves no talks between them.
+        $client->request('GET', self::SCHEDULE.'?mark=new&q=nothing');
+        self::assertSelectorNotExists('.talk-row');
+        self::assertSelectorCount(1, 'form[action$="/seen"]');
+
         // Reviewed: nothing is new any more.
         $client->submit($crawler->selectButton('Mark all as seen')->form());
         self::assertResponseRedirects(self::SCHEDULE);
@@ -399,6 +411,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSame(0, $crawler->filter('.day-tabs .nav-link:contains("New")')->count());
         $client->request('GET', self::SCHEDULE.'?mark=new');
         self::assertSelectorTextContains('main', 'No new talks since then.');
+        self::assertSelectorNotExists('form[action$="/seen"]');
         self::assertSelectorNotExists('.talk-row');
 
         // The form needs its token.

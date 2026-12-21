@@ -175,18 +175,11 @@
     {#- The departure board says so itself. #}
     {#- The new talks: since when, and done reviewing. #}
     {% if mark_tab == 'new' %}
-        <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
-            <p class="fg-2 mb-0">
-                {{ 'schedule.new.since'|trans({date: view.seenAt|format_datetime('medium', 'short', timezone: conference.timeZone)}) }}
-                {% if view.newRooms is not empty %}{{ 'schedule.new.rooms'|trans({count: view.newRooms|length, rooms: view.newRooms|map(room => room.name)|join(', ')}) }}{% endif %}
-            </p>
-            {% if view.newCount > 0 %}
-                <form method="post" action="{{ path('app_schedule_seen', {slug: conference.slug}) }}">
-                    <input type="hidden" name="_token" value="{{ csrf_token('schedule-seen') }}">
-                    <button class="btn-sm btn-outline theme-primary" type="submit">{{ ux_icon('lucide:check-check', {'aria-hidden': 'true'}) }} {{ 'schedule.new.seen'|trans }}</button>
-                </form>
-            {% endif %}
-        </div>
+        <p class="fg-2 mb-3">
+            {{ 'schedule.new.since'|trans({date: view.seenAt|format_datetime('medium', 'short', timezone: conference.timeZone)}) }}
+            {% if view.newRooms is not empty %}{{ 'schedule.new.rooms'|trans({count: view.newRooms|length, rooms: view.newRooms|map(room => room.name)|join(', ')}) }}{% endif %}
+        </p>
+        {% if view.newCount > 0 %}{{ include('schedule/_seen_form.html.twig', {class: 'mb-4'}) }}{% endif %}
     {% endif %}
 
     {% if no_room_active %}
@@ -277,6 +270,11 @@
         <p class="mt-4 text-center">
             <a class="btn-sm btn-outline theme-primary" href="{{ path('app_schedule', view_query|merge({hours: view.moreHours})) }}{{ last_talk ? ({timeline: '#tl-', fahrplan: '#fp-'}[view_mode] ?? '#talk-') ~ last_talk.id }}">{{ 'schedule.now.more'|trans }}</a>
         </p>
+    {% endif %}
+
+    {#- Again at the end of the list, where the review ends. #}
+    {% if mark_tab == 'new' and view.newCount > 0 and view.days is not empty %}
+        {{ include('schedule/_seen_form.html.twig', {class: 'mt-4'}) }}
     {% endif %}
 
     {{ include('schedule/_fetch_info.html.twig') }}
