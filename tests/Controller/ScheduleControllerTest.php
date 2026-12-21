@@ -430,6 +430,8 @@ final class ScheduleControllerTest extends WebTestCase
             self::assertSame('Schedule data fetched at Aug 1, 2026, 12:00 PM, next refresh at Aug 1, 2026, 1:00 PM, every hour. Schedule version: 1.0 Alpaca', $info($query), $query);
         }
 
+        self::assertSame(['Schedule data fetched at', 'next refresh at', 'Schedule version:'], $client->getCrawler()->filter('.schedule-fetch-info strong')->each(static fn ($node): string => $node->text()));
+
         // The worker has not come to it yet.
         self::mockTime('2026-08-01 11:01:00 UTC');
         self::assertStringContainsString('12:00 PM, next refresh in a few minutes, every hour.', $info(''));
