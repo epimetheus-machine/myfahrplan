@@ -154,7 +154,8 @@ final class JsonV2ScheduleParser
                 'slug' => $event['slug'] ?? null,
                 'url' => $event['url'] ?? null,
                 'track' => self::trackName($event['track'] ?? null, $tracks),
-                'type' => null !== $type ? mb_strtolower($type) : null,
+                // A code such as "TALK" or "HANDS-ON": as a label like version 1's "Talk".
+                'type' => null !== $type ? mb_ucfirst(mb_strtolower($type)) : null,
                 'language' => $languages[0] ?? null,
                 'do_not_record' => $event['do_not_record'] ?? (null !== $room ? ($notRecorded[$room] ?? null) : null),
             ];

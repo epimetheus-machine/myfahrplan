@@ -126,7 +126,7 @@ final class ScheduleParserTest extends TestCase
         self::assertNull($opening->location);
         // Tracks are referenced by slug.
         self::assertSame('Community', $opening->track);
-        self::assertSame('talk', $opening->type);
+        self::assertSame('Talk', $opening->type);
         self::assertSame('en', $opening->language);
         // The room records by default.
         self::assertFalse($opening->doNotRecord);
@@ -150,7 +150,7 @@ final class ScheduleParserTest extends TestCase
         self::assertSame(45, $lockpicking->durationMinutes);
         self::assertNull($lockpicking->abstract);
         self::assertNull($lockpicking->language);
-        self::assertSame('workshop', $lockpicking->type);
+        self::assertSame('Workshop', $lockpicking->type);
 
         // The location as the schedule gives it.
         self::assertNull($tea->room);
