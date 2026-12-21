@@ -181,11 +181,13 @@ schedule:
     no_room:
         intro: These talks have no room in the schedule yet, so the days leave them out unless you marked them.
     fetch:
-        version: 'Version: {version}'
-        last: 'Schedule fetched {date}'
-        next: 'Next fetch {date}'
-        due: Next fetch in a few minutes
-        never: Not fetched automatically
+        last: 'Schedule data <strong>fetched at</strong> {date}'
+        none: Schedule data not fetched yet
+        next: '<strong>next refresh at</strong> {date}'
+        due: '<strong>next refresh</strong> in a few minutes'
+        interval: 'every {unit, select, day {{count, plural, one {day} other {# days}}} hour {{count, plural, one {hour} other {# hours}}} other {{count, plural, one {minute} other {# minutes}}}}'
+        never: no automatic updates
+        version: 'Schedule version:'
     main_stages: Main stages only
     view:
         label: View

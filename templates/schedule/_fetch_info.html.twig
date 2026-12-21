@@ -1,13 +1,23 @@
-{#- Below every view: the schedule's version, when it was last fetched, and when it will be again. The times do not wrap, so narrow screens break between the parts. Variables: conference, now. -#}
+{#- Below every view: when the schedule was last fetched, when it will be again, and its version. Only dates and numbers go into the raw texts. The margins leave as much room above as below, with the padding of main. Variables: conference, now. -#}
+{% set minutes = conference.refreshInterval %}
 {% set next_import_at = conference.nextImportAt %}
-<p class="schedule-fetch-info fg-2 text-sm text-center mt-5 mb-0">
-    {%- if conference.scheduleVersion %}{{ 'schedule.fetch.version'|trans({version: conference.scheduleVersion}) }} · {% endif -%}
-    {%- if conference.lastSuccessfulImportAt %}<span class="text-nowrap">{{ 'schedule.fetch.last'|trans({date: conference.lastSuccessfulImportAt|format_datetime('medium', 'short', timezone: conference.timeZone)}) }}</span> · {% endif -%}
-    {%- if conference.importDue(now) -%}
-        <span class="text-nowrap">{{ 'schedule.fetch.due'|trans }}</span>
-    {%- elseif next_import_at -%}
-        <span class="text-nowrap">{{ 'schedule.fetch.next'|trans({date: next_import_at|format_datetime('medium', 'short', timezone: conference.timeZone)}) }}</span>
-    {%- else -%}
-        {{ 'schedule.fetch.never'|trans }}
-    {%- endif -%}
-</p>
+{% set import_due = conference.importDue(now) %}
+<div class="schedule-fetch-info fg-2 text-xs text-center mt-5 mb-1">
+    <p class="mb-0">
+        {% if conference.lastSuccessfulImportAt -%}
+            {{ 'schedule.fetch.last'|trans({date: conference.lastSuccessfulImportAt|format_datetime('medium', 'short', timezone: conference.timeZone)})|raw }}
+        {%- else -%}
+            {{ 'schedule.fetch.none'|trans }}
+        {%- endif -%}
+        {%- if import_due or next_import_at -%}
+            , {{ (import_due ? 'schedule.fetch.due' : 'schedule.fetch.next')|trans({date: next_import_at ? next_import_at|format_datetime('medium', 'short', timezone: conference.timeZone) : ''})|raw -}}
+            {%- set unit = minutes % 1440 == 0 ? 'day' : (minutes % 60 == 0 ? 'hour' : 'minute') -%}
+            , {{ 'schedule.fetch.interval'|trans({unit: unit, count: minutes // {day: 1440, hour: 60, minute: 1}[unit]}) }}.
+        {%- else -%}
+            , {{ 'schedule.fetch.never'|trans }}.
+        {%- endif %}
+    </p>
+    {% if conference.scheduleVersion %}
+        <p class="text-break mt-1 mb-0"><strong>{{ 'schedule.fetch.version'|trans }}</strong> {{ conference.scheduleVersion }}</p>
+    {% endif %}
+</div>

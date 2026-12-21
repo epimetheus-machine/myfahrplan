@@ -427,25 +427,31 @@ final class ScheduleControllerTest extends WebTestCase
 
         self::mockTime('2026-08-01 10:30:00 UTC');
         foreach (['', '?view=timeline', '?view=fahrplan', '?day=now&view=fahrplan', '?day=now', '?mark=marked', '?mark=new'] as $query) {
-            self::assertSame('Version: 1.0 Alpaca · Schedule fetched Aug 1, 2026, 12:00 PM · Next fetch Aug 1, 2026, 1:00 PM', $info($query), $query);
+            self::assertSame('Schedule data fetched at Aug 1, 2026, 12:00 PM, next refresh at Aug 1, 2026, 1:00 PM, every hour. Schedule version: 1.0 Alpaca', $info($query), $query);
         }
 
         // The worker has not come to it yet.
         self::mockTime('2026-08-01 11:01:00 UTC');
-        self::assertStringEndsWith(' · Next fetch in a few minutes', $info(''));
+        self::assertStringContainsString('12:00 PM, next refresh in a few minutes, every hour.', $info(''));
 
         // A failed attempt moves the next fetch, not the last one.
         $conference = self::entityManager()->getRepository(Conference::class)->find($conference->getId());
         self::assertNotNull($conference);
         $conference->recordImportAttempt(new \DateTimeImmutable('2026-08-01 11:01:00 UTC'));
         self::entityManager()->flush();
-        self::assertStringEndsWith('fetched Aug 1, 2026, 12:00 PM · Next fetch Aug 1, 2026, 2:01 PM', $info(''));
+        self::assertStringContainsString('fetched at Aug 1, 2026, 12:00 PM, next refresh at Aug 1, 2026, 2:01 PM, every hour.', $info(''));
+
+        $conference = self::entityManager()->getRepository(Conference::class)->find($conference->getId());
+        self::assertNotNull($conference);
+        $conference->setRefreshInterval(360);
+        self::entityManager()->flush();
+        self::assertStringContainsString('next refresh at Aug 1, 2026, 7:01 PM, every 6 hours.', $info(''));
 
         $conference = self::entityManager()->getRepository(Conference::class)->find($conference->getId());
         self::assertNotNull($conference);
         $conference->setRefreshInterval(null);
         self::entityManager()->flush();
-        self::assertStringEndsWith(' · Not fetched automatically', $info(''));
+        self::assertStringContainsString('fetched at Aug 1, 2026, 12:00 PM, no automatic updates.', $info(''));
     }
 
     public function testNowTab(): void
