@@ -392,6 +392,18 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Talks added since Aug 1, 2026');
         self::assertSelectorTextContains('main', 'New room: Hall C.');
 
+        // The button is above the list and again at its end, in every view.
+        self::assertSelectorCount(1, 'form[action$="/seen"]:has(~ section .talk-row)');
+        self::assertSelectorCount(1, 'section:has(.talk-row) ~ form[action$="/seen"]');
+        foreach (['timeline', 'fahrplan'] as $view) {
+            $client->request('GET', self::SCHEDULE.'?mark=new&view='.$view);
+            self::assertSelectorCount(2, 'form[action$="/seen"]');
+        }
+        // Not twice in a row when a filter leaves no talks between them.
+        $client->request('GET', self::SCHEDULE.'?mark=new&q=nothing');
+        self::assertSelectorNotExists('.talk-row');
+        self::assertSelectorCount(1, 'form[action$="/seen"]');
+
         // Reviewed: nothing is new any more.
         $client->submit($crawler->selectButton('Mark all as seen')->form());
         self::assertResponseRedirects(self::SCHEDULE);
@@ -399,11 +411,49 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSame(0, $crawler->filter('.day-tabs .nav-link:contains("New")')->count());
         $client->request('GET', self::SCHEDULE.'?mark=new');
         self::assertSelectorTextContains('main', 'No new talks since then.');
+        self::assertSelectorNotExists('form[action$="/seen"]');
         self::assertSelectorNotExists('.talk-row');
 
         // The form needs its token.
         $client->request('POST', self::SCHEDULE.'/seen');
         self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testFetchInfoBelowEachView(): void
+    {
+        self::mockTime('2026-08-01 10:00:00 UTC');
+        [$client, , $conference] = $this->setUpConference();
+        $info = static fn (string $query): string => preg_replace('/\s+/u', ' ', $client->request('GET', self::SCHEDULE.$query)->filter('main .schedule-fetch-info')->text()) ?? '';
+
+        self::mockTime('2026-08-01 10:30:00 UTC');
+        foreach (['', '?view=timeline', '?view=fahrplan', '?day=now&view=fahrplan', '?day=now', '?mark=marked', '?mark=new'] as $query) {
+            self::assertSame('Schedule data fetched at Aug 1, 2026, 12:00 PM, next refresh at Aug 1, 2026, 1:00 PM, every hour. Schedule version: 1.0 Alpaca', $info($query), $query);
+        }
+
+        self::assertSame(['Schedule data fetched at', 'next refresh at', 'Schedule version:'], $client->getCrawler()->filter('.schedule-fetch-info strong')->each(static fn ($node): string => $node->text()));
+
+        // The worker has not come to it yet.
+        self::mockTime('2026-08-01 11:01:00 UTC');
+        self::assertStringContainsString('12:00 PM, next refresh in a few minutes, every hour.', $info(''));
+
+        // A failed attempt moves the next fetch, not the last one.
+        $conference = self::entityManager()->getRepository(Conference::class)->find($conference->getId());
+        self::assertNotNull($conference);
+        $conference->recordImportAttempt(new \DateTimeImmutable('2026-08-01 11:01:00 UTC'));
+        self::entityManager()->flush();
+        self::assertStringContainsString('fetched at Aug 1, 2026, 12:00 PM, next refresh at Aug 1, 2026, 2:01 PM, every hour.', $info(''));
+
+        $conference = self::entityManager()->getRepository(Conference::class)->find($conference->getId());
+        self::assertNotNull($conference);
+        $conference->setRefreshInterval(360);
+        self::entityManager()->flush();
+        self::assertStringContainsString('next refresh at Aug 1, 2026, 7:01 PM, every 6 hours.', $info(''));
+
+        $conference = self::entityManager()->getRepository(Conference::class)->find($conference->getId());
+        self::assertNotNull($conference);
+        $conference->setRefreshInterval(null);
+        self::entityManager()->flush();
+        self::assertStringContainsString('fetched at Aug 1, 2026, 12:00 PM, no automatic updates.', $info(''));
     }
 
     public function testNowTab(): void

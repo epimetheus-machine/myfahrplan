@@ -1,0 +1,27 @@
+{#- Below every view: when the schedule was last fetched, when it will be again, and its version. The margins leave as much room above as below, with the padding of main. Variables: conference, now. -#}
+{% set minutes = conference.refreshInterval %}
+{% set next_import_at = conference.nextImportAt %}
+{% set import_due = conference.importDue(now) %}
+<div class="schedule-fetch-info fg-secondary text-xs text-center mt-5 mb-1">
+    <p class="mb-0">
+        {% if conference.lastSuccessfulImportAt -%}
+            <strong>{{ 'schedule.fetch.last'|trans }}</strong> {{ conference.lastSuccessfulImportAt|format_datetime('medium', 'short', timezone: conference.timeZone) }}
+        {%- else -%}
+            {{ 'schedule.fetch.none'|trans }}
+        {%- endif -%}
+        {%- if import_due or next_import_at -%}
+            , {% if import_due -%}
+                <strong>{{ 'schedule.fetch.next'|trans }}</strong> {{ 'schedule.fetch.due'|trans }}
+            {%- else -%}
+                <strong>{{ 'schedule.fetch.next_at'|trans }}</strong> {{ next_import_at|format_datetime('medium', 'short', timezone: conference.timeZone) }}
+            {%- endif -%}
+            {%- set unit = minutes % 1440 == 0 ? 'day' : (minutes % 60 == 0 ? 'hour' : 'minute') -%}
+            , {{ 'schedule.fetch.interval'|trans({unit: unit, count: minutes // {day: 1440, hour: 60, minute: 1}[unit]}) }}.
+        {%- else -%}
+            , {{ 'schedule.fetch.never'|trans }}.
+        {%- endif %}
+    </p>
+    {% if conference.scheduleVersion %}
+        <p class="text-break mt-1 mb-0"><strong>{{ 'schedule.fetch.version'|trans }}</strong> {{ conference.scheduleVersion }}</p>
+    {% endif %}
+</div>

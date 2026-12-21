@@ -1,0 +1,5 @@
+{#- On the New tab: done reviewing the new talks. Variables: conference, class. -#}
+<form class="text-center {{ class }}" method="post" action="{{ path('app_schedule_seen', {slug: conference.slug}) }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('schedule-seen') }}">
+    <button class="btn-sm btn-outline theme-primary" type="submit">{{ ux_icon('lucide:check-check', {'aria-hidden': 'true'}) }} {{ 'schedule.new.seen'|trans }}</button>
+</form>

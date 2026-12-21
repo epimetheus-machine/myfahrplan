@@ -242,12 +242,25 @@ class Conference
         $this->contentHash = $contentHash ?? $this->contentHash;
     }
 
+    /**
+     * When the next automatic import is due, which may have passed already;
+     * null without automatic imports, or before the first attempt.
+     */
+    public function getNextImportAt(): ?\DateTimeImmutable
+    {
+        if (!$this->active || null === $this->refreshInterval) {
+            return null;
+        }
+
+        return $this->lastImportAt?->modify(\sprintf('+%d minutes', $this->refreshInterval));
+    }
+
     public function isImportDue(\DateTimeImmutable $now): bool
     {
         if (!$this->active || null === $this->refreshInterval) {
             return false;
         }
 
-        return null === $this->lastImportAt || $this->lastImportAt->modify(\sprintf('+%d minutes', $this->refreshInterval)) <= $now;
+        return null === $this->lastImportAt || $this->getNextImportAt() <= $now;
     }
 }
