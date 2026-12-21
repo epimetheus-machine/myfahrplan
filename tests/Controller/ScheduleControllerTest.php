@@ -406,6 +406,35 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testFetchInfoBelowEachView(): void
+    {
+        self::mockTime('2026-08-01 10:00:00 UTC');
+        [$client, , $conference] = $this->setUpConference();
+        $info = static fn (string $query): string => preg_replace('/\s+/u', ' ', $client->request('GET', self::SCHEDULE.$query)->filter('main .schedule-fetch-info')->text()) ?? '';
+
+        self::mockTime('2026-08-01 10:30:00 UTC');
+        foreach (['', '?view=timeline', '?view=fahrplan', '?day=now&view=fahrplan', '?day=now', '?mark=marked', '?mark=new'] as $query) {
+            self::assertSame('Version: 1.0 Alpaca · Schedule fetched Aug 1, 2026, 12:00 PM · Next fetch Aug 1, 2026, 1:00 PM', $info($query), $query);
+        }
+
+        // The worker has not come to it yet.
+        self::mockTime('2026-08-01 11:01:00 UTC');
+        self::assertStringEndsWith(' · Next fetch in a few minutes', $info(''));
+
+        // A failed attempt moves the next fetch, not the last one.
+        $conference = self::entityManager()->getRepository(Conference::class)->find($conference->getId());
+        self::assertNotNull($conference);
+        $conference->recordImportAttempt(new \DateTimeImmutable('2026-08-01 11:01:00 UTC'));
+        self::entityManager()->flush();
+        self::assertStringEndsWith('fetched Aug 1, 2026, 12:00 PM · Next fetch Aug 1, 2026, 2:01 PM', $info(''));
+
+        $conference = self::entityManager()->getRepository(Conference::class)->find($conference->getId());
+        self::assertNotNull($conference);
+        $conference->setRefreshInterval(null);
+        self::entityManager()->flush();
+        self::assertStringEndsWith(' · Not fetched automatically', $info(''));
+    }
+
     public function testNowTab(): void
     {
         [$client] = $this->setUpConference();

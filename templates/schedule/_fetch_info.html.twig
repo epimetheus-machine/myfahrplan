@@ -1,0 +1,13 @@
+{#- Below every view: the schedule's version, when it was last fetched, and when it will be again. The times do not wrap, so narrow screens break between the parts. Variables: conference, now. -#}
+{% set next_import_at = conference.nextImportAt %}
+<p class="schedule-fetch-info fg-2 text-sm text-center mt-5 mb-0">
+    {%- if conference.scheduleVersion %}{{ 'schedule.fetch.version'|trans({version: conference.scheduleVersion}) }} · {% endif -%}
+    {%- if conference.lastSuccessfulImportAt %}<span class="text-nowrap">{{ 'schedule.fetch.last'|trans({date: conference.lastSuccessfulImportAt|format_datetime('medium', 'short', timezone: conference.timeZone)}) }}</span> · {% endif -%}
+    {%- if conference.importDue(now) -%}
+        <span class="text-nowrap">{{ 'schedule.fetch.due'|trans }}</span>
+    {%- elseif next_import_at -%}
+        <span class="text-nowrap">{{ 'schedule.fetch.next'|trans({date: next_import_at|format_datetime('medium', 'short', timezone: conference.timeZone)}) }}</span>
+    {%- else -%}
+        {{ 'schedule.fetch.never'|trans }}
+    {%- endif -%}
+</p>

@@ -180,6 +180,12 @@ schedule:
         more: Load more…
     no_room:
         intro: These talks have no room in the schedule yet, so the days leave them out unless you marked them.
+    fetch:
+        version: 'Version: {version}'
+        last: 'Schedule fetched {date}'
+        next: 'Next fetch {date}'
+        due: Next fetch in a few minutes
+        never: Not fetched automatically
     main_stages: Main stages only
     view:
         label: View
