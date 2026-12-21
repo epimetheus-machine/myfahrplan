@@ -184,7 +184,7 @@ final class TalkController extends AbstractController
             return $this->render('talk/_tags.html.twig', [
                 'talk' => $talk,
                 'tags' => $tags->findLabelsByUserAndTalk($user, $talk),
-                'tag_suggestions' => $tags->findLabelsByUser($user),
+                'tag_suggestions' => $tags->findLabelsByUser($user, $talk->getConference()),
             ]);
         }
 

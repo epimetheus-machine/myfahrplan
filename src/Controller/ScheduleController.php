@@ -147,7 +147,7 @@ final class ScheduleController extends AbstractController
             'mark' => $marks->findOneByUserAndTalk($user, $talk),
             'watch' => $watches->findOneByUserAndTalk($user, $talk),
             'tags' => $tags->findLabelsByUserAndTalk($user, $talk),
-            'tag_suggestions' => $tags->findLabelsByUser($user),
+            'tag_suggestions' => $tags->findLabelsByUser($user, $conference),
             'comments' => $comments->findVisibleOnTalk($user, $talk, $fellows),
             'group_marks' => $marks->findSharedOnTalk($fellows, $talk),
             'in_group' => $inGroup,

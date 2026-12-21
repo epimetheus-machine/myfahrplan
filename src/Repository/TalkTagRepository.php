@@ -36,25 +36,22 @@ class TalkTagRepository extends ServiceEntityRepository
     }
 
     /**
-     * All labels the user has used, for suggestions and filters.
+     * The labels the user has used at the conference, for suggestions and filters.
      *
      * @return list<string>
      */
-    public function findLabelsByUser(User $user, ?Conference $conference = null): array
+    public function findLabelsByUser(User $user, Conference $conference): array
     {
-        $queryBuilder = $this->createQueryBuilder('tag')
+        return $this->labels($this->createQueryBuilder('tag')
             ->select('DISTINCT tag.label, LOWER(tag.label) AS HIDDEN sortLabel')
+            ->join('tag.talk', 't')
             ->where('tag.user = :user')
+            ->andWhere('t.conference = :conference')
             ->setParameter('user', $user->getId(), 'uuid')
-            ->orderBy('sortLabel');
-
-        if (null !== $conference) {
-            $queryBuilder->join('tag.talk', 't')
-                ->andWhere('t.conference = :conference')
-                ->setParameter('conference', $conference->getId(), 'uuid');
-        }
-
-        return $this->labels($queryBuilder->getQuery()->getSingleColumnResult());
+            ->setParameter('conference', $conference->getId(), 'uuid')
+            ->orderBy('sortLabel')
+            ->getQuery()
+            ->getSingleColumnResult());
     }
 
     /**

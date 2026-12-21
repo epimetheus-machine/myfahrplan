@@ -9,6 +9,7 @@ use App\Entity\Room;
 use App\Entity\ScheduleSeen;
 use App\Entity\Talk;
 use App\Entity\TalkMark;
+use App\Entity\TalkTag;
 use App\Entity\TalkWatch;
 use App\Entity\User;
 use App\Entity\WatchKind;
@@ -842,6 +843,44 @@ final class ScheduleControllerTest extends WebTestCase
         $fragment = (string) $client->getResponse()->getContent();
         self::assertStringStartsWith('<div id="talk-tags"', trim($fragment));
         self::assertStringContainsString('hardware', $fragment);
+    }
+
+    public function testTagSuggestions(): void
+    {
+        [$client, $user, $conference] = $this->setUpConference();
+        ScheduleServer::queueFixture('example.xml', ['<acronym>excamp26</acronym>' => '<acronym>other26</acronym>']);
+        $other = self::getContainer()->get(ScheduleImporter::class)->createConference('https://schedule.example.org/other.xml', 60);
+
+        $talks = self::entityManager()->getRepository(Talk::class);
+        $rails = $talks->findOneBy(['conference' => $conference, 'title' => 'Mapping the Rails']);
+        $soldering = $talks->findOneBy(['conference' => $conference, 'title' => 'Soldering Workshop']);
+        $elsewhere = $talks->findOneBy(['conference' => $other, 'title' => 'Mapping the Rails']);
+        self::assertNotNull($rails);
+        self::assertNotNull($soldering);
+        self::assertNotNull($elsewhere);
+        $now = new \DateTimeImmutable();
+        foreach ([
+            new TalkTag($user, $rails, 'trains', $now),
+            new TalkTag($user, $soldering, 'trains', $now),
+            new TalkTag($user, $soldering, 'Hardware', $now),
+            new TalkTag($user, $elsewhere, 'other conference', $now),
+            new TalkTag(self::createUser('bob@example.org', 'Bob'), $rails, 'other user', $now),
+        ] as $tag) {
+            self::entityManager()->persist($tag);
+        }
+        self::entityManager()->flush();
+
+        $suggestions = static fn (Crawler $crawler): array => $crawler->filter('datalist#tag-suggestions option')->each(static fn ($node): string => (string) $node->attr('value'));
+
+        // The user's own tags at this conference, each once.
+        $crawler = $client->request('GET', self::OPENING);
+        self::assertSelectorExists('#tag-label[list="tag-suggestions"]');
+        self::assertSame(['Hardware', 'trains'], $suggestions($crawler));
+
+        // Also after an update with htmx, without the tags the talk has now.
+        $form = $crawler->selectButton('Add tag')->form(['label' => 'trains']);
+        $crawler = $client->request('POST', $form->getUri(), $form->getPhpValues(), server: ['HTTP_HX_REQUEST' => 'true']);
+        self::assertSame(['Hardware'], $suggestions($crawler));
     }
 
     public function testComments(): void
