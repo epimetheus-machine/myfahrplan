@@ -360,6 +360,8 @@
     }
 
     .talk-row .mark-avatars {
+        /* Taller than the line of text: without this, rows with avatars would be higher. */
+        margin-block: -0.25rem;
         margin-inline-start: 0.5rem;
     }
 
