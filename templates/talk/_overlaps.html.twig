@@ -19,9 +19,18 @@
                 <p class="text-sm mb-0">{{ 'talk.overlaps.count'|trans({count: overlap_timeline.overlaps|length}) }}</p>
             </div>
         </div>
-        <ul class="list-unstyled overlap-timeline mb-0">
+        <div class="overlap-timeline">
+        {#- Behind the rows: this talk's time and the lines of the time axis, whose labels are at the top. -#}
+        <svg class="overlap-axis" aria-hidden="true">
+            <rect x="{{ overlap_timeline.start }}%" width="{{ overlap_timeline.width }}%" height="100%"/>
+            {% for tick in overlap_timeline.ticks %}
+                <line x1="{{ tick.position }}%" x2="{{ tick.position }}%" y2="100%"/>
+                {#- Not where it would be cut off. #}
+                {% if tick.position < 90 %}<text x="{{ tick.position }}%" dx="4" y="16">{{ tick.time|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}</text>{% endif %}
+            {% endfor %}
+        </svg>
+        <ul class="list-unstyled mb-0">
             <li>
-                <svg class="overlap-band" aria-hidden="true"><rect x="{{ overlap_timeline.start }}%" width="{{ overlap_timeline.width }}%" height="100%"/></svg>
                 <p class="overlap-text"><span class="fw-semibold">{{ 'talk.overlaps.this_talk'|trans }}</span>
                     <span class="d-block fg-2 text-sm">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}–{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}{% if talk.room %} · {{ talk.room.name }}{% endif %}</span></p>
                 <svg class="overlap-bar" aria-hidden="true"><rect x="{{ overlap_timeline.start }}%" width="{{ overlap_timeline.width }}%" height="100%" rx="3"/></svg>
@@ -33,7 +42,6 @@
                 {% set color = 'fg-' ~ {attending: 'success', maybe: 'warning', watch_later: 'info'}[level] %}
                 {% set label = ('mark.' ~ level)|trans %}
                 <li>
-                    <svg class="overlap-band" aria-hidden="true"><rect x="{{ overlap_timeline.start }}%" width="{{ overlap_timeline.width }}%" height="100%"/></svg>
                     <div class="overlap-text">
                         <span class="overlap-mark {{ color }}" role="img" aria-label="{{ label }}" title="{{ label }}">{{ ux_icon('lucide:' ~ icon) }}</span>
                         <a class="fw-semibold" href="{{ path('app_talk', {slug: conference.slug, guid: other.guid}) }}" data-talk-dialog>{{ other.title }}</a>
@@ -47,5 +55,6 @@
                 </li>
             {% endfor %}
         </ul>
+        </div>
     </section>
 {% endif %}

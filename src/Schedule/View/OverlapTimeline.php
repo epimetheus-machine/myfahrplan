@@ -15,11 +15,16 @@ use App\Entity\TalkMark;
 final readonly class OverlapTimeline
 {
     private const int MIN_MARGIN = 30 * 60;
+    /** The time axis has a line at least every so many minutes, but not more than MAX_TICKS. */
+    private const array TICK_MINUTES = [15, 30, 60, 120, 240];
+    private const int MAX_TICKS = 6;
 
     /** @var list<TalkOverlap> */
     public array $overlaps;
     /** Whether the user can't make both: a talk to watch later is no reason to worry. */
     public bool $isConflict;
+    /** @var list<array{time: \DateTimeImmutable, position: float}> the lines of the time axis */
+    public array $ticks;
     /** Where the talk itself is, in percent of the timeline's width. */
     public float $start;
     public float $width;
@@ -55,7 +60,31 @@ final readonly class OverlapTimeline
 
         $this->overlaps = $overlaps;
         $this->isConflict = array_any($marks, static fn (TalkMark $mark): bool => MarkLevel::WatchLater !== $mark->getLevel());
+        $this->ticks = array_map(static fn (int $time): array => ['time' => new \DateTimeImmutable('@'.$time), 'position' => $percent($time)], self::tickTimes($from, $to, $talk->getConference()->getDateTimeZone()));
         $this->start = $percent($start);
         $this->width = $percent($end) - $percent($start);
+    }
+
+    /**
+     * Round times in the conference's time zone, from the first to the last.
+     *
+     * @return list<int>
+     */
+    private static function tickTimes(int $from, int $to, \DateTimeZone $timeZone): array
+    {
+        $offset = $timeZone->getOffset(new \DateTimeImmutable('@'.$from));
+        $times = [];
+        foreach (self::TICK_MINUTES as $minutes) {
+            $step = $minutes * 60;
+            $times = [];
+            for ($time = (int) ceil(($from + $offset) / $step) * $step - $offset; $time <= $to; $time += $step) {
+                $times[] = $time;
+            }
+            if (\count($times) <= self::MAX_TICKS) {
+                break;
+            }
+        }
+
+        return $times;
     }
 }
