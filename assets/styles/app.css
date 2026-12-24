@@ -363,6 +363,10 @@
         margin-inline-start: 0.5rem;
     }
 
+    /*
+     * The list renders the own avatar in every row, marked or not: a click on
+     * a mark button swaps only the form, so CSS shows and hides the avatar.
+     */
     .talk-row:has(.mark-form[data-mark="none"]) .own-mark {
         display: none;
     }
