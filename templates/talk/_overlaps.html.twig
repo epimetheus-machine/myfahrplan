@@ -40,10 +40,9 @@
                 {% set level = overlap.mark.level.value %}
                 {% set icon = {attending: 'circle-check', maybe: 'circle-help', watch_later: other.notRecorded ? 'video-off' : 'video'}[level] %}
                 {% set color = 'fg-' ~ {attending: 'success', maybe: 'warning', watch_later: 'info'}[level] %}
-                {% set label = ('mark.' ~ level)|trans %}
                 <li>
                     <div class="overlap-text">
-                        <span class="overlap-mark {{ color }}" role="img" aria-label="{{ label }}" title="{{ label }}">{{ ux_icon('lucide:' ~ icon) }}</span>
+                        <span class="overlap-mark {{ color }}">{{ ux_icon('lucide:' ~ icon) }} {{ ('mark.' ~ level)|trans }}</span>
                         <a class="fw-semibold" href="{{ path('app_talk', {slug: conference.slug, guid: other.guid}) }}" data-talk-dialog>{{ other.title }}</a>
                         <span class="d-block text-sm"><span class="fg-2"><time datetime="{{ other.startsAt|date('c') }}">{{ other.startsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}</time>–{{ other.endsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}
                             {%- if other.room %} · {{ other.room.name }}{% elseif other.location %} · {{ other.location }}{% endif %} · </span><span class="fw-semibold">{{ 'talk.overlaps.minutes'|trans({minutes: overlap.minutes}) }}</span></span>

@@ -769,7 +769,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextSame('h2#overlaps-heading', 'Parallel talks');
         self::assertSelectorTextContains('#overlaps', 'This talk overlaps with 2 other talks you marked.');
         self::assertSame(['All morning', 'Late overlap'], $crawler->filter('#overlaps a')->each(static fn (Crawler $node): string => $node->text()));
-        self::assertSame(['Watch later', 'Attending'], $crawler->filter('#overlaps .overlap-mark')->each(static fn (Crawler $node): string => (string) $node->attr('aria-label')));
+        self::assertSame(['Watch later', 'Attending'], $crawler->filter('#overlaps .overlap-mark')->each(static fn (Crawler $node): string => $node->text()));
         $rows = $crawler->filter('#overlaps li');
         self::assertSame('This talk 10:00–10:30 · Hall A', $rows->eq(0)->text());
         self::assertStringContainsString('08:00–12:00 · 30 min overlap', $rows->eq(1)->text());

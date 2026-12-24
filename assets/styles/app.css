@@ -259,6 +259,12 @@
         padding-inline: 0.5rem;
     }
 
+    .overlap-mark {
+        margin-inline-end: 0.25rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
     .overlap-mark svg {
         vertical-align: -0.25em;
     }
