@@ -255,8 +255,20 @@
 
     .overlap-text {
         position: relative;
-        margin-bottom: 0.375rem;
-        padding-inline: 0.5rem;
+        display: flex;
+        margin-bottom: 0.25rem;
+        font-size: 0.8125rem;
+        line-height: 1.4;
+    }
+
+    .overlap-text>svg {
+        flex-shrink: 0;
+    }
+
+    .overlap-text>div {
+        flex: 1;
+        min-width: 0;
+        padding-inline: 0.375rem;
     }
 
     .overlap-mark {
@@ -266,6 +278,8 @@
     }
 
     .overlap-mark svg {
+        width: 1.25em;
+        height: 1.25em;
         vertical-align: -0.25em;
     }
 

@@ -31,8 +31,13 @@
         </svg>
         <ul class="list-unstyled mb-0">
             <li>
-                <p class="overlap-text"><span class="fw-semibold">{{ 'talk.overlaps.this_talk'|trans }}</span>
-                    <span class="d-block fg-2 text-sm">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}–{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}{% if talk.room %} · {{ talk.room.name }}{% endif %}</span></p>
+                <div class="overlap-text">
+                    <svg width="{{ overlap_timeline.start }}%" height="1" aria-hidden="true"></svg>
+                    <div>
+                        <span class="fw-semibold">{{ 'talk.overlaps.this_talk'|trans }}</span>
+                        <span class="d-block fg-2">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}–{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}{% if talk.room %} · {{ talk.room.name }}{% endif %}</span>
+                    </div>
+                </div>
                 <svg class="overlap-bar" aria-hidden="true"><rect x="{{ overlap_timeline.start }}%" width="{{ overlap_timeline.width }}%" height="100%" rx="3"/></svg>
             </li>
             {% for overlap in overlap_timeline.overlaps %}
@@ -41,11 +46,15 @@
                 {% set icon = {attending: 'circle-check', maybe: 'circle-help', watch_later: other.notRecorded ? 'video-off' : 'video'}[level] %}
                 {% set color = 'fg-' ~ {attending: 'success', maybe: 'warning', watch_later: 'info'}[level] %}
                 <li>
+                    {#- An empty image as wide as the space before the bar moves the text to its start. #}
                     <div class="overlap-text">
+                        <svg width="{{ overlap.start }}%" height="1" aria-hidden="true"></svg>
+                        <div>
                         <span class="overlap-mark {{ color }}">{{ ux_icon('lucide:' ~ icon) }} {{ ('mark.' ~ level)|trans }}</span>
                         <a class="fw-semibold" href="{{ path('app_talk', {slug: conference.slug, guid: other.guid}) }}" data-talk-dialog>{{ other.title }}</a>
-                        <span class="d-block text-sm"><span class="fg-2"><time datetime="{{ other.startsAt|date('c') }}">{{ other.startsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}</time>–{{ other.endsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}
+                        <span class="d-block"><span class="fg-2"><time datetime="{{ other.startsAt|date('c') }}">{{ other.startsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}</time>–{{ other.endsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}
                             {%- if other.room %} · {{ other.room.name }}{% elseif other.location %} · {{ other.location }}{% endif %} · </span><span class="fw-semibold">{{ 'talk.overlaps.minutes'|trans({minutes: overlap.minutes}) }}</span></span>
+                        </div>
                     </div>
                     <svg class="overlap-bar {{ color }}" aria-hidden="true">
                         <rect class="overlap-bar-rest" x="{{ overlap.start }}%" width="{{ overlap.width }}%" height="100%" rx="3"/>
