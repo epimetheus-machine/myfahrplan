@@ -18,6 +18,7 @@ use App\Repository\TalkRepository;
 use App\Repository\TalkTagRepository;
 use App\Repository\TalkWatchRepository;
 use App\Schedule\View\Fahrplan\FahrplanBuilder;
+use App\Schedule\View\OverlapTimeline;
 use App\Schedule\View\ScheduleFilter;
 use App\Schedule\View\ScheduleViewBuilder;
 use App\Schedule\View\TimelineBuilder;
@@ -134,6 +135,7 @@ final class ScheduleController extends AbstractController
                 'in_group' => $inGroup,
                 'favorite_ids' => $favorites->findIdentityIdsByUser($user),
                 'levels' => MarkLevel::cases(),
+                'overlap_timeline' => new OverlapTimeline($talk, $marks->findOverlapping($user, $talk)),
             ]);
             $response->setVary('HX-Request', false);
 
@@ -157,6 +159,7 @@ final class ScheduleController extends AbstractController
                 'can_share' => $inGroup,
             ]),
             'levels' => MarkLevel::cases(),
+            'overlap_timeline' => new OverlapTimeline($talk, $marks->findOverlapping($user, $talk)),
             'max_comment_length' => TalkComment::MAX_LENGTH,
             'changes' => $changes->findByTalk($talk),
         ]);

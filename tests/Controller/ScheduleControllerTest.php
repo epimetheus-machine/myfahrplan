@@ -12,6 +12,7 @@ use App\Entity\TalkMark;
 use App\Entity\TalkWatch;
 use App\Entity\User;
 use App\Entity\WatchKind;
+use App\Schedule\Model\ParsedTalk;
 use App\Schedule\ScheduleImporter;
 use App\Tests\AccountFactoryTrait;
 use App\Tests\Schedule\ScheduleServer;
@@ -19,6 +20,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Uid\Uuid;
 
 final class ScheduleControllerTest extends WebTestCase
 {
@@ -738,6 +740,54 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorExists('#comments');
     }
 
+    public function testOverlapsWithMarkedTalks(): void
+    {
+        [$client, $user, $conference] = $this->setUpConference();
+        $hallB = self::entityManager()->getRepository(Room::class)->findOneBy(['name' => 'Hall B']);
+        self::assertNotNull($hallB);
+
+        // The opening is from 10:00 to 10:30. Next to it is not an overlap, and only the user's own marks count.
+        $this->addTalk($conference, 'Ends before', '09:30', 30, $hallB, $user);
+        $this->addTalk($conference, 'Starts after', '10:30', 30, $hallB, $user);
+        $this->addTalk($conference, 'Not marked', '10:00', 30, $hallB);
+        $this->addTalk($conference, 'Marked by others', '10:00', 30, $hallB, self::createUser('bob@example.org', 'Bob'));
+        $this->addTalk($conference, 'Cancelled', '10:00', 30, $hallB, $user)->cancel(new \DateTimeImmutable());
+        self::entityManager()->flush();
+        $client->request('GET', self::OPENING);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('#overlaps');
+
+        // A talk to watch later is only an info, others are a warning.
+        $this->addTalk($conference, 'All morning', '08:00', 240, null, $user, MarkLevel::WatchLater);
+        $client->request('GET', self::OPENING);
+        self::assertSelectorExists('#overlaps.theme-info');
+        self::assertSelectorTextContains('#overlaps', 'This talk overlaps with another talk you marked.');
+        $this->addTalk($conference, 'Late overlap', '10:20', 40, $hallB, $user, MarkLevel::Attending);
+
+        $crawler = $client->request('GET', self::OPENING);
+        self::assertSelectorExists('#overlaps.theme-warning');
+        self::assertSelectorTextSame('h2#overlaps-heading', 'Parallel talks');
+        self::assertSelectorTextContains('#overlaps', 'This talk overlaps with 2 other talks you marked.');
+        self::assertSame(['All morning', 'Late overlap'], $crawler->filter('#overlaps a')->each(static fn (Crawler $node): string => $node->text()));
+        self::assertSame(['Watch later', 'Attending'], $crawler->filter('#overlaps .overlap-mark')->each(static fn (Crawler $node): string => $node->text()));
+        $rows = $crawler->filter('#overlaps li');
+        self::assertSame('This talk 10:00–10:30 · Hall A', $rows->eq(0)->text());
+        self::assertStringContainsString('08:00–12:00 · 30 min overlap', $rows->eq(1)->text());
+        self::assertStringContainsString('10:20–11:00 · 10 min overlap · Hall B', $rows->eq(2)->text());
+        // The time axis is from 9:30 to 11:00, not the whole morning.
+        self::assertSame(['09:30', '10:00', '10:30'], $crawler->filter('.overlap-axis text')->each(static fn (Crawler $node): string => $node->text()));
+        $bars = $rows->eq(2)->filter('.overlap-bar rect');
+        self::assertSame(['55.556%', '44.444%'], [$bars->eq(0)->attr('x'), $bars->eq(0)->attr('width')]);
+        self::assertSame(['55.556%', '11.111%'], [$bars->eq(1)->attr('x'), $bars->eq(1)->attr('width')]);
+        self::assertSame('100%', $rows->eq(1)->filter('.overlap-bar-rest')->attr('width'));
+
+        // The dialog has them too, and their links open in it.
+        $client->request('GET', self::OPENING, server: ['HTTP_HX_REQUEST' => 'true']);
+        $dialog = new Crawler((string) $client->getResponse()->getContent());
+        self::assertCount(1, $dialog->filter('h3#overlaps-heading'));
+        self::assertCount(2, $dialog->filter('#overlaps a[data-talk-dialog]'));
+    }
+
     public function testMarkRequiresCsrfToken(): void
     {
         [$client] = $this->setUpConference();
@@ -1043,6 +1093,30 @@ final class ScheduleControllerTest extends WebTestCase
         $conference = self::getContainer()->get(ScheduleImporter::class)->createConference(ScheduleServer::URL, 60);
 
         return [$client, $user, $conference];
+    }
+
+    /**
+     * Adds a talk on the first day of the conference, optionally with a mark.
+     */
+    private function addTalk(Conference $conference, string $title, string $time, int $minutes, ?Room $room, ?User $user = null, MarkLevel $level = MarkLevel::Maybe): Talk
+    {
+        $now = new \DateTimeImmutable();
+        $entityManager = self::entityManager();
+        $conference = $entityManager->getReference(Conference::class, $conference->getId());
+        self::assertNotNull($conference);
+        $room = null === $room ? null : $entityManager->getReference(Room::class, $room->getId());
+        $parsed = new ParsedTalk(Uuid::v4(), $title, new \DateTimeImmutable('2026-08-14T'.$time.':00+02:00'), $minutes);
+        $talk = new Talk($conference, $parsed->guid, $now);
+        $talk->update($parsed, $room, []);
+        $entityManager->persist($talk);
+        if (null !== $user) {
+            $user = $entityManager->getReference(User::class, $user->getId());
+            self::assertNotNull($user);
+            $entityManager->persist(new TalkMark($user, $talk, $level, $now));
+        }
+        $entityManager->flush();
+
+        return $talk;
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Entity\Conference;
 use App\Entity\MarkLevel;
 use App\Entity\Talk;
 use App\Entity\TalkMark;
+use App\Entity\TalkState;
 use App\Entity\User;
 use App\Entity\Visibility;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -49,6 +50,44 @@ class TalkMarkRepository extends ServiceEntityRepository
         }
 
         return $indexed;
+    }
+
+    /**
+     * The user's marks on other scheduled talks of the conference that overlap
+     * with a talk, in schedule order. Talks that end when it starts, or start
+     * when it ends, don't; nothing overlaps with a cancelled talk.
+     *
+     * @return list<TalkMark>
+     */
+    public function findOverlapping(User $user, Talk $talk): array
+    {
+        if ($talk->isCancelled()) {
+            return [];
+        }
+
+        /** @var list<TalkMark> $marks */
+        $marks = $this->createQueryBuilder('m')
+            ->join('m.talk', 't')->addSelect('t')
+            ->leftJoin('t.room', 'r')->addSelect('r')
+            ->where('m.user = :user')
+            ->andWhere('t.conference = :conference')
+            ->andWhere('t.id <> :talk')
+            ->andWhere('t.state = :state')
+            ->andWhere('t.startsAt < :end')
+            ->andWhere("DATE_ADD(t.startsAt, t.durationMinutes, 'MINUTE') > :start")
+            ->setParameter('user', $user->getId(), 'uuid')
+            ->setParameter('conference', $talk->getConference()->getId(), 'uuid')
+            ->setParameter('talk', $talk->getId(), 'uuid')
+            ->setParameter('state', TalkState::Scheduled)
+            ->setParameter('start', $talk->getStartsAt(), 'datetimetz_immutable')
+            ->setParameter('end', $talk->getEndsAt(), 'datetimetz_immutable')
+            ->orderBy('t.startsAt', 'ASC')
+            ->addOrderBy('r.position', 'ASC')
+            ->addOrderBy('t.title', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $marks;
     }
 
     /**

@@ -256,6 +256,11 @@ talk:
         type: Change
         fields: Fields
         data: Data
+    overlaps:
+        title: Parallel talks
+        count: 'This talk overlaps with {count, plural, one {another talk} other {# other talks}} you marked.'
+        this_talk: This talk
+        minutes: '{minutes} min overlap'
     groups:
         title: Your groups
         none: No one from your groups has shared a mark on this talk yet.
