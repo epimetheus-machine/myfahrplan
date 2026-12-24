@@ -193,9 +193,31 @@
     }
 
     /* The marked talks that overlap with a talk (talk/_overlaps.html.twig). Rows without gaps, so the band is continuous. */
-    .overlap-timeline {
-        max-width: 40rem;
-        border-block: 1px solid var(--bs-border-color);
+    .overlap-panel {
+        max-width: 48rem;
+        overflow: hidden;
+        border: 1px solid var(--bs-theme-border);
+        border-radius: var(--bs-radius-7);
+    }
+
+    /* Like Bootstrap's alert, as the heading of the panel. */
+    .overlap-head {
+        display: flex;
+        gap: 0.5rem;
+        padding: 0.5rem 0.75rem;
+        color: var(--bs-theme-fg);
+        background-color: var(--bs-theme-bg-subtle);
+        border-bottom: 1px solid var(--bs-theme-border);
+    }
+
+    /* The links in the panel keep their color. */
+    .overlap-panel>:not(.overlap-head) {
+        --bs-theme-fg: initial;
+    }
+
+    .overlap-head>svg {
+        flex-shrink: 0;
+        margin-top: 0.125rem;
     }
 
     .overlap-timeline li {

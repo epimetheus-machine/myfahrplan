@@ -5,14 +5,18 @@
  # The bars are SVG: attributes can place them, while style attributes are not
  # allowed, nor style elements in what htmx loads into the talk dialog. There,
  # the links open in the dialog (see app.js).
+ # It warns if the user wants to attend one of them (maybe), else it informs.
  # Variables: conference, talk, overlap_timeline, heading_level (default 2).
  #}
 {% if overlap_timeline.overlaps is not empty %}
     {% set h = 'h' ~ heading_level|default(2) %}
     {% set time_zone = conference.timeZone %}
-    <section class="mb-4" id="overlaps" aria-labelledby="overlaps-heading">
-        <{{ h }} class="text-lg mb-2" id="overlaps-heading">{{ 'talk.overlaps.title'|trans }}</{{ h }}>
-        <ul class="list-unstyled overlap-timeline">
+    <section class="overlap-panel {{ overlap_timeline.isConflict ? 'theme-warning' : 'theme-info' }} mb-4" id="overlaps" aria-labelledby="overlaps-heading">
+        <div class="overlap-head">
+            {{ ux_icon(overlap_timeline.isConflict ? 'lucide:triangle-alert' : 'lucide:info') }}
+            <{{ h }} class="text-lg mb-0" id="overlaps-heading">{{ 'talk.overlaps.title'|trans }}</{{ h }}>
+        </div>
+        <ul class="list-unstyled overlap-timeline mb-0">
             <li>
                 <svg class="overlap-band" aria-hidden="true"><rect x="{{ overlap_timeline.start }}%" width="{{ overlap_timeline.width }}%" height="100%"/></svg>
                 <p class="overlap-text"><span class="fw-semibold">{{ 'talk.overlaps.this_talk'|trans }}</span>

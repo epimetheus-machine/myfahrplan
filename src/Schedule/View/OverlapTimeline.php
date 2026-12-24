@@ -2,6 +2,7 @@
 
 namespace App\Schedule\View;
 
+use App\Entity\MarkLevel;
 use App\Entity\Talk;
 use App\Entity\TalkMark;
 
@@ -17,6 +18,8 @@ final readonly class OverlapTimeline
 
     /** @var list<TalkOverlap> */
     public array $overlaps;
+    /** Whether the user can't make both: a talk to watch later is no reason to worry. */
+    public bool $isConflict;
     /** Where the talk itself is, in percent of the timeline's width. */
     public float $start;
     public float $width;
@@ -51,6 +54,7 @@ final readonly class OverlapTimeline
         }
 
         $this->overlaps = $overlaps;
+        $this->isConflict = array_any($marks, static fn (TalkMark $mark): bool => MarkLevel::WatchLater !== $mark->getLevel());
         $this->start = $percent($start);
         $this->width = $percent($end) - $percent($start);
     }
