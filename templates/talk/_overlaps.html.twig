@@ -14,7 +14,10 @@
     <section class="overlap-panel {{ overlap_timeline.isConflict ? 'theme-warning' : 'theme-info' }} mb-4" id="overlaps" aria-labelledby="overlaps-heading">
         <div class="overlap-head">
             {{ ux_icon(overlap_timeline.isConflict ? 'lucide:triangle-alert' : 'lucide:info') }}
-            <{{ h }} class="text-lg mb-0" id="overlaps-heading">{{ 'talk.overlaps.title'|trans }}</{{ h }}>
+            <div>
+                <{{ h }} class="text-lg mb-0" id="overlaps-heading">{{ 'talk.overlaps.title'|trans }}</{{ h }}>
+                <p class="text-sm mb-0">{{ 'talk.overlaps.count'|trans({count: overlap_timeline.overlaps|length}) }}</p>
+            </div>
         </div>
         <ul class="list-unstyled overlap-timeline mb-0">
             <li>

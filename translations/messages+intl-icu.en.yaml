@@ -257,7 +257,8 @@ talk:
         fields: Fields
         data: Data
     overlaps:
-        title: Overlaps with your marked talks
+        title: Parallel talks
+        count: 'This talk overlaps with {count, plural, one {another talk} other {# other talks}} you marked.'
         this_talk: This talk
         minutes: '{minutes} min overlap'
     groups:
