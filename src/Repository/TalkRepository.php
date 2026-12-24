@@ -70,6 +70,36 @@ class TalkRepository extends ServiceEntityRepository
     }
 
     /**
+     * The other scheduled talks of the conference that overlap with a talk, in
+     * schedule order. Talks that end when it starts, or start when it ends, don't.
+     *
+     * @return list<Talk>
+     */
+    public function findConcurrent(Talk $talk): array
+    {
+        /** @var list<Talk> $talks */
+        $talks = $this->createQueryBuilder('t')
+            ->leftJoin('t.room', 'r')->addSelect('r')
+            ->where('t.conference = :conference')
+            ->andWhere('t.id <> :talk')
+            ->andWhere('t.state = :state')
+            ->andWhere('t.startsAt < :end')
+            ->andWhere("DATE_ADD(t.startsAt, t.durationMinutes, 'MINUTE') > :start")
+            ->setParameter('conference', $talk->getConference()->getId(), 'uuid')
+            ->setParameter('talk', $talk->getId(), 'uuid')
+            ->setParameter('state', TalkState::Scheduled)
+            ->setParameter('start', $talk->getStartsAt(), 'datetimetz_immutable')
+            ->setParameter('end', $talk->getEndsAt(), 'datetimetz_immutable')
+            ->orderBy('t.startsAt', 'ASC')
+            ->addOrderBy('r.position', 'ASC')
+            ->addOrderBy('t.title', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $talks;
+    }
+
+    /**
      * The conference's talks with one of these guids or pretalx codes, in
      * order of their start.
      *

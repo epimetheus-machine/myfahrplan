@@ -184,12 +184,27 @@
     }
 
     .speaker-talks li+li,
-    .speaker-list li+li {
+    .speaker-list li+li,
+    .concurrent-talks li+li {
         margin-top: 0.5rem;
     }
 
     .speaker-talks .is-cancelled>a {
         text-decoration: line-through;
+    }
+
+    /* What else runs during a talk: the mark's icon on the line of the title. */
+    .concurrent-talks li {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .concurrent-mark {
+        flex-shrink: 0;
+    }
+
+    .concurrent-mark svg {
+        vertical-align: -0.25em;
     }
 
     .nav-notifications .badge {

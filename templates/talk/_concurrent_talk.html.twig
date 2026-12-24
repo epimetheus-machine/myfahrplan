@@ -1,0 +1,19 @@
+{#
+ # A talk in the list of concurrent talks. In the talk dialog, its link opens
+ # it in the dialog (see app.js).
+ # Variables: conference, talk, level (the value of the user's mark, or null).
+ #}
+<li>
+    {% if level %}
+        {% set icon = {attending: 'circle-check', maybe: 'circle-help', watch_later: talk.notRecorded ? 'video-off' : 'video'}[level] %}
+        {% set label = ('mark.' ~ level)|trans %}
+        <span class="concurrent-mark fg-{{ {attending: 'success', maybe: 'warning', watch_later: 'info'}[level] }}" role="img" aria-label="{{ label }}" title="{{ label }}">{{ ux_icon('lucide:' ~ icon) }}</span>
+    {% endif %}
+    <div>
+        <a class="fw-semibold" href="{{ path('app_talk', {slug: conference.slug, guid: talk.guid}) }}" data-talk-dialog>{{ talk.title }}</a>
+        <span class="d-block fg-2 text-sm">
+            <time datetime="{{ talk.startsAt|date('c') }}">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}–{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time>
+            {%- if talk.room %} · {{ talk.room.name }}{% elseif talk.location %} · {{ talk.location }}{% endif %}
+        </span>
+    </div>
+</li>

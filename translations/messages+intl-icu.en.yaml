@@ -256,6 +256,11 @@ talk:
         type: Change
         fields: Fields
         data: Data
+    concurrent:
+        title: At the same time
+        main_stages: 'Main stages ({count})'
+        other_rooms: 'Other rooms ({count})'
+        others: 'Other talks ({count})'
     groups:
         title: Your groups
         none: No one from your groups has shared a mark on this talk yet.

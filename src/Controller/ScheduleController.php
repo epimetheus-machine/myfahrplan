@@ -17,6 +17,7 @@ use App\Repository\TalkMarkRepository;
 use App\Repository\TalkRepository;
 use App\Repository\TalkTagRepository;
 use App\Repository\TalkWatchRepository;
+use App\Schedule\View\ConcurrentTalksFinder;
 use App\Schedule\View\Fahrplan\FahrplanBuilder;
 use App\Schedule\View\ScheduleFilter;
 use App\Schedule\View\ScheduleViewBuilder;
@@ -115,6 +116,7 @@ final class ScheduleController extends AbstractController
         GroupMembershipRepository $memberships,
         SpeakerFavoriteRepository $favorites,
         TalkChangeRepository $changes,
+        ConcurrentTalksFinder $concurrentTalks,
         ClockInterface $clock,
         Request $request,
     ): Response {
@@ -134,6 +136,7 @@ final class ScheduleController extends AbstractController
                 'in_group' => $inGroup,
                 'favorite_ids' => $favorites->findIdentityIdsByUser($user),
                 'levels' => MarkLevel::cases(),
+                'concurrent' => $concurrentTalks->find($talk, $user),
             ]);
             $response->setVary('HX-Request', false);
 
@@ -157,6 +160,7 @@ final class ScheduleController extends AbstractController
                 'can_share' => $inGroup,
             ]),
             'levels' => MarkLevel::cases(),
+            'concurrent' => $concurrentTalks->find($talk, $user),
             'max_comment_length' => TalkComment::MAX_LENGTH,
             'changes' => $changes->findByTalk($talk),
         ]);

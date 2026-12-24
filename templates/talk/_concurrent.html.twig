@@ -1,0 +1,36 @@
+{#
+ # What else runs during the talk: the user's marked talks are always shown,
+ # as they conflict with it; all others are folded away, as large conferences
+ # have dozens at once.
+ # Variables: conference, concurrent (ConcurrentTalks), heading_level (default
+ # 2), marked_only (default false: whether to leave out the other talks).
+ #}
+{% set marked_only = marked_only|default(false) %}
+{% if marked_only ? concurrent.marked is not empty : not concurrent.empty %}
+    {% set h = 'h' ~ heading_level|default(2) %}
+    <section class="mb-4" id="concurrent" aria-labelledby="concurrent-heading">
+        <{{ h }} class="text-lg mb-2" id="concurrent-heading">{{ 'talk.concurrent.title'|trans }}</{{ h }}>
+        {% if concurrent.marked is not empty %}
+            <ul class="list-unstyled concurrent-talks concurrent-marked">
+                {% for mark in concurrent.marked %}
+                    {{ include('talk/_concurrent_talk.html.twig', {talk: mark.talk, level: mark.level.value}) }}
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if not marked_only %}
+            {% for group in [
+                {talks: concurrent.mainStages, label: 'talk.concurrent.main_stages'},
+                {talks: concurrent.others, label: concurrent.hasMainStages ? 'talk.concurrent.other_rooms' : 'talk.concurrent.others'},
+            ]|filter(group => group.talks is not empty) %}
+                <details class="concurrent-others">
+                    <summary>{{ group.label|trans({count: group.talks|length}) }}</summary>
+                    <ul class="list-unstyled concurrent-talks mt-2">
+                        {% for other in group.talks %}
+                            {{ include('talk/_concurrent_talk.html.twig', {talk: other, level: null}) }}
+                        {% endfor %}
+                    </ul>
+                </details>
+            {% endfor %}
+        {% endif %}
+    </section>
+{% endif %}

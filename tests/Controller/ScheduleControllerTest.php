@@ -12,6 +12,8 @@ use App\Entity\TalkMark;
 use App\Entity\TalkWatch;
 use App\Entity\User;
 use App\Entity\WatchKind;
+use App\Repository\TalkRepository;
+use App\Schedule\Model\ParsedTalk;
 use App\Schedule\ScheduleImporter;
 use App\Tests\AccountFactoryTrait;
 use App\Tests\Schedule\ScheduleServer;
@@ -19,6 +21,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Uid\Uuid;
 
 final class ScheduleControllerTest extends WebTestCase
 {
@@ -738,6 +741,67 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorExists('#comments');
     }
 
+    public function testConcurrentTalks(): void
+    {
+        [$client, $user, $conference] = $this->setUpConference();
+        $rooms = self::entityManager()->getRepository(Room::class);
+        $hallA = $rooms->findOneBy(['name' => 'Hall A']);
+        $hallB = $rooms->findOneBy(['name' => 'Hall B']);
+        self::assertNotNull($hallA);
+        self::assertNotNull($hallB);
+
+        // Nothing else runs during the opening, 10:00 to 10:30.
+        $client->request('GET', self::OPENING);
+        self::assertSelectorNotExists('#concurrent');
+
+        // Next to each other is not at the same time.
+        $this->addTalk($conference, 'Ends before', '09:30', 30, $hallB);
+        $this->addTalk($conference, 'Starts after', '10:30', 30, $hallB);
+        $this->addTalk($conference, 'Late overlap', '10:25', 30, $hallB);
+        $this->addTalk($conference, 'All morning', '08:00', 240, $hallB);
+        $this->addTalk($conference, 'Nowhere', '10:00', 30, null);
+        $this->addTalk($conference, 'Gone', '10:00', 30, $hallB)->cancel(new \DateTimeImmutable());
+        self::entityManager()->flush();
+
+        // Without marks, all are folded away; there are no main stages to tell apart.
+        $crawler = $client->request('GET', self::OPENING);
+        self::assertSelectorNotExists('.concurrent-marked');
+        self::assertSame(['Other talks (2)'], $crawler->filter('details.concurrent-others:not([open]) summary')->each(static fn (Crawler $node): string => $node->text()));
+        self::assertSame(['All morning', 'Late overlap'], $this->linkTexts($crawler, '.concurrent-others a'));
+        self::assertSelectorTextContains('.concurrent-others li', '08:00–12:00 · Hall B');
+        self::assertCount(0, $this->requestDialog($client, self::OPENING)->filter('#concurrent'));
+
+        // Marked talks show without interaction, by level, also without a room; those of others do not count.
+        $this->addTalk($conference, 'Later choice', '10:00', 30, $hallB, $user, MarkLevel::WatchLater);
+        $this->addTalk($conference, 'Second choice', '10:00', 30, null, $user, MarkLevel::Maybe);
+        $this->addTalk($conference, 'First choice', '10:10', 30, $hallB, $user, MarkLevel::Attending);
+        $this->addTalk($conference, 'Main act', '10:00', 30, $hallA, self::createUser('bob@example.org', 'Bob'), MarkLevel::Attending);
+        $hallA = self::entityManager()->find(Room::class, $hallA->getId());
+        self::assertNotNull($hallA);
+        $hallA->setMainStage(true);
+        self::entityManager()->flush();
+
+        $crawler = $client->request('GET', self::OPENING);
+        self::assertSelectorTextSame('#concurrent-heading', 'At the same time');
+        self::assertSame(['First choice', 'Second choice', 'Later choice'], $this->linkTexts($crawler, '.concurrent-marked a'));
+        self::assertSame(['Attending', 'Maybe', 'Watch later'], $crawler->filter('.concurrent-marked .concurrent-mark')->each(static fn (Crawler $node): string => (string) $node->attr('aria-label')));
+        // The others, the main stages apart.
+        self::assertSame(['Main stages (1)', 'Other rooms (2)'], $crawler->filter('.concurrent-others summary')->each(static fn (Crawler $node): string => $node->text()));
+        self::assertSame(['Main act', 'All morning', 'Late overlap'], $this->linkTexts($crawler, '.concurrent-others a'));
+
+        // Whatever time zone a talk's times are in, e.g. right after an import.
+        $added = $this->addTalk($conference, 'Just added', '10:00', 30, $hallB);
+        $titles = array_map(static fn (Talk $talk): string => $talk->getTitle(), self::getContainer()->get(TalkRepository::class)->findConcurrent($added));
+        self::assertContains('Opening Ceremony', $titles);
+        self::assertNotContains('Starts after', $titles);
+
+        // The dialog has only the marked ones, which open in it.
+        $dialog = $this->requestDialog($client, self::OPENING);
+        self::assertSame(['First choice', 'Second choice', 'Later choice'], $this->linkTexts($dialog, '#concurrent a[data-talk-dialog]'));
+        self::assertCount(0, $dialog->filter('.concurrent-others'));
+        self::assertCount(1, $dialog->filter('h3#concurrent-heading'));
+    }
+
     public function testMarkRequiresCsrfToken(): void
     {
         [$client] = $this->setUpConference();
@@ -1043,6 +1107,46 @@ final class ScheduleControllerTest extends WebTestCase
         $conference = self::getContainer()->get(ScheduleImporter::class)->createConference(ScheduleServer::URL, 60);
 
         return [$client, $user, $conference];
+    }
+
+    /**
+     * Adds a talk on the first day of the conference, optionally with a mark.
+     */
+    private function addTalk(Conference $conference, string $title, string $time, int $minutes, ?Room $room, ?User $user = null, MarkLevel $level = MarkLevel::Maybe): Talk
+    {
+        $now = new \DateTimeImmutable();
+        $entityManager = self::entityManager();
+        $conference = $entityManager->getReference(Conference::class, $conference->getId());
+        self::assertNotNull($conference);
+        $room = null === $room ? null : $entityManager->getReference(Room::class, $room->getId());
+        $parsed = new ParsedTalk(Uuid::v4(), $title, new \DateTimeImmutable('2026-08-14T'.$time.':00+02:00'), $minutes);
+        $talk = new Talk($conference, $parsed->guid, $now);
+        $talk->update($parsed, $room, []);
+        $entityManager->persist($talk);
+        if (null !== $user) {
+            $user = $entityManager->getReference(User::class, $user->getId());
+            self::assertNotNull($user);
+            $entityManager->persist(new TalkMark($user, $talk, $level, $now));
+        }
+        $entityManager->flush();
+
+        return $talk;
+    }
+
+    private function requestDialog(KernelBrowser $client, string $url): Crawler
+    {
+        $client->request('GET', $url, server: ['HTTP_HX_REQUEST' => 'true']);
+        self::assertResponseIsSuccessful();
+
+        return new Crawler((string) $client->getResponse()->getContent(), 'http://localhost'.$url);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function linkTexts(Crawler $crawler, string $selector): array
+    {
+        return $crawler->filter($selector)->each(static fn (Crawler $node): string => $node->text());
     }
 
     /**

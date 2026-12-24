@@ -93,7 +93,10 @@ document.addEventListener('click', (event) => {
         return;
     }
     event.preventDefault();
-    opener = link;
+    // A link in the dialog replaces its content: it still closes to where it was opened.
+    if (!dialog.contains(link)) {
+        opener = link;
+    }
     htmx.ajax('GET', link.href, { source: link, target: dialog, swap: 'innerHTML' });
 });
 
@@ -105,6 +108,12 @@ document.addEventListener('htmx:afterSwap', (event) => {
 
     // The talk was loaded: show it, with the focus returning to the link on close.
     if (event.detail.target === dialog) {
+        // Already open: the link to this talk was in the dialog and is gone, so its focus moves to the top.
+        if (dialog.open) {
+            dialog.querySelector('.btn-close')?.focus();
+
+            return;
+        }
         Dialog.getOrCreateInstance(dialog).show(event.detail.requestConfig?.elt);
 
         return;
@@ -126,9 +135,9 @@ document.addEventListener('htmx:afterSwap', (event) => {
 // After such an update, the link that opened the dialog has been replaced:
 // give the focus to the new one when the dialog closes.
 document.addEventListener('hidden.bs.dialog', (event) => {
-    const talkId = event.target.querySelector('[data-talk-id]')?.dataset.talkId;
-    if (talkId && opener && !opener.isConnected) {
-        document.querySelector(`#talk-${talkId} a[data-talk-dialog], #tl-${talkId} a[data-talk-dialog]`)?.focus();
+    if (event.target.id === 'talk-dialog' && opener && !opener.isConnected) {
+        [...document.querySelectorAll('a[data-talk-dialog]')]
+            .find((link) => link.href === opener.href && !event.target.contains(link))?.focus();
     }
 });
 
