@@ -184,8 +184,7 @@
     }
 
     .speaker-talks li+li,
-    .speaker-list li+li,
-    .concurrent-talks li+li {
+    .speaker-list li+li {
         margin-top: 0.5rem;
     }
 
@@ -193,18 +192,49 @@
         text-decoration: line-through;
     }
 
-    /* What else runs during a talk: the mark's icon on the line of the title. */
-    .concurrent-talks li {
-        display: flex;
-        gap: 0.5rem;
+    /* The marked talks that overlap with a talk (talk/_overlaps.html.twig). Rows without gaps, so the band is continuous. */
+    .overlap-timeline {
+        max-width: 40rem;
+        border-block: 1px solid var(--bs-border-color);
     }
 
-    .concurrent-mark {
-        flex-shrink: 0;
+    .overlap-timeline li {
+        position: relative;
+        padding-block: 0.5rem;
     }
 
-    .concurrent-mark svg {
+    .overlap-timeline li+li {
+        border-top: 1px solid var(--bs-border-color);
+    }
+
+    .overlap-timeline svg.overlap-band {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        fill: var(--bs-bg-2);
+    }
+
+    .overlap-text {
+        position: relative;
+        margin-bottom: 0.375rem;
+        padding-inline: 0.5rem;
+    }
+
+    .overlap-mark svg {
         vertical-align: -0.25em;
+    }
+
+    .overlap-timeline svg.overlap-bar {
+        position: relative;
+        display: block;
+        width: 100%;
+        height: 0.625rem;
+        fill: currentcolor;
+    }
+
+    .overlap-bar-rest {
+        opacity: 0.35;
     }
 
     .nav-notifications .badge {

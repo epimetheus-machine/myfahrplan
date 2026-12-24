@@ -1,0 +1,44 @@
+{#
+ # The user's marked talks that overlap with this one, as a small timeline:
+ # time runs across, each talk is a bar, and the time of this talk is shaded
+ # through all rows. The part of a bar that overlaps is solid.
+ # The bars are SVG: attributes can place them, while style attributes are not
+ # allowed, nor style elements in what htmx loads into the talk dialog. There,
+ # the links open in the dialog (see app.js).
+ # Variables: conference, talk, overlap_timeline, heading_level (default 2).
+ #}
+{% if overlap_timeline.overlaps is not empty %}
+    {% set h = 'h' ~ heading_level|default(2) %}
+    {% set time_zone = conference.timeZone %}
+    <section class="mb-4" id="overlaps" aria-labelledby="overlaps-heading">
+        <{{ h }} class="text-lg mb-2" id="overlaps-heading">{{ 'talk.overlaps.title'|trans }}</{{ h }}>
+        <ul class="list-unstyled overlap-timeline">
+            <li>
+                <svg class="overlap-band" aria-hidden="true"><rect x="{{ overlap_timeline.start }}%" width="{{ overlap_timeline.width }}%" height="100%"/></svg>
+                <p class="overlap-text"><span class="fw-semibold">{{ 'talk.overlaps.this_talk'|trans }}</span>
+                    <span class="d-block fg-2 text-sm">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}–{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}{% if talk.room %} · {{ talk.room.name }}{% endif %}</span></p>
+                <svg class="overlap-bar" aria-hidden="true"><rect x="{{ overlap_timeline.start }}%" width="{{ overlap_timeline.width }}%" height="100%" rx="3"/></svg>
+            </li>
+            {% for overlap in overlap_timeline.overlaps %}
+                {% set other = overlap.mark.talk %}
+                {% set level = overlap.mark.level.value %}
+                {% set icon = {attending: 'circle-check', maybe: 'circle-help', watch_later: other.notRecorded ? 'video-off' : 'video'}[level] %}
+                {% set color = 'fg-' ~ {attending: 'success', maybe: 'warning', watch_later: 'info'}[level] %}
+                {% set label = ('mark.' ~ level)|trans %}
+                <li>
+                    <svg class="overlap-band" aria-hidden="true"><rect x="{{ overlap_timeline.start }}%" width="{{ overlap_timeline.width }}%" height="100%"/></svg>
+                    <div class="overlap-text">
+                        <span class="overlap-mark {{ color }}" role="img" aria-label="{{ label }}" title="{{ label }}">{{ ux_icon('lucide:' ~ icon) }}</span>
+                        <a class="fw-semibold" href="{{ path('app_talk', {slug: conference.slug, guid: other.guid}) }}" data-talk-dialog>{{ other.title }}</a>
+                        <span class="d-block text-sm"><span class="fg-2"><time datetime="{{ other.startsAt|date('c') }}">{{ other.startsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}</time>–{{ other.endsAt|format_datetime(pattern: 'HH:mm', timezone: time_zone) }}
+                            {%- if other.room %} · {{ other.room.name }}{% elseif other.location %} · {{ other.location }}{% endif %} · </span><span class="fw-semibold">{{ 'talk.overlaps.minutes'|trans({minutes: overlap.minutes}) }}</span></span>
+                    </div>
+                    <svg class="overlap-bar {{ color }}" aria-hidden="true">
+                        <rect class="overlap-bar-rest" x="{{ overlap.start }}%" width="{{ overlap.width }}%" height="100%" rx="3"/>
+                        <rect x="{{ overlap.overlapStart }}%" width="{{ overlap.overlapWidth }}%" height="100%" rx="3"/>
+                    </svg>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}

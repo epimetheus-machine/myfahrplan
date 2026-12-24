@@ -12,7 +12,6 @@ use App\Entity\TalkMark;
 use App\Entity\TalkWatch;
 use App\Entity\User;
 use App\Entity\WatchKind;
-use App\Repository\TalkRepository;
 use App\Schedule\Model\ParsedTalk;
 use App\Schedule\ScheduleImporter;
 use App\Tests\AccountFactoryTrait;
@@ -741,65 +740,45 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorExists('#comments');
     }
 
-    public function testConcurrentTalks(): void
+    public function testOverlapsWithMarkedTalks(): void
     {
         [$client, $user, $conference] = $this->setUpConference();
-        $rooms = self::entityManager()->getRepository(Room::class);
-        $hallA = $rooms->findOneBy(['name' => 'Hall A']);
-        $hallB = $rooms->findOneBy(['name' => 'Hall B']);
-        self::assertNotNull($hallA);
+        $hallB = self::entityManager()->getRepository(Room::class)->findOneBy(['name' => 'Hall B']);
         self::assertNotNull($hallB);
 
-        // Nothing else runs during the opening, 10:00 to 10:30.
+        // The opening is from 10:00 to 10:30. Next to it is not an overlap, and only the user's own marks count.
+        $this->addTalk($conference, 'Ends before', '09:30', 30, $hallB, $user);
+        $this->addTalk($conference, 'Starts after', '10:30', 30, $hallB, $user);
+        $this->addTalk($conference, 'Not marked', '10:00', 30, $hallB);
+        $this->addTalk($conference, 'Marked by others', '10:00', 30, $hallB, self::createUser('bob@example.org', 'Bob'));
+        $this->addTalk($conference, 'Cancelled', '10:00', 30, $hallB, $user)->cancel(new \DateTimeImmutable());
+        self::entityManager()->flush();
         $client->request('GET', self::OPENING);
-        self::assertSelectorNotExists('#concurrent');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('#overlaps');
 
-        // Next to each other is not at the same time.
-        $this->addTalk($conference, 'Ends before', '09:30', 30, $hallB);
-        $this->addTalk($conference, 'Starts after', '10:30', 30, $hallB);
-        $this->addTalk($conference, 'Late overlap', '10:25', 30, $hallB);
-        $this->addTalk($conference, 'All morning', '08:00', 240, $hallB);
-        $this->addTalk($conference, 'Nowhere', '10:00', 30, null);
-        $this->addTalk($conference, 'Gone', '10:00', 30, $hallB)->cancel(new \DateTimeImmutable());
-        self::entityManager()->flush();
-
-        // Without marks, all are folded away; there are no main stages to tell apart.
-        $crawler = $client->request('GET', self::OPENING);
-        self::assertSelectorNotExists('.concurrent-marked');
-        self::assertSame(['Other talks (2)'], $crawler->filter('details.concurrent-others:not([open]) summary')->each(static fn (Crawler $node): string => $node->text()));
-        self::assertSame(['All morning', 'Late overlap'], $this->linkTexts($crawler, '.concurrent-others a'));
-        self::assertSelectorTextContains('.concurrent-others li', '08:00–12:00 · Hall B');
-        self::assertCount(0, $this->requestDialog($client, self::OPENING)->filter('#concurrent'));
-
-        // Marked talks show without interaction, by level, also without a room; those of others do not count.
-        $this->addTalk($conference, 'Later choice', '10:00', 30, $hallB, $user, MarkLevel::WatchLater);
-        $this->addTalk($conference, 'Second choice', '10:00', 30, null, $user, MarkLevel::Maybe);
-        $this->addTalk($conference, 'First choice', '10:10', 30, $hallB, $user, MarkLevel::Attending);
-        $this->addTalk($conference, 'Main act', '10:00', 30, $hallA, self::createUser('bob@example.org', 'Bob'), MarkLevel::Attending);
-        $hallA = self::entityManager()->find(Room::class, $hallA->getId());
-        self::assertNotNull($hallA);
-        $hallA->setMainStage(true);
-        self::entityManager()->flush();
+        $this->addTalk($conference, 'Late overlap', '10:20', 40, $hallB, $user, MarkLevel::Attending);
+        $this->addTalk($conference, 'All morning', '08:00', 240, null, $user, MarkLevel::WatchLater);
 
         $crawler = $client->request('GET', self::OPENING);
-        self::assertSelectorTextSame('#concurrent-heading', 'At the same time');
-        self::assertSame(['First choice', 'Second choice', 'Later choice'], $this->linkTexts($crawler, '.concurrent-marked a'));
-        self::assertSame(['Attending', 'Maybe', 'Watch later'], $crawler->filter('.concurrent-marked .concurrent-mark')->each(static fn (Crawler $node): string => (string) $node->attr('aria-label')));
-        // The others, the main stages apart.
-        self::assertSame(['Main stages (1)', 'Other rooms (2)'], $crawler->filter('.concurrent-others summary')->each(static fn (Crawler $node): string => $node->text()));
-        self::assertSame(['Main act', 'All morning', 'Late overlap'], $this->linkTexts($crawler, '.concurrent-others a'));
+        self::assertSelectorTextSame('h2#overlaps-heading', 'Overlaps with your marked talks');
+        self::assertSame(['All morning', 'Late overlap'], $crawler->filter('#overlaps a')->each(static fn (Crawler $node): string => $node->text()));
+        self::assertSame(['Watch later', 'Attending'], $crawler->filter('#overlaps .overlap-mark')->each(static fn (Crawler $node): string => (string) $node->attr('aria-label')));
+        $rows = $crawler->filter('#overlaps li');
+        self::assertSame('This talk 10:00–10:30 · Hall A', $rows->eq(0)->text());
+        self::assertStringContainsString('08:00–12:00 · 30 min overlap', $rows->eq(1)->text());
+        self::assertStringContainsString('10:20–11:00 · Hall B · 10 min overlap', $rows->eq(2)->text());
+        // The time axis is from 9:30 to 11:00, not the whole morning.
+        $bars = $rows->eq(2)->filter('.overlap-bar rect');
+        self::assertSame(['55.556%', '44.444%'], [$bars->eq(0)->attr('x'), $bars->eq(0)->attr('width')]);
+        self::assertSame(['55.556%', '11.111%'], [$bars->eq(1)->attr('x'), $bars->eq(1)->attr('width')]);
+        self::assertSame('100%', $rows->eq(1)->filter('.overlap-bar-rest')->attr('width'));
 
-        // Whatever time zone a talk's times are in, e.g. right after an import.
-        $added = $this->addTalk($conference, 'Just added', '10:00', 30, $hallB);
-        $titles = array_map(static fn (Talk $talk): string => $talk->getTitle(), self::getContainer()->get(TalkRepository::class)->findConcurrent($added));
-        self::assertContains('Opening Ceremony', $titles);
-        self::assertNotContains('Starts after', $titles);
-
-        // The dialog has only the marked ones, which open in it.
-        $dialog = $this->requestDialog($client, self::OPENING);
-        self::assertSame(['First choice', 'Second choice', 'Later choice'], $this->linkTexts($dialog, '#concurrent a[data-talk-dialog]'));
-        self::assertCount(0, $dialog->filter('.concurrent-others'));
-        self::assertCount(1, $dialog->filter('h3#concurrent-heading'));
+        // The dialog has them too, and their links open in it.
+        $client->request('GET', self::OPENING, server: ['HTTP_HX_REQUEST' => 'true']);
+        $dialog = new Crawler((string) $client->getResponse()->getContent());
+        self::assertCount(1, $dialog->filter('h3#overlaps-heading'));
+        self::assertCount(2, $dialog->filter('#overlaps a[data-talk-dialog]'));
     }
 
     public function testMarkRequiresCsrfToken(): void
@@ -1131,22 +1110,6 @@ final class ScheduleControllerTest extends WebTestCase
         $entityManager->flush();
 
         return $talk;
-    }
-
-    private function requestDialog(KernelBrowser $client, string $url): Crawler
-    {
-        $client->request('GET', $url, server: ['HTTP_HX_REQUEST' => 'true']);
-        self::assertResponseIsSuccessful();
-
-        return new Crawler((string) $client->getResponse()->getContent(), 'http://localhost'.$url);
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function linkTexts(Crawler $crawler, string $selector): array
-    {
-        return $crawler->filter($selector)->each(static fn (Crawler $node): string => $node->text());
     }
 
     /**
