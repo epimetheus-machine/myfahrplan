@@ -1,0 +1,18 @@
+{#
+ # Who marked a talk, as avatars: the stack of the user's groups, then, apart
+ # from it, the user's own avatar with the same dot. Only for users in a group
+ # for the conference: without others, the row's color and buttons say enough.
+ # The own avatar is hidden from screen readers, which get the mark elsewhere
+ # in the row.
+ # Variables: group_marks, own_status (a mark level, or "own" to take the
+ # state from the row's mark form, see app.css; null for no own avatar),
+ # size (2xs or xs), max (the most avatars shown in the stack).
+ #}
+<span class="mark-avatars">
+    {%- if group_marks is not empty %}{{ include('schedule/_group_marks.html.twig', {marks: group_marks}) }}{% endif -%}
+    {%- if own_status -%}
+        <span class="own-mark" title="{{ 'schedule.own_mark'|trans }}" aria-hidden="true">
+            {{- include('user/_avatar.html.twig', {user: app.user, size: size, status: own_status}) -}}
+        </span>
+    {%- endif -%}
+</span>

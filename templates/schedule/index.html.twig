@@ -239,13 +239,14 @@
                                 {% if talk.persons is not empty %}
                                     <p class="mb-0">{{ include('talk/_persons.html.twig', {favorite_ids: view.favoriteSpeakerIds}) }}</p>
                                 {% endif %}
-                                <p class="fg-2 text-sm mb-0">
-                                    {{ include('talk/_meta.html.twig') }}
+                                <p class="talk-meta fg-2 text-sm mb-0">
+                                    <span>{{ include('talk/_meta.html.twig') }}</span>
                                     {% if row.commentCount %}
-                                        <span class="talk-comments ms-2" title="{{ 'schedule.comments'|trans({count: row.commentCount}) }}">{{ ux_icon('lucide:message-square') }} {{ row.commentCount }}</span>
+                                        <span class="talk-comments" title="{{ 'schedule.comments'|trans({count: row.commentCount}) }}">{{ ux_icon('lucide:message-square') }} {{ row.commentCount }}</span>
                                     {% endif %}
-                                    {% if row.groupMarks is not empty %}
-                                        {{ include('schedule/_group_marks.html.twig', {marks: row.groupMarks, size: 'xs', max: 5}) }}
+                                    {#- The own avatar is always there and shown by CSS, so it follows htmx updates of the mark form. #}
+                                    {% if view.inGroup %}
+                                        {{ include('schedule/_mark_avatars.html.twig', {group_marks: row.groupMarks, own_status: 'own', size: 'xs', max: 5}) }}
                                     {% endif %}
                                 </p>
                                 {% if row.tags is not empty %}

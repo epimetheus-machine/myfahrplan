@@ -117,6 +117,42 @@ final class SharingTest extends WebTestCase
         self::assertSelectorTextNotContains('#groups', 'Ada');
     }
 
+    public function testOwnAvatarBesideTheGroupStack(): void
+    {
+        $this->actAs($this->ada);
+        $this->setDefaultVisibility('groups');
+        $crawler = $this->client->request('GET', self::OPENING);
+        $this->client->submit($crawler->filter('.mark-form button[value="attending"]')->form());
+
+        // Grace's own mark stands apart from the stack and is not counted there.
+        $this->actAs($this->grace);
+        $crawler = $this->client->request('GET', self::OPENING);
+        $this->client->submit($crawler->filter('.mark-form button[value="maybe"]')->form());
+        $crawler = $this->client->request('GET', self::SCHEDULE);
+        $avatars = $crawler->filter('.talk-row')->first()->filter('.mark-avatars');
+        self::assertSame('Ada (Attending)', $avatars->filter('.group-marks')->attr('title'));
+        self::assertSame('G', $avatars->filter('.group-marks + .own-mark[title="You"] > .avatar:has(> .marked-own)')->text());
+
+        $crawler = $this->client->request('GET', self::SCHEDULE.'?view=timeline');
+        self::assertSame('G', $crawler->filter('.timeline-item .group-marks + .own-mark > .avatar:has(> .marked-maybe)')->text());
+        // Only on the talks Grace marked.
+        self::assertCount(1, $crawler->filter('.timeline-item .own-mark'));
+    }
+
+    public function testNoOwnAvatarWithoutAGroup(): void
+    {
+        $this->actAs(self::createUser('eve@example.org', 'Eve'));
+        $crawler = $this->client->request('GET', self::OPENING);
+        $this->client->submit($crawler->filter('.mark-form button[value="attending"]')->form());
+
+        $this->client->request('GET', self::SCHEDULE);
+        self::assertSelectorExists('.mark-form[data-mark="attending"]');
+        self::assertSelectorNotExists('.own-mark');
+        $this->client->request('GET', self::SCHEDULE.'?view=timeline');
+        self::assertSelectorExists('.timeline-item.mark-attending');
+        self::assertSelectorNotExists('.own-mark');
+    }
+
     public function testMakeMarkPrivateAgainWithHtmx(): void
     {
         $this->actAs($this->ada);

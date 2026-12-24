@@ -330,20 +330,50 @@
         background-color: var(--bs-info-fg);
     }
 
+    /* The user's own mark, from the row's mark form (see .talk-row below). */
+    .avatar-status.marked-own {
+        background-color: var(--own-mark-color);
+    }
+
     /* "+n" at the end of a stack. */
     .avatar-more {
         font-size: calc(var(--bs-avatar-size) * 0.35);
         text-transform: none;
     }
 
-    /* Who from the user's groups marked a talk. */
-    .group-marks {
+    /* Who marked a talk: the user's groups, then apart from them the user. */
+    .mark-avatars {
         display: inline-flex;
+        gap: 0.5rem;
         vertical-align: middle;
     }
 
-    .talk-row .group-marks {
-        margin-inline-start: 0.5rem;
+    .group-marks,
+    .own-mark {
+        display: inline-flex;
+    }
+
+    /* As large as the avatars in the stack, whose border is part of their size. */
+    .own-mark>.avatar {
+        border: var(--bs-avatar-border-width) solid transparent;
+        background-clip: padding-box;
+    }
+
+    /* The line below a talk in the list: as high as the avatars, also without any, so all rows are alike. */
+    .talk-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 0.75rem;
+        min-height: 1.5rem;
+    }
+
+    /*
+     * The list renders the own avatar in every row, marked or not: a click on
+     * a mark button swaps only the form, so CSS shows and hides the avatar.
+     */
+    .talk-row:has(.mark-form[data-mark="none"]) .own-mark {
+        display: none;
     }
 
     .talk-dialog .dialog-header {
@@ -351,14 +381,15 @@
     }
 
     /* Above the stretched talk link, so that their own links and titles work. */
-    .timeline-item .group-marks,
+    .timeline-item .mark-avatars,
     .timeline-persons a {
         position: relative;
         z-index: 2;
     }
 
     /* Top right of the timeline item, on the line of the time. */
-    .timeline-item .group-marks {
+    .timeline-item .mark-avatars {
+        gap: 0.25rem;
         float: inline-end;
         margin-inline-start: 0.25rem;
     }
@@ -403,15 +434,18 @@
      * separator; without blur, it is as cheap to paint as a border.
      */
     .talk-row:has(.mark-form[data-mark="attending"]) {
-        box-shadow: inset 3px 0 0 var(--bs-success-fg);
+        --own-mark-color: var(--bs-success-fg);
+        box-shadow: inset 3px 0 0 var(--own-mark-color);
     }
 
     .talk-row:has(.mark-form[data-mark="maybe"]) {
-        box-shadow: inset 3px 0 0 var(--bs-warning-fg);
+        --own-mark-color: var(--bs-warning-fg);
+        box-shadow: inset 3px 0 0 var(--own-mark-color);
     }
 
     .talk-row:has(.mark-form[data-mark="watch_later"]) {
-        box-shadow: inset 3px 0 0 var(--bs-info-fg);
+        --own-mark-color: var(--bs-info-fg);
+        box-shadow: inset 3px 0 0 var(--own-mark-color);
     }
 
     .talk-row.is-cancelled .talk-title a {
