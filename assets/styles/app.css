@@ -359,10 +359,13 @@
         background-clip: padding-box;
     }
 
-    .talk-row .mark-avatars {
-        /* Taller than the line of text: without this, rows with avatars would be higher. */
-        margin-block: -0.25rem;
-        margin-inline-start: 0.5rem;
+    /* The line below a talk in the list: as high as the avatars, also without any, so all rows are alike. */
+    .talk-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 0.75rem;
+        min-height: 1.5rem;
     }
 
     /*
