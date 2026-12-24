@@ -255,8 +255,8 @@
 
     .overlap-text {
         position: relative;
+        z-index: 1;
         display: flex;
-        margin-bottom: 0.25rem;
         font-size: 0.8125rem;
         line-height: 1.4;
     }
@@ -287,16 +287,28 @@
         vertical-align: -0.25em;
     }
 
-    .overlap-timeline svg.overlap-bar {
-        position: relative;
+    /* On the bar, over its end if it is short. The room, at the end, is cut off first. */
+    .overlap-info {
         display: block;
-        width: 100%;
-        height: 0.625rem;
-        fill: currentcolor;
+        overflow: hidden;
+        margin-top: 0.125rem;
+        line-height: 1.625rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
-    .overlap-bar-rest {
-        opacity: 0.35;
+    .overlap-timeline svg.overlap-bar {
+        position: absolute;
+        inset-inline: 0;
+        bottom: 0.5rem;
+        width: 100%;
+        height: 1.625rem;
+        fill: currentcolor;
+        fill-opacity: 0.4;
+    }
+
+    .overlap-bar .overlap-bar-rest {
+        fill-opacity: 0.2;
     }
 
     .nav-notifications .badge {

@@ -773,7 +773,7 @@ final class ScheduleControllerTest extends WebTestCase
         $rows = $crawler->filter('#overlaps li');
         self::assertSame('This talk 10:00–10:30 · Hall A', $rows->eq(0)->text());
         self::assertStringContainsString('08:00–12:00 · 30 min overlap', $rows->eq(1)->text());
-        self::assertStringContainsString('10:20–11:00 · Hall B · 10 min overlap', $rows->eq(2)->text());
+        self::assertStringContainsString('10:20–11:00 · 10 min overlap · Hall B', $rows->eq(2)->text());
         // The time axis is from 9:30 to 11:00, not the whole morning.
         self::assertSame(['09:30', '10:00', '10:30'], $crawler->filter('.overlap-axis text')->each(static fn (Crawler $node): string => $node->text()));
         $bars = $rows->eq(2)->filter('.overlap-bar rect');
