@@ -33,6 +33,13 @@ class Conference
     #[ORM\Column(type: Types::TEXT)]
     private string $scheduleUrl;
 
+    /**
+     * Base URL of the conference's c3nav map, without a trailing slash; rooms
+     * with a guid then link to their location on it. Null: no map.
+     */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $c3navUrl = null;
+
     /** IANA time zone of the conference; times are shown in this zone. */
     #[ORM\Column(length: 64)]
     private string $timeZone = 'UTC';
@@ -130,6 +137,17 @@ class Conference
         }
 
         $this->scheduleUrl = trim($scheduleUrl);
+    }
+
+    public function getC3navUrl(): ?string
+    {
+        return $this->c3navUrl;
+    }
+
+    public function setC3navUrl(?string $c3navUrl): void
+    {
+        $c3navUrl = rtrim(trim($c3navUrl ?? ''), '/');
+        $this->c3navUrl = '' !== $c3navUrl ? $c3navUrl : null;
     }
 
     public function getTimeZone(): string

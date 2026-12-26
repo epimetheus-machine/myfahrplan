@@ -14,6 +14,8 @@ group:
     name_taken: Another group already has this name.
 
 conference:
+    c3nav_url:
+        invalid: Enter the address of the map without "?" or "#".
     slug:
         invalid: Use only lowercase letters, digits and single hyphens.
         taken: Another conference already uses this short name.

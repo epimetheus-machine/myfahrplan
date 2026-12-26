@@ -74,6 +74,17 @@ class Room
         return $this->guid;
     }
 
+    /**
+     * The room's location on the conference's c3nav map, which knows rooms by
+     * their guid; null without a map or guid.
+     */
+    public function getMapUrl(): ?string
+    {
+        $c3navUrl = $this->conference->getC3navUrl();
+
+        return null !== $c3navUrl && null !== $this->guid ? \sprintf('%s/l/%s/', $c3navUrl, $this->guid) : null;
+    }
+
     public function getPosition(): int
     {
         return $this->position;

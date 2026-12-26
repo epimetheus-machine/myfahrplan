@@ -214,6 +214,28 @@ final class ConferenceControllerTest extends WebTestCase
         self::assertSame('Europe/Brussels', $conference->getTimeZone());
     }
 
+    public function testEditC3navUrl(): void
+    {
+        $client = $this->createAdminClient();
+        $conference = $this->createConference();
+
+        foreach (['https://map.example.org/' => 'https://map.example.org', '' => null] as $input => $stored) {
+            $client->request('GET', '/admin/conferences/'.$conference->getId());
+            $client->submitForm('Save settings', ['conference[c3navUrl]' => $input]);
+            self::assertResponseRedirects('/admin/conferences/'.$conference->getId());
+
+            self::entityManager()->clear();
+            self::assertSame($stored, self::entityManager()->find(Conference::class, $conference->getId())?->getC3navUrl());
+        }
+
+        foreach (['javascript:alert(1)', 'https://map.example.org/?lang=en'] as $invalid) {
+            $client->request('GET', '/admin/conferences/'.$conference->getId());
+            $client->submitForm('Save settings', ['conference[c3navUrl]' => $invalid]);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorExists('#conference_c3navUrl_error');
+        }
+    }
+
     public function testSlugMustBeUnique(): void
     {
         $client = $this->createAdminClient();
