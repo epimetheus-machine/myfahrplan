@@ -6,7 +6,9 @@
  # The bars are SVG: attributes can place them, while style attributes are not
  # allowed, nor style elements in what htmx loads into the talk dialog. There,
  # the links open in the dialog (see app.js).
- # Variables: conference, talk, overlap_timeline, heading_level (default 2).
+ # Variables: conference, talk, overlap_timeline, heading_level (default
+ # 2), schedule_link (default false: whether to link to all talks at the time;
+ # the dialog is on the schedule already).
  #}
 {% if overlap_timeline.overlaps is not empty %}
     {% set h = 'h' ~ heading_level|default(2) %}
@@ -61,5 +63,11 @@
                 </ul>
             </div>
         </div>
+        {% if schedule_link|default(false) %}
+            {#- All rooms below each other, at this talk; the main stages switch would hide some. #}
+            <div class="card-footer text-sm">
+                <a class="icon-link" href="{{ path('app_schedule', {slug: conference.slug, view: 'timeline', axes: 'time', day: talk.day|date('Y-m-d', 'UTC'), stages: 'all'}) }}#tl-{{ talk.id }}">{{ 'talk.overlaps.schedule'|trans }} {{ ux_icon('lucide:arrow-right') }}</a>
+            </div>
+        {% endif %}
     </section>
 {% endif %}

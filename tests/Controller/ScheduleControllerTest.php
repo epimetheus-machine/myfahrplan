@@ -765,7 +765,7 @@ final class ScheduleControllerTest extends WebTestCase
         $crawler = $client->request('GET', self::OPENING);
         self::assertSelectorExists('#overlaps.card.theme-info');
         self::assertSelectorTextSame('h2#overlaps-heading', 'This talk overlaps with 2 other talks you marked');
-        self::assertSame(['All morning', 'Late overlap'], $crawler->filter('#overlaps a')->each(static fn (Crawler $node): string => $node->text()));
+        self::assertSame(['All morning', 'Late overlap'], $crawler->filter('.overlap-timeline a')->each(static fn (Crawler $node): string => $node->text()));
         self::assertSame(['Watch later', 'Attending'], $crawler->filter('#overlaps .overlap-mark')->each(static fn (Crawler $node): string => $node->text()));
         $rows = $crawler->filter('#overlaps li');
         self::assertSame('This talk 10:00–10:30 · Hall A', $rows->eq(0)->text());
@@ -778,11 +778,19 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSame(['55.556%', '11.111%'], [$bars->eq(1)->attr('x'), $bars->eq(1)->attr('width')]);
         self::assertSame('100%', $rows->eq(1)->filter('.overlap-bar-rest')->attr('width'));
 
+        // All talks at the time are in the schedule, whatever the stages.
+        $client->click($crawler->selectLink('All talks at this time')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.timeline-item .timeline-title', 'All morning');
+        self::assertSelectorExists('#'.parse_url((string) $crawler->selectLink('All talks at this time')->attr('href'), \PHP_URL_FRAGMENT));
+        self::assertSelectorTextContains('.timeline', 'Not marked');
+
         // The dialog has them too, and their links open in it.
         $client->request('GET', self::OPENING, server: ['HTTP_HX_REQUEST' => 'true']);
         $dialog = new Crawler((string) $client->getResponse()->getContent());
         self::assertCount(1, $dialog->filter('h3#overlaps-heading'));
         self::assertCount(2, $dialog->filter('#overlaps a[data-talk-dialog]'));
+        self::assertCount(0, $dialog->filter('#overlaps .card-footer'));
     }
 
     public function testMarkRequiresCsrfToken(): void

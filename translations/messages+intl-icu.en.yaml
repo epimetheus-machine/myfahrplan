@@ -259,6 +259,7 @@ talk:
     overlaps:
         title: 'This talk overlaps with {count, plural, one {another talk} other {# other talks}} you marked'
         this_talk: This talk
+        schedule: All talks at this time
         minutes: '{minutes} min overlap'
     groups:
         title: Your groups

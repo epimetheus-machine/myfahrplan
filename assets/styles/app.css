@@ -927,7 +927,19 @@
             display: none;
         }
 
+        /* Next to the sticky day heading when the page jumps to a talk, with some of the time around it. */
+    .timeline-item {
+        scroll-margin-block-start: 7rem;
+        scroll-margin-inline-start: 2rem;
+    }
+
+    @media (width >= 48rem) {
         .timeline-item {
+            scroll-margin-inline-end: 20rem;
+        }
+    }
+
+    .timeline-item {
             grid-area: var(--line) / var(--start) / span var(--span) / var(--end);
             margin: 2px 1px;
             border-inline-start-width: 3px;
