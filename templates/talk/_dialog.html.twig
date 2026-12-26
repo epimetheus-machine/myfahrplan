@@ -3,7 +3,7 @@
  # into #talk-dialog): what the user needs to decide and to mark it, with
  # abstract and description. Tags and notes stay on the talk page.
  # Variables: conference, talk, mark, watch, group_marks, in_group,
- # favorite_ids, levels.
+ # favorite_ids, levels, overlap_timeline.
  #}
 {% set talk_url = path('app_talk', {slug: conference.slug, guid: talk.guid}) %}
 <div class="dialog-header">
@@ -20,6 +20,8 @@
     {% endif %}
 
     {{ include('talk/_facts.html.twig') }}
+
+    {{ include('talk/_overlaps.html.twig', {heading_level: 3}) }}
 
     {{ include('talk/_group_marks.html.twig', {heading_level: 3}) }}
 

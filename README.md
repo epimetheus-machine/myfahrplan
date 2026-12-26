@@ -102,7 +102,8 @@ others. The schedule of a
 conference can be filtered by day, room, track, your marks and tags, or searched
 by title and speaker. It can be shown as a list or as a timeline with a column per
 room; filtered to your marks, the timeline shows your plan for each day. On each talk you can set a mark (*attending*, *maybe* or
-*watch later*), add tags and write notes (plain text). Cancelled talks only stay
+*watch later*), add tags and write notes (plain text). A talk's page shows which
+of your marked talks overlap with it. Cancelled talks only stay
 in your schedule if you marked, tagged or noted them.
 
 ### Groups
