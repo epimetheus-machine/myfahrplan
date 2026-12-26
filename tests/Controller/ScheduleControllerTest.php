@@ -759,13 +759,12 @@ final class ScheduleControllerTest extends WebTestCase
 
         $this->addTalk($conference, 'All morning', '08:00', 240, null, $user, MarkLevel::WatchLater);
         $client->request('GET', self::OPENING);
-        self::assertSelectorTextContains('#overlaps', 'This talk overlaps with another talk you marked.');
+        self::assertSelectorTextContains('#overlaps-heading', 'This talk overlaps with another talk you marked');
         $this->addTalk($conference, 'Late overlap', '10:20', 40, $hallB, $user, MarkLevel::Attending);
 
         $crawler = $client->request('GET', self::OPENING);
         self::assertSelectorExists('#overlaps.card.theme-info');
-        self::assertSelectorTextSame('h2#overlaps-heading', 'Parallel talks');
-        self::assertSelectorTextContains('#overlaps', 'This talk overlaps with 2 other talks you marked.');
+        self::assertSelectorTextSame('h2#overlaps-heading', 'This talk overlaps with 2 other talks you marked');
         self::assertSame(['All morning', 'Late overlap'], $crawler->filter('#overlaps a')->each(static fn (Crawler $node): string => $node->text()));
         self::assertSame(['Watch later', 'Attending'], $crawler->filter('#overlaps .overlap-mark')->each(static fn (Crawler $node): string => $node->text()));
         $rows = $crawler->filter('#overlaps li');

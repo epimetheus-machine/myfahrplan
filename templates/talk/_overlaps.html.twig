@@ -12,9 +12,8 @@
     {% set h = 'h' ~ heading_level|default(2) %}
     {% set time_zone = conference.timeZone %}
     <section class="card card-subtle theme-info narrow-wide mb-4" id="overlaps" aria-labelledby="overlaps-heading">
-        <{{ h }} class="card-header hstack align-items-center gap-2 text-md" id="overlaps-heading">{{ ux_icon('lucide:info') }} {{ 'talk.overlaps.title'|trans }}</{{ h }}>
+        <{{ h }} class="card-header hstack align-items-center gap-2 text-md" id="overlaps-heading">{{ ux_icon('lucide:info', {class: 'flex-shrink-0'}) }} {{ 'talk.overlaps.title'|trans({count: overlap_timeline.overlaps|length}) }}</{{ h }}>
         <div class="card-body">
-            <p>{{ 'talk.overlaps.count'|trans({count: overlap_timeline.overlaps|length}) }}</p>
             {#- The links in it are primary, not in the card's color. #}
             <div class="overlap-timeline theme-primary">
                 {#- Behind the rows: this talk's time and the lines of the time axis, whose labels are at the top. -#}
