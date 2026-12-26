@@ -267,7 +267,8 @@
         display: block;
         overflow: hidden;
         margin-top: 0.125rem;
-        line-height: 1.625rem;
+        /* Centers the text (.text-xs) on the bar. */
+        padding-block: calc((1.375rem - 0.75rem * 1.25) / 2);
         text-overflow: ellipsis;
         white-space: nowrap;
     }
@@ -277,7 +278,7 @@
         inset-inline: 0;
         bottom: 0.5rem;
         width: 100%;
-        height: 1.625rem;
+        height: 1.375rem;
         fill: currentcolor;
         fill-opacity: 0.4;
     }
