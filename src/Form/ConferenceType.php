@@ -55,6 +55,18 @@ final class ConferenceType extends AbstractType
             'help' => 'admin.conference.field.time_zone_help',
             'constraints' => [new Assert\NotBlank(), new Assert\Timezone()],
         ]);
+        $builder->add('c3navUrl', UrlType::class, [
+            'label' => 'admin.conference.field.c3nav_url',
+            'help' => 'admin.conference.field.c3nav_url_help',
+            'default_protocol' => null,
+            'required' => false,
+            'constraints' => [
+                new Assert\Url(protocols: ['http', 'https'], requireTld: true),
+                // The link to a room is appended to it.
+                new Assert\Regex(pattern: '/[?#]/', match: false, message: 'conference.c3nav_url.invalid'),
+                new Assert\Length(max: 2000),
+            ],
+        ]);
         $builder->add('active', CheckboxType::class, [
             'label' => 'admin.conference.field.active',
             'help' => 'admin.conference.field.active_help',

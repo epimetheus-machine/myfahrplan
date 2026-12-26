@@ -642,6 +642,30 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testRoomLinksToTheC3navMap(): void
+    {
+        [$client] = $this->setUpConference();
+        $client->request('GET', self::OPENING);
+        self::assertSelectorTextNotContains('.conference-facts', 'Show on map');
+
+        $conference = self::entityManager()->getRepository(Conference::class)->findOneBy(['slug' => 'excamp26']);
+        self::assertNotNull($conference);
+        $conference->setC3navUrl('https://map.example.org/');
+        self::entityManager()->flush();
+        $link = $client->request('GET', self::OPENING)->selectLink('Show on map');
+        self::assertSame('https://map.example.org/l/8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a01/', $link->attr('href'));
+
+        // In the dialog, too.
+        $client->request('GET', self::OPENING, server: ['HTTP_HX_REQUEST' => 'true']);
+        self::assertStringContainsString('Show on map', (string) $client->getResponse()->getContent());
+
+        // Not for a room whose guid the schedule does not say.
+        self::entityManager()->getConnection()->executeStatement('UPDATE room SET guid = NULL');
+        self::entityManager()->clear();
+        $client->request('GET', self::OPENING);
+        self::assertSelectorTextNotContains('.conference-facts', 'Show on map');
+    }
+
     public function testNoRecordingDisablesWatchLaterAndRecording(): void
     {
         [$client, $user] = $this->setUpConference();

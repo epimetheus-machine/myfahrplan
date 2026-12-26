@@ -220,7 +220,7 @@ Key fields:
 
 - **User**: email (and when it was confirmed), display name, password hash, roles, locale, time zone, iCal token
   (stored hashed), default mark visibility.
-- **Conference**: slug, title, acronym, schedule URL, time zone, start/end date,
+- **Conference**: slug, title, acronym, schedule URL, c3nav URL, time zone, start/end date,
   refresh interval, active flag, last import. The format is detected from the content on
   every import and stored with the `ScheduleImport`.
 - **Talk**: guid, source id, slug, title, subtitle, abstract, description, track, type,

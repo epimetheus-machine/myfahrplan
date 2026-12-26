@@ -85,6 +85,11 @@ its time zone, so set those when adding the conference. The schedule is imported
 `worker` container. Talks that disappear from the schedule are kept and marked as
 cancelled.
 
+If the conference has a [c3nav](https://github.com/c3nav/c3nav) map, enter its address
+as *c3nav URL* in the conference's settings. Talks then link to their room on the map, as
+`<c3nav URL>/l/<room GUID>/`. This needs a schedule with GUIDs for its rooms, and a map
+that knows its locations by them.
+
 To import from the command line:
 
 ```bash
