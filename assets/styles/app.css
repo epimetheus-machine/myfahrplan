@@ -549,7 +549,7 @@
         text-decoration: line-through;
     }
 
-    /* The now view: a line between the running talks and the next ones. */
+    /* The current time: a line between the talks that started and the next ones. */
     .now-marker {
         display: flex;
         align-items: center;

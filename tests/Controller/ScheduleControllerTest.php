@@ -494,10 +494,10 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorNotExists('.now-marker');
         $client->request('GET', self::SCHEDULE.'?day=2026-08-15&view=timeline');
         self::assertSelectorNotExists('.timeline-now');
-        $client->request('GET', self::SCHEDULE.'?day=all');
-        self::assertSelectorNotExists('.now-marker');
 
-        // With all days, the timeline has the line on today only, whichever day that is.
+        // With all days, today has the line too, whichever day that is.
+        $all = $client->request('GET', self::SCHEDULE.'?day=all');
+        self::assertSame(['talk-row', 'now-marker', 'talk-row', 'talk-row'], $all->filter('.schedule-list > li')->each(static fn ($node): string => explode(' ', (string) $node->attr('class'))[0]));
         $client->request('GET', self::SCHEDULE.'?day=all&view=timeline');
         self::assertSelectorTextSame('#timeline-1 > .timeline-now-label', '10:15');
         self::assertSelectorCount(1, '.timeline > .timeline-now');
@@ -507,6 +507,8 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorCount(1, '.timeline > .timeline-now');
         // Not at night, between the days.
         self::mockTime('2026-08-15 01:00:00 UTC');
+        $client->request('GET', self::SCHEDULE.'?day=all');
+        self::assertSelectorNotExists('.now-marker');
         $client->request('GET', self::SCHEDULE.'?day=all&view=timeline');
         self::assertSelectorNotExists('.timeline-now');
         self::mockTime('2026-08-14 08:15:00 UTC');
