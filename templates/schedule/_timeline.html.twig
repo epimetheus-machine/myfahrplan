@@ -30,8 +30,12 @@
         #timeline-1, #timeline-rooms-1 { --now-line: {{ now_slot|round(0, 'floor') + 2 }}; --now-offset: {{ now_slot - now_slot|round(0, 'floor') }}; }
     {%- endif %}
     {%- if timeline is not empty %}
-        {#- For the smallest size: the rooms, the same on all days, for how many days fit next to each other, and the longest day, so with time across all days have the same scale. #}
-        .timeline-days { --day-rooms: {{ (timeline|first).rooms|length }}; --day-slots: {{ max(timeline|map(day => day.slotCount)) }}; }
+        {#- For the smallest size: the days and their rooms, the same on all days, for whether all days fit next to each other; the longest day, so with time across all days have the same scale; and how much later than the earliest a day starts, so the hours line up next to each other. #}
+        {%- set first_hours = timeline|map(day => day.hours|first|date('G', conference.timeZone)) %}
+        {%- for hour in first_hours %}
+        .timeline-day:nth-of-type({{ loop.index }}) { --day-offset: {{ (hour - min(first_hours)) * 12 }}; }
+        {%- endfor %}
+        .timeline-days { --days: {{ timeline|length }}; --day-rooms: {{ (timeline|first).rooms|length }}; --day-slots: {{ max(timeline|map(day => day.slotCount)) }}; }
     {%- endif %}
     {%- for day in timeline %}
         {%- set d = loop.index %}
@@ -64,7 +68,7 @@
     {% set d = loop.index %}
     <section class="timeline-day mb-5" aria-labelledby="day-{{ d }}">
         <div class="timeline-head">
-            <h2 class="day-heading" id="day-{{ d }}">{{ day.date|format_date('full', timezone: 'UTC') }}{% if filter.now and loop.first %}{{ include('schedule/_now_time.html.twig') }}{% endif %}</h2>
+            <h2 class="day-heading" id="day-{{ d }}" data-short="{{ day.date|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') }}"><span class="day-name">{{ day.date|format_date('full', timezone: 'UTC') }}</span>{% if filter.now and loop.first %}{{ include('schedule/_now_time.html.twig') }}{% endif %}</h2>
             <div class="timeline-rooms-viewport" aria-hidden="true" hidden>
                 <div class="timeline-rooms" id="timeline-rooms-{{ d }}">
                     {% for room in day.rooms %}

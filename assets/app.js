@@ -281,7 +281,7 @@ if (timelineDays && sizeControl) {
             item.removeAttribute('title');
             const text = (selector) => item.querySelector(selector)?.textContent.replace(/\s+/g, ' ').replaceAll(' ,', ',').trim() ?? '';
             const link = item.querySelector('.timeline-title a');
-            readout.querySelector('.timeline-readout-time').textContent = text('.timeline-time');
+            readout.querySelector('.timeline-readout-time').textContent = `${item.closest('.timeline-day').querySelector('.day-heading').dataset.short}, ${text('.timeline-time')}`;
             readoutLink.textContent = link.textContent;
             readoutLink.href = link.href;
             readout.querySelector('.timeline-readout-persons').textContent = text('.timeline-persons');

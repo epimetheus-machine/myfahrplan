@@ -1121,7 +1121,7 @@
     /*
      * Smaller sizes (data-size, set by app.js): 4 without the speakers, 3 only
      * the title, 2 a title only where there is room for it, 1 no text, just
-     * colored boxes, with the days next to each other. How the room names and
+     * colored boxes, with all days next to each other if they fit. How the room names and
      * titles fit depends on the width they get, so few rooms on a wide screen
      * keep them longer. What is hidden here is in the readout (app.js).
      */
@@ -1207,31 +1207,58 @@
         }
     }
 
+    /*
+     * Either all days are next to each other, or each has its own row: a mix
+     * would be hard to follow. --all-days is the width they need in one row;
+     * with less, the factor makes each day wider than the row, so all wrap.
+     */
     .timeline-days[data-size="1"] {
+        --day-gap: 0.75rem;
+        --day-lead: 2rem;
+        --all-days: calc(var(--days, 1) * (var(--day-lead) + var(--day-rooms, 1) * 0.5rem + var(--day-gap)) - var(--day-gap));
+        container-type: inline-size;
         display: flex;
         flex-wrap: wrap;
         align-items: flex-start;
-        gap: 1rem 0.75rem;
+        gap: 1rem var(--day-gap);
+
+        @media (width < 48rem) {
+            --day-gap: 0.375rem;
+        }
 
         .timeline-day {
-            --timeline-hours: 2.25rem;
-            /* As many days in a row as fit with narrow rooms; they share the width. */
-            flex: 1 1 min(100%, max(9.5rem, calc(var(--timeline-hours) + var(--day-rooms, 1) * 1.125rem)));
+            --timeline-hours: var(--day-lead);
+            flex: 1 1 clamp(0px, (var(--all-days) - 100cqi) * 999, 100%);
             min-width: 0;
             margin: 0 !important;
         }
 
+        /* Next to each other, the hours of all days line up. */
+        .timeline-scroll {
+            margin-top: calc(var(--day-offset, 0) * clamp(0px, (100cqi - var(--all-days) + 1px) * 999, 0.125rem));
+        }
+
+        /* The short date. */
         .day-heading {
             overflow: hidden;
             font-size: 0.8125rem;
             text-overflow: ellipsis;
             white-space: nowrap;
+
+            &::before {
+                content: attr(data-short);
+            }
+        }
+
+        .day-name {
+            display: none;
         }
 
         .timeline,
         .timeline-rooms {
             --timeline-slot: 0.125rem;
             --timeline-min: 0.4375rem;
+            --timeline-max: 3.25rem;
         }
 
         /* A finger moved sideways shows the talks below it (app.js) instead of scrolling. */
@@ -1269,7 +1296,7 @@
 
         .timeline,
         .timeline-rooms {
-            --timeline-room: max(var(--timeline-min), calc((100cqi - var(--timeline-hours)) / var(--rooms, 1)));
+            --timeline-room: clamp(var(--timeline-min), calc((100cqi - var(--timeline-hours)) / var(--rooms, 1)), var(--timeline-max, 100cqi));
             --timeline-lane-min: 0px;
         }
 
@@ -1420,8 +1447,14 @@
         --timeline-lane: 0.875rem;
     }
 
-    .timeline-days.is-time-across[data-size="1"] .timeline-day {
-        flex-basis: 100%;
+    .timeline-days.is-time-across[data-size="1"] {
+        .timeline-day {
+            flex-basis: 100%;
+        }
+
+        .timeline-scroll {
+            margin-top: 0;
+        }
     }
 
     /* Most talks are too short for a title then, so none has one. */
