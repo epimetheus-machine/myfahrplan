@@ -8,7 +8,7 @@
  * importmap would map CSS imports to data: URLs, which the CSP blocks, and
  * then this whole module would fail to load.
  */
-import { Dialog } from 'bootstrap';
+import { Dialog, Range } from 'bootstrap';
 import htmx from 'htmx.org';
 
 window.htmx = htmx;
@@ -245,7 +245,8 @@ if (timeAcross && nowLine && !window.location.hash) {
 }
 
 /*
- * Timeline size: the round buttons make the timeline smaller, from 5, as it
+ * Timeline size: a slider, with a button for one step at each end, makes the
+ * timeline smaller, from 5, as it
  * is rendered, down to 1, where talks are only colored boxes, or one step
  * larger, 6 (app.css, by data-size). Stored on this device, as it depends on the screen; an inline
  * script in _timeline.html.twig applies it early.
@@ -261,8 +262,8 @@ if (timelineDays && sizeControl) {
     const readout = document.getElementById('timeline-readout');
     const readoutLink = readout.querySelector('a');
     const sizeButtons = [...sizeControl.querySelectorAll('button')];
+    const sizeRange = sizeControl.querySelector('input[type="range"]');
     const defaultSize = 5;
-    const largestSize = 6;
     const getSize = () => Number(timelineDays.dataset.size ?? defaultSize);
     let current = null;
 
@@ -308,7 +309,7 @@ if (timelineDays && sizeControl) {
     const showSize = () => {
         for (const button of sizeButtons) {
             const next = getSize() + Number(button.dataset.timelineSize);
-            button.setAttribute('aria-disabled', String(next < 1 || next > largestSize));
+            button.setAttribute('aria-disabled', String(next < Number(sizeRange.min) || next > Number(sizeRange.max)));
         }
     };
 
@@ -348,14 +349,27 @@ if (timelineDays && sizeControl) {
         if (!button || button.getAttribute('aria-disabled') === 'true') {
             return;
         }
-        const size = getSize() + Number(button.dataset.timelineSize);
-        setSize(size);
+        // As if the slider was moved, which Bootstrap listens to as well.
+        sizeRange.value = String(getSize() + Number(button.dataset.timelineSize));
+        sizeRange.dispatchEvent(new Event('input', { bubbles: true }));
+        sizeRange.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    // Already while sliding.
+    sizeRange.addEventListener('input', () => {
+        const size = Number(sizeRange.value);
+        if (size !== getSize()) {
+            setSize(size);
+        }
+    });
+    sizeRange.addEventListener('change', () => {
         try {
-            localStorage.setItem('timeline-size', String(size));
+            localStorage.setItem('timeline-size', sizeRange.value);
         } catch {
             // Without storage, the size lasts until the next page.
         }
     });
+    sizeRange.value = String(getSize());
+    Range.getOrCreateInstance(sizeRange.closest('.form-range')).update();
     sizeControl.hidden = false;
     showSize();
 

@@ -16,7 +16,7 @@
  # properties, which app.css places on either axis; with time across, the
  # sticky day heading shows the hours instead of the rooms.
  #
- # The buttons next to it change the size (data-size: 6 is larger, 4 down to
+ # The slider next to it changes the size (data-size: 6 is larger, 4 down to
  # 1 smaller; without it, the default size 5), kept on this device by app.js. Smaller talks show less, down
  # to colored boxes; app.js shows the talk under the pointer or finger in
  # #timeline-readout.
@@ -128,9 +128,16 @@
 {% if timeline is not empty %}
     {% set axes_query = time_across ? view_query|filter((value, key) => key != 'axes') : view_query|merge({axes: 'time'}) %}
     <div class="timeline-controls">
-        <div class="timeline-size" role="group" aria-label="{{ 'schedule.timeline.size'|trans }}" hidden>
-            <button type="button" data-timeline-size="-1" aria-label="{{ 'schedule.timeline.smaller'|trans }}" title="{{ 'schedule.timeline.smaller'|trans }}">{{ ux_icon('lucide:minus') }}</button>
-            <button type="button" data-timeline-size="1" aria-label="{{ 'schedule.timeline.larger'|trans }}" title="{{ 'schedule.timeline.larger'|trans }}">{{ ux_icon('lucide:plus') }}</button>
+        <div class="timeline-size input-group" role="group" aria-label="{{ 'schedule.timeline.size'|trans }}" hidden>
+            <button class="btn-outline btn-icon theme-secondary" type="button" data-timeline-size="-1" aria-label="{{ 'schedule.timeline.smaller'|trans }}" title="{{ 'schedule.timeline.smaller'|trans }}">{{ ux_icon('lucide:minus') }}</button>
+            <div class="input-group-text">
+                {#- Bootstrap makes the stop marks from the list. #}
+                <div class="form-range">
+                    <input class="form-range-input" type="range" min="1" max="6" value="5" list="timeline-sizes" autocomplete="off" aria-label="{{ 'schedule.timeline.size'|trans }}">
+                </div>
+                <datalist id="timeline-sizes">{% for size in 1..6 %}<option value="{{ size }}"></option>{% endfor %}</datalist>
+            </div>
+            <button class="btn-outline btn-icon theme-secondary" type="button" data-timeline-size="1" aria-label="{{ 'schedule.timeline.larger'|trans }}" title="{{ 'schedule.timeline.larger'|trans }}">{{ ux_icon('lucide:plus') }}</button>
         </div>
         <a class="timeline-axes-toggle" href="{{ path('app_schedule', axes_query) }}" aria-label="{{ 'schedule.timeline.swap_axes'|trans }}" title="{{ 'schedule.timeline.swap_axes'|trans }}">
             {{ ux_icon('material:pivot-table-chart') }}

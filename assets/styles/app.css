@@ -956,7 +956,7 @@
         }
     }
 
-    /* In the bottom corner: the size buttons, and the one that swaps the axes. */
+    /* In the bottom corner: the size, and the button that swaps the axes. */
     .timeline-controls {
         position: fixed;
         inset-inline-end: calc(1rem + env(safe-area-inset-right));
@@ -972,13 +972,11 @@
         }
     }
 
+    /* A slider with a stop per size, between buttons for one step. Floating, so on a solid background. */
     .timeline-size {
-        display: flex;
-        overflow: hidden;
-        color: var(--bs-fg-body);
+        width: auto;
         background-color: var(--bs-bg-body);
-        border: 1px solid var(--bs-border-color);
-        border-radius: 1.5rem;
+        border-radius: var(--bs-btn-input-border-radius);
         box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.25);
 
         &[hidden] {
@@ -986,40 +984,47 @@
         }
 
         button {
-            display: grid;
-            place-items: center;
-            width: 3rem;
+            width: 2.75rem;
             height: 2.75rem;
-            padding: 0;
-            color: inherit;
-            background: none;
-            border: 0;
             /* Tapping quickly must not zoom the page. */
             touch-action: manipulation;
 
-            &+button {
-                border-inline-start: 1px solid var(--bs-border-color);
-            }
-
-            &:hover {
-                background-color: color-mix(in srgb, currentColor 8%, transparent);
-            }
-
-            &:focus-visible {
-                outline: 3px solid var(--bs-primary-fg);
-                outline-offset: -3px;
-            }
-
             /* Not disabled at the ends, which would drop the focus. */
             &[aria-disabled="true"] {
-                opacity: 0.35;
                 cursor: default;
+
+                svg {
+                    opacity: 0.35;
+                }
             }
         }
 
-        svg {
-            width: 1.25rem;
-            height: 1.25rem;
+        .input-group-text {
+            padding: 0 0.5rem;
+            background-color: transparent;
+        }
+
+        .form-range {
+            --bs-range-thumb-width: 1.25rem;
+            --bs-range-track-height: 0.25rem;
+            --bs-range-tick-bg: var(--bs-fg-3);
+            --bs-range-tick-height: 0.25rem;
+            position: relative;
+            /* Narrower on very small screens, so everything fits next to each other. */
+            width: min(8.5rem, calc(100vw - 13rem));
+        }
+
+        /* As high as the buttons, to be easy to grab; sliding it must not scroll the page. */
+        .form-range-input {
+            height: 2.625rem;
+            touch-action: none;
+        }
+
+        .form-range-ticks {
+            position: absolute;
+            inset-inline: 0;
+            bottom: 0.25rem;
+            pointer-events: none;
         }
     }
 
