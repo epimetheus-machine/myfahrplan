@@ -369,6 +369,11 @@
      * letter of the name on one of these colors: dark enough for white text,
      * none of them green, yellow or cyan like the marks.
      */
+    .avatar {
+        /* Stay round next to text that needs the space. */
+        flex-shrink: 0;
+    }
+
     .avatar[class*="avatar-color-"] {
         --bs-avatar-color: var(--bs-white);
     }
