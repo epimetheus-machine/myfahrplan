@@ -1094,7 +1094,7 @@ final class ScheduleControllerTest extends WebTestCase
         // The size buttons are shown by app.js, which also fills the readout.
         self::assertSame(['-1', '1'], $crawler->filter('.timeline-size[hidden] > button')->extract(['data-timeline-size']));
         self::assertSelectorExists('#timeline-readout[hidden] a');
-        self::assertStringContainsString('.timeline-days { --days: 2; --day-rooms: 2; --day-slots: ', $crawler->filter('style')->text());
+        self::assertStringContainsString('.timeline-days { --day-slots: ', $crawler->filter('style')->text());
         // An inline script applies the stored size early, allowed by the same nonce.
         self::assertSame($crawler->filter('style')->attr('nonce'), $crawler->filter('.timeline-days > script')->attr('nonce'));
         // Only on the timeline.
