@@ -287,7 +287,9 @@
         fill-opacity: 0.2;
     }
 
+    /* As wide as Bootstrap's min-height for badges, so a single digit is round. */
     .nav-notifications .badge {
+        min-width: 1.375rem;
         font-size: 0.7rem;
         padding: 0.1em 0.45em;
     }
