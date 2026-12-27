@@ -1081,6 +1081,43 @@
         text-decoration: line-through;
     }
 
+    /* Larger than the default (data-size="6", set by app.js): wider rooms, except one per screen, longer hours and larger text. */
+    .timeline-days[data-size="6"] {
+        .timeline,
+        .timeline-rooms {
+            --timeline-slot: 1.125rem;
+        }
+
+        @container (width >= 36rem) {
+
+            .timeline,
+            .timeline-rooms {
+                --timeline-room: max(20rem, calc((100cqi - var(--timeline-hours)) / var(--rooms, 1)));
+                --timeline-lane-min: 11rem;
+            }
+        }
+
+        .timeline-item {
+            padding: 0.375rem 0.625rem;
+            font-size: 1rem;
+        }
+    }
+
+    .timeline-days.is-time-across[data-size="6"] {
+        .timeline,
+        .timeline-rooms {
+            --timeline-slot: 2.5rem;
+        }
+
+        .timeline {
+            grid-template-rows: 1.75rem repeat(var(--lanes), minmax(6.5rem, auto));
+        }
+
+        .timeline-day.has-sticky-rooms .timeline {
+            grid-template-rows: 0 repeat(var(--lanes), minmax(6.5rem, auto));
+        }
+    }
+
     /*
      * Smaller sizes (data-size, set by app.js): 4 without the speakers, 3 only
      * the title, 2 a title only where there is room for it, 1 no text, just
@@ -1088,7 +1125,7 @@
      * titles fit depends on the width they get, so few rooms on a wide screen
      * keep them longer. What is hidden here is in the readout (app.js).
      */
-    .timeline-days[data-size] {
+    .timeline-days[data-size]:where(:not([data-size="6"])) {
         --mark-color: color-mix(in srgb, currentColor 18%, var(--bs-bg-body));
 
         .timeline-item {
@@ -1228,7 +1265,7 @@
         -webkit-touch-callout: none;
     }
 
-    .timeline-days[data-size]:not(.is-time-across) {
+    .timeline-days[data-size]:where(:not([data-size="6"])):not(.is-time-across) {
 
         .timeline,
         .timeline-rooms {
@@ -1268,6 +1305,23 @@
         }
 
         @container (width < 0.75rem) {
+            .timeline-rooms>.timeline-room>span {
+                display: none;
+            }
+        }
+    }
+
+    /* Small names at the smallest size, which fit above narrower rooms. */
+    .timeline-days[data-size="1"]:not(.is-time-across) {
+        @container (width < 4.5rem) {
+            .timeline-rooms>.timeline-room>span {
+                display: block;
+                max-height: 4.5rem;
+                font-size: 0.5625rem;
+            }
+        }
+
+        @container (width < 0.5rem) {
             .timeline-rooms>.timeline-room>span {
                 display: none;
             }
@@ -1314,7 +1368,7 @@
     }
 
     /* With time across, the size sets the width of 5 minutes and the height of a room. */
-    .timeline-days.is-time-across[data-size] {
+    .timeline-days.is-time-across[data-size]:where(:not([data-size="6"])) {
         .timeline {
             grid-template-rows: 1.75rem repeat(var(--lanes), var(--timeline-lane));
         }

@@ -246,8 +246,8 @@ if (timeAcross && nowLine && !window.location.hash) {
 
 /*
  * Timeline size: the round buttons make the timeline smaller, from 5, as it
- * is rendered, down to 1, where talks are only colored boxes (app.css, by
- * data-size). Stored on this device, as it depends on the screen; an inline
+ * is rendered, down to 1, where talks are only colored boxes, or one step
+ * larger, 6 (app.css, by data-size). Stored on this device, as it depends on the screen; an inline
  * script in _timeline.html.twig applies it early.
  *
  * The sizes 1 to 3 hide text, so the talk under the mouse pointer or with the
@@ -261,8 +261,9 @@ if (timelineDays && sizeControl) {
     const readout = document.getElementById('timeline-readout');
     const readoutLink = readout.querySelector('a');
     const sizeButtons = [...sizeControl.querySelectorAll('button')];
-    const fullSize = 5;
-    const getSize = () => Number(timelineDays.dataset.size ?? fullSize);
+    const defaultSize = 5;
+    const largestSize = 6;
+    const getSize = () => Number(timelineDays.dataset.size ?? defaultSize);
     let current = null;
 
     const hideReadout = () => {
@@ -307,7 +308,7 @@ if (timelineDays && sizeControl) {
     const showSize = () => {
         for (const button of sizeButtons) {
             const next = getSize() + Number(button.dataset.timelineSize);
-            button.setAttribute('aria-disabled', String(next < 1 || next > fullSize));
+            button.setAttribute('aria-disabled', String(next < 1 || next > largestSize));
         }
     };
 
@@ -327,7 +328,7 @@ if (timelineDays && sizeControl) {
         }
         const visible = nearest < Math.max(window.innerHeight, window.innerWidth) / 2;
         const before = visible ? anchor.getBoundingClientRect() : null;
-        if (size === fullSize) {
+        if (size === defaultSize) {
             delete timelineDays.dataset.size;
         } else {
             timelineDays.dataset.size = String(size);

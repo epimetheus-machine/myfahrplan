@@ -16,8 +16,8 @@
  # properties, which app.css places on either axis; with time across, the
  # sticky day heading shows the hours instead of the rooms.
  #
- # The buttons next to it change the size (data-size, 4 down to 1; without it,
- # the full size), kept on this device by app.js. Smaller talks show less, down
+ # The buttons next to it change the size (data-size: 6 is larger, 4 down to
+ # 1 smaller; without it, the default size 5), kept on this device by app.js. Smaller talks show less, down
  # to colored boxes; app.js shows the talk under the pointer or finger in
  # #timeline-readout.
  # Variables: conference, view, view_query, timeline, time_across, filter, now.
@@ -53,11 +53,11 @@
 <script nonce="{{ csp_nonce() }}">
     try {
         const size = localStorage.getItem('timeline-size');
-        if (/^[1-4]$/.test(size)) {
+        if (/^[1-46]$/.test(size)) {
             document.currentScript.parentElement.dataset.size = size;
         }
     } catch {
-        // Without storage, the full size.
+        // Without storage, the default size.
     }
 </script>
 {% for day in timeline %}
