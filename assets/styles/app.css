@@ -641,9 +641,19 @@
         background-color: var(--bs-primary-fg);
     }
 
-    /* All rooms in view: nothing to show. */
+    /* All rooms in view: nothing to show, just a line below the heading, as wide as the page also with few rooms. */
     .timeline-bar.is-full {
-        visibility: hidden;
+        display: none;
+    }
+
+    .timeline-head:has(.timeline-bar.is-full) {
+        padding-bottom: 0;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    /* The line of the first hour, or with time across of the first room, would double it. */
+    .timeline-day:has(.timeline-bar.is-full) .timeline>:is(.timeline-hour-1, .timeline-room-1) {
+        border-top-color: transparent;
     }
 
     .timeline-scroll {
@@ -1122,8 +1132,8 @@
      * Smaller sizes (data-size, set by app.js): 4 without the speakers, 3 only
      * the title, 2 a title only where there is room for it, 1 no text, just
      * colored boxes. How the room names and
-     * titles fit depends on the width they get, so few rooms on a wide screen
-     * keep them longer. What is hidden here is in the readout (app.js).
+     * titles fit depends on the width they get. Rooms get narrower with each
+     * size (--timeline-max), so few of them leave space at the end. What is hidden here is in the readout (app.js).
      */
     .timeline-days[data-size]:where(:not([data-size="6"])) {
         --mark-color: color-mix(in srgb, currentColor 18%, var(--bs-bg-body));
@@ -1162,6 +1172,7 @@
         .timeline-rooms {
             --timeline-slot: 0.5rem;
             --timeline-min: 9rem;
+            --timeline-max: 11rem;
         }
 
         .timeline-item {
@@ -1177,6 +1188,7 @@
         .timeline-rooms {
             --timeline-slot: 0.3125rem;
             --timeline-min: 5.5rem;
+            --timeline-max: 8rem;
         }
 
         .timeline-item {
@@ -1192,6 +1204,7 @@
         .timeline-rooms {
             --timeline-slot: 0.1875rem;
             --timeline-min: 1.5rem;
+            --timeline-max: 5rem;
         }
 
         .timeline-item {
@@ -1212,12 +1225,11 @@
             --timeline-hours: 2.25rem;
         }
 
-        /* Boxes don't get wider than this, which can leave space at the end. */
         .timeline,
         .timeline-rooms {
             --timeline-slot: 0.125rem;
             --timeline-min: 0.4375rem;
-            --timeline-max: 3.25rem;
+            --timeline-max: 1.625rem;
         }
 
         /* A finger moved sideways shows the talks below it (app.js) instead of scrolling. */
@@ -1255,7 +1267,7 @@
 
         .timeline,
         .timeline-rooms {
-            --timeline-room: clamp(var(--timeline-min), calc((100cqi - var(--timeline-hours)) / var(--rooms, 1)), var(--timeline-max, 100cqi));
+            --timeline-room: clamp(var(--timeline-min), calc((100cqi - var(--timeline-hours)) / var(--rooms, 1)), var(--timeline-max));
             --timeline-lane-min: 0px;
         }
 
