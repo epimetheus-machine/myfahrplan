@@ -22,12 +22,19 @@
  # #timeline-readout.
  # Variables: conference, view, view_query, timeline, time_across, filter, now.
  #}
-{#- In the now view and on a day's tab, the current time as a line across the first day, if it falls within its hours: its 5-minute slot, and how far into it. #}
-{%- set now_slot = (filter.now or filter.day is not null) and timeline is not empty ? (now.timestamp - (timeline|first).hours|first.timestamp) / 300 : -1 %}
-{%- set now_slot = now_slot >= 0 and now_slot < (timeline|first).slotCount ? now_slot : null %}
+{#- The current time as a line across the day whose hours it falls within, on any tab: the day's number, its 5-minute slot, and how far into it. #}
+{%- set now_day = null %}
+{%- set now_slot = null %}
+{%- for day in timeline %}
+    {%- set slot = (now.timestamp - (day.hours|first).timestamp) / 300 %}
+    {%- if now_day is null and slot >= 0 and slot < day.slotCount %}
+        {%- set now_day = loop.index %}
+        {%- set now_slot = slot %}
+    {%- endif %}
+{%- endfor %}
 <style nonce="{{ csp_nonce() }}">
-    {%- if now_slot is not null %}
-        #timeline-1, #timeline-rooms-1 { --now-line: {{ now_slot|round(0, 'floor') + 2 }}; --now-offset: {{ now_slot - now_slot|round(0, 'floor') }}; }
+    {%- if now_day is not null %}
+        #timeline-{{ now_day }}, #timeline-rooms-{{ now_day }} { --now-line: {{ now_slot|round(0, 'floor') + 2 }}; --now-offset: {{ now_slot - now_slot|round(0, 'floor') }}; }
     {%- endif %}
     {%- if timeline is not empty %}
         {#- The longest day: with time across at the smallest size, all days have the same scale. #}
@@ -74,7 +81,7 @@
                     {% for hour in day.hours %}
                         <div class="timeline-hour timeline-hour-{{ loop.index }}"><span>{{ hour|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
                     {% endfor %}
-                    {% if loop.first and now_slot is not null %}
+                    {% if d == now_day %}
                         <div class="timeline-now-label"><span class="now-time">{{ now|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
                     {% endif %}
                 </div>
@@ -93,7 +100,7 @@
                 {% for hour in day.hours %}
                     <div class="timeline-hour timeline-hour-{{ loop.index }}" aria-hidden="true"><span>{{ hour|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
                 {% endfor %}
-                {% if loop.first and now_slot is not null %}
+                {% if d == now_day %}
                     <div class="timeline-now" aria-hidden="true"></div>
                     <div class="timeline-now-label" aria-hidden="true"><span class="now-time">{{ now|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
                 {% endif %}

@@ -496,6 +496,20 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorNotExists('.timeline-now');
         $client->request('GET', self::SCHEDULE.'?day=all');
         self::assertSelectorNotExists('.now-marker');
+
+        // With all days, the timeline has the line on today only, whichever day that is.
+        $client->request('GET', self::SCHEDULE.'?day=all&view=timeline');
+        self::assertSelectorTextSame('#timeline-1 > .timeline-now-label', '10:15');
+        self::assertSelectorCount(1, '.timeline > .timeline-now');
+        self::mockTime('2026-08-15 12:15:00 UTC');
+        $client->request('GET', self::SCHEDULE.'?day=all&view=timeline');
+        self::assertSelectorTextSame('#timeline-2 > .timeline-now-label', '14:15');
+        self::assertSelectorCount(1, '.timeline > .timeline-now');
+        // Not at night, between the days.
+        self::mockTime('2026-08-15 01:00:00 UTC');
+        $client->request('GET', self::SCHEDULE.'?day=all&view=timeline');
+        self::assertSelectorNotExists('.timeline-now');
+        self::mockTime('2026-08-14 08:15:00 UTC');
         $crawler = $client->request('GET', self::SCHEDULE.'?day=now');
 
         // Load more reaches the next talk, the next day at 14:00, back at the last talk shown.
