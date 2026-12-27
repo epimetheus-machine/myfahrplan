@@ -1091,6 +1091,12 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertStringContainsString('axes=time', (string) $crawler->filter('.day-tabs a')->first()->attr('href'));
         self::assertSelectorExists('form input[type="hidden"][name="axes"][value="time"]');
         self::assertStringNotContainsString('axes=', (string) $crawler->filter('a.timeline-axes-toggle')->attr('href'));
+        // The size buttons are shown by app.js, which also fills the readout.
+        self::assertSame(['-1', '1'], $crawler->filter('.timeline-size[hidden] > button')->extract(['data-timeline-size']));
+        self::assertSelectorExists('#timeline-readout[hidden] a');
+        self::assertStringContainsString('.timeline-days { --day-rooms: 2; --day-slots: ', $crawler->filter('style')->text());
+        // An inline script applies the stored size early, allowed by the same nonce.
+        self::assertSame($crawler->filter('style')->attr('nonce'), $crawler->filter('.timeline-days > script')->attr('nonce'));
         // Only on the timeline.
         $client->request('GET', '/conferences/excamp26?axes=time');
         self::assertSelectorNotExists('.timeline-days');

@@ -15,6 +15,11 @@
  # the room names written upwards at the start. Positions are set as custom
  # properties, which app.css places on either axis; with time across, the
  # sticky day heading shows the hours instead of the rooms.
+ #
+ # The buttons next to it change the size (data-size, 4 down to 1; without it,
+ # the full size), kept on this device by app.js. Smaller talks show less, down
+ # to colored boxes; app.js shows the talk under the pointer or finger in
+ # #timeline-readout.
  # Variables: conference, view, view_query, timeline, time_across, filter, now.
  #}
 {#- In the now view and on a day's tab, the current time as a line across the first day, if it falls within its hours: its 5-minute slot, and how far into it. #}
@@ -23,6 +28,10 @@
 <style nonce="{{ csp_nonce() }}">
     {%- if now_slot is not null %}
         #timeline-1, #timeline-rooms-1 { --now-line: {{ now_slot|round(0, 'floor') + 2 }}; --now-offset: {{ now_slot - now_slot|round(0, 'floor') }}; }
+    {%- endif %}
+    {%- if timeline is not empty %}
+        {#- For the smallest size: the rooms, the same on all days, for how many days fit next to each other, and the longest day, so with time across all days have the same scale. #}
+        .timeline-days { --day-rooms: {{ (timeline|first).rooms|length }}; --day-slots: {{ max(timeline|map(day => day.slotCount)) }}; }
     {%- endif %}
     {%- for day in timeline %}
         {%- set d = loop.index %}
@@ -40,6 +49,17 @@
 </style>
 
 <div class="timeline-days{{ time_across ? ' is-time-across' }}">
+{#- Early, so the timeline doesn't change its size after it was shown. #}
+<script nonce="{{ csp_nonce() }}">
+    try {
+        const size = localStorage.getItem('timeline-size');
+        if (/^[1-4]$/.test(size)) {
+            document.currentScript.parentElement.dataset.size = size;
+        }
+    } catch {
+        // Without storage, the full size.
+    }
+</script>
 {% for day in timeline %}
     {% set d = loop.index %}
     <section class="timeline-day mb-5" aria-labelledby="day-{{ d }}">
@@ -48,7 +68,7 @@
             <div class="timeline-rooms-viewport" aria-hidden="true" hidden>
                 <div class="timeline-rooms" id="timeline-rooms-{{ d }}">
                     {% for room in day.rooms %}
-                        <div class="timeline-room timeline-room-{{ loop.index }}">{{ room.name ?? 'schedule.timeline.no_room'|trans }}</div>
+                        <div class="timeline-room timeline-room-{{ loop.index }}"><span>{{ room.name ?? 'schedule.timeline.no_room'|trans }}</span></div>
                     {% endfor %}
                     {#- With time across, the hours are the heading instead of the rooms. #}
                     {% for hour in day.hours %}
@@ -64,7 +84,7 @@
         <div class="timeline-scroll" data-timeline>
             <div class="timeline" id="timeline-{{ d }}">
                 {% for room in day.rooms %}
-                    <div class="timeline-room timeline-room-{{ loop.index }}" aria-hidden="true">{{ room.name ?? 'schedule.timeline.no_room'|trans }}</div>
+                    <div class="timeline-room timeline-room-{{ loop.index }}" aria-hidden="true"><span>{{ room.name ?? 'schedule.timeline.no_room'|trans }}</span></div>
                 {% endfor %}
                 {#- With time across, a line above each room. #}
                 {% for room in day.rooms %}
@@ -104,10 +124,22 @@
 {% endfor %}
 </div>
 
-{#- Swaps the axes: rooms across and time downwards, or time across and rooms downwards. #}
+{#- The size, for app.js, and a link that swaps the axes: rooms across and time downwards, or time across and rooms downwards. #}
 {% if timeline is not empty %}
     {% set axes_query = time_across ? view_query|filter((value, key) => key != 'axes') : view_query|merge({axes: 'time'}) %}
-    <a class="timeline-axes-toggle" href="{{ path('app_schedule', axes_query) }}" aria-label="{{ 'schedule.timeline.swap_axes'|trans }}" title="{{ 'schedule.timeline.swap_axes'|trans }}">
-        {{ ux_icon('material:pivot-table-chart') }}
-    </a>
+    <div class="timeline-controls">
+        <div class="timeline-size" role="group" aria-label="{{ 'schedule.timeline.size'|trans }}" hidden>
+            <button type="button" data-timeline-size="-1" aria-label="{{ 'schedule.timeline.smaller'|trans }}" title="{{ 'schedule.timeline.smaller'|trans }}">{{ ux_icon('lucide:minus') }}</button>
+            <button type="button" data-timeline-size="1" aria-label="{{ 'schedule.timeline.larger'|trans }}" title="{{ 'schedule.timeline.larger'|trans }}">{{ ux_icon('lucide:plus') }}</button>
+        </div>
+        <a class="timeline-axes-toggle" href="{{ path('app_schedule', axes_query) }}" aria-label="{{ 'schedule.timeline.swap_axes'|trans }}" title="{{ 'schedule.timeline.swap_axes'|trans }}">
+            {{ ux_icon('material:pivot-table-chart') }}
+        </a>
+    </div>
+    {#- The talk under the pointer or finger, at the small sizes. Not announced: the talks themselves keep their text. #}
+    <div class="timeline-readout" id="timeline-readout" hidden>
+        <p class="timeline-readout-time"></p>
+        <p class="timeline-readout-title"><a></a></p>
+        <p class="timeline-readout-persons"></p>
+    </div>
 {% endif %}

@@ -201,6 +201,9 @@ schedule:
     timeline:
         no_room: No room
         swap_axes: Swap rooms and time
+        size: Size of the timeline
+        smaller: Smaller
+        larger: Larger
 
 watch:
     title: Watched

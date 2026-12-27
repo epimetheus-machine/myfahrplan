@@ -245,6 +245,237 @@ if (timeAcross && nowLine && !window.location.hash) {
 }
 
 /*
+ * Timeline size: the round buttons make the timeline smaller, from 5, as it
+ * is rendered, down to 1, where talks are only colored boxes (app.css, by
+ * data-size). Stored on this device, as it depends on the screen; an inline
+ * script in _timeline.html.twig applies it early.
+ *
+ * The sizes 1 to 3 hide text, so the talk under the mouse pointer or with the
+ * keyboard focus is shown in a readout next to it. On touch screens, a finger
+ * held on the timeline, or at the smallest size also moved sideways, shows the
+ * talks below it while it moves (sizes 1 and 2); the last one stays, to be opened.
+ */
+const timelineDays = document.querySelector('.timeline-days');
+const sizeControl = document.querySelector('.timeline-size');
+if (timelineDays && sizeControl) {
+    const readout = document.getElementById('timeline-readout');
+    const readoutLink = readout.querySelector('a');
+    const sizeButtons = [...sizeControl.querySelectorAll('button')];
+    const fullSize = 5;
+    const getSize = () => Number(timelineDays.dataset.size ?? fullSize);
+    let current = null;
+
+    const hideReadout = () => {
+        current?.classList.remove('is-current');
+        current = null;
+        readout.hidden = true;
+    };
+
+    const showReadout = (item, touchY = null) => {
+        if (item !== current) {
+            current?.classList.remove('is-current');
+            current = item;
+            item.classList.add('is-current');
+            // The browser's own tooltip would show the title a second time.
+            item.removeAttribute('title');
+            const text = (selector) => item.querySelector(selector)?.textContent.replace(/\s+/g, ' ').replaceAll(' ,', ',').trim() ?? '';
+            const link = item.querySelector('.timeline-title a');
+            readout.querySelector('.timeline-readout-time').textContent = text('.timeline-time');
+            readoutLink.textContent = link.textContent;
+            readoutLink.href = link.href;
+            readout.querySelector('.timeline-readout-persons').textContent = text('.timeline-persons');
+        }
+        readout.hidden = false;
+        readout.classList.toggle('is-touch', touchY !== null);
+        if (touchY !== null) {
+            // At the top, where the hand doesn't cover it, unless the finger is there.
+            const atBottom = touchY < readout.offsetHeight + 48;
+            readout.style.left = '';
+            readout.style.top = atBottom ? 'auto' : '0.75rem';
+            readout.style.bottom = atBottom ? '5.5rem' : 'auto';
+
+            return;
+        }
+        const box = item.getBoundingClientRect();
+        const { offsetWidth: width, offsetHeight: height } = readout;
+        const below = box.bottom + 8 + height <= window.innerHeight;
+        readout.style.bottom = 'auto';
+        readout.style.top = `${below ? box.bottom + 8 : Math.max(8, box.top - height - 8)}px`;
+        readout.style.left = `${Math.max(8, Math.min(box.left, document.documentElement.clientWidth - width - 8))}px`;
+    };
+
+    const showSize = () => {
+        for (const button of sizeButtons) {
+            const next = getSize() + Number(button.dataset.timelineSize);
+            button.setAttribute('aria-disabled', String(next < 1 || next > fullSize));
+        }
+    };
+
+    const setSize = (size) => {
+        hideReadout();
+        // Keep the talk in the middle of the screen where it is.
+        const middle = window.innerHeight / 2;
+        let anchor = null;
+        let nearest = Infinity;
+        for (const item of timelineDays.querySelectorAll('.timeline-item')) {
+            const box = item.getBoundingClientRect();
+            const distance = Math.hypot((box.left + box.right - window.innerWidth) / 2, (box.top + box.bottom) / 2 - middle);
+            if (distance < nearest) {
+                nearest = distance;
+                anchor = item;
+            }
+        }
+        const visible = nearest < Math.max(window.innerHeight, window.innerWidth) / 2;
+        const before = visible ? anchor.getBoundingClientRect() : null;
+        if (size === fullSize) {
+            delete timelineDays.dataset.size;
+        } else {
+            timelineDays.dataset.size = String(size);
+        }
+        // The day headings and position bars are measured from the layout.
+        window.dispatchEvent(new Event('resize'));
+        if (before) {
+            const scroller = anchor.closest('.timeline-scroll');
+            scroller.scrollLeft += anchor.getBoundingClientRect().left - before.left;
+            window.scrollBy({ top: anchor.getBoundingClientRect().top - before.top, behavior: 'instant' });
+        }
+        showSize();
+    };
+
+    sizeControl.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (!button || button.getAttribute('aria-disabled') === 'true') {
+            return;
+        }
+        const size = getSize() + Number(button.dataset.timelineSize);
+        setSize(size);
+        try {
+            localStorage.setItem('timeline-size', String(size));
+        } catch {
+            // Without storage, the size lasts until the next page.
+        }
+    });
+    sizeControl.hidden = false;
+    showSize();
+
+    // Mouse and keyboard.
+    timelineDays.addEventListener('pointerover', (event) => {
+        const item = event.target.closest('.timeline-item');
+        if (event.pointerType !== 'touch' && item && getSize() <= 3) {
+            showReadout(item);
+        }
+    });
+    timelineDays.addEventListener('pointerout', (event) => {
+        if (event.pointerType !== 'touch' && !event.relatedTarget?.closest?.('.timeline-item')) {
+            hideReadout();
+        }
+    });
+    timelineDays.addEventListener('focusin', (event) => {
+        const item = event.target.closest('.timeline-item');
+        if (item && getSize() <= 3 && event.target.matches(':focus-visible')) {
+            showReadout(item);
+        }
+    });
+    timelineDays.addEventListener('focusout', () => {
+        if (!readout.classList.contains('is-touch')) {
+            hideReadout();
+        }
+    });
+    // The mouse readout is placed next to a talk, which scrolls away from it.
+    window.addEventListener('scroll', () => {
+        if (!readout.classList.contains('is-touch')) {
+            hideReadout();
+        }
+    }, { passive: true });
+
+    // Touch: the talk nearest to the finger, as boxes can be much smaller than it.
+    let touch = null;
+    const nearestItem = (x, y) => {
+        let found = null;
+        let nearest = 32;
+        for (const item of timelineDays.querySelectorAll('.timeline-item')) {
+            const box = item.getBoundingClientRect();
+            const distance = Math.hypot(Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom));
+            if (distance < nearest) {
+                nearest = distance;
+                found = item;
+            }
+        }
+
+        return found;
+    };
+    const slide = (x, y) => {
+        touch.sliding = true;
+        const item = nearestItem(x, y);
+        if (item) {
+            showReadout(item, y);
+        }
+    };
+    const endTouch = () => {
+        clearTimeout(touch?.timer);
+        touch = null;
+    };
+
+    document.addEventListener('pointerdown', (event) => {
+        if (!readout.hidden && !readout.contains(event.target)) {
+            hideReadout();
+        }
+    });
+    timelineDays.addEventListener('pointerdown', (event) => {
+        endTouch();
+        if (event.pointerType !== 'touch' || !event.isPrimary || getSize() > 2 || !event.target.closest('.timeline')) {
+            return;
+        }
+        const { clientX: x, clientY: y } = event;
+        touch = { x, y, sliding: false, timer: setTimeout(() => slide(x, y), 300) };
+    });
+    timelineDays.addEventListener('pointermove', (event) => {
+        if (!touch || event.pointerType !== 'touch' || !event.isPrimary) {
+            return;
+        }
+        const { clientX: x, clientY: y } = event;
+        if (touch.sliding) {
+            slide(x, y);
+        } else if (Math.hypot(x - touch.x, y - touch.y) > 8) {
+            clearTimeout(touch.timer);
+            // At the smallest size, the browser only scrolls downwards: sideways is ours.
+            if (getSize() === 1 && Math.abs(x - touch.x) > Math.abs(y - touch.y)) {
+                slide(x, y);
+            }
+        }
+    });
+    // Once a finger slides over the talks, it no longer scrolls the page.
+    timelineDays.addEventListener('touchmove', (event) => {
+        if (touch?.sliding && event.cancelable) {
+            event.preventDefault();
+        }
+    }, { passive: false });
+    // Nor does holding it open the link's menu, or lifting it the talk.
+    timelineDays.addEventListener('contextmenu', (event) => {
+        if (touch) {
+            event.preventDefault();
+        }
+    });
+    timelineDays.addEventListener('touchend', (event) => {
+        if (touch?.sliding && event.cancelable) {
+            event.preventDefault();
+        }
+        endTouch();
+    }, { passive: false });
+    timelineDays.addEventListener('pointercancel', endTouch);
+    // As if the talk itself was clicked, which also gets the focus back from the dialog.
+    readoutLink.addEventListener('click', (event) => {
+        const link = current?.querySelector('.timeline-title a');
+        if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+            return;
+        }
+        event.preventDefault();
+        hideReadout();
+        link.click();
+    });
+}
+
+/*
  * Departure board: a title too long for its line runs like the running
  * text, repeated and separated by "+++", at the same speed whatever its
  * length. Checked again whenever the line changes width. Without
