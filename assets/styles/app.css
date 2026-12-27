@@ -641,9 +641,19 @@
         background-color: var(--bs-primary-fg);
     }
 
-    /* All rooms in view: nothing to show. */
+    /* All rooms in view: nothing to show, just a line below the heading, as wide as the page also with few rooms. */
     .timeline-bar.is-full {
-        visibility: hidden;
+        display: none;
+    }
+
+    .timeline-head:has(.timeline-bar.is-full) {
+        padding-bottom: 0;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    /* The line of the first hour, or with time across of the first room, would double it. */
+    .timeline-day:has(.timeline-bar.is-full) .timeline>:is(.timeline-hour-1, .timeline-room-1) {
+        border-top-color: transparent;
     }
 
     .timeline-scroll {
@@ -946,12 +956,80 @@
         }
     }
 
-    /* Swaps the timeline's axes: a round button in the bottom corner (a link). */
-    .timeline-axes-toggle {
+    /* In the bottom corner: the size, and the button that swaps the axes. */
+    .timeline-controls {
         position: fixed;
         inset-inline-end: calc(1rem + env(safe-area-inset-right));
         bottom: calc(1rem + env(safe-area-inset-bottom));
         z-index: 10;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        pointer-events: none;
+
+        &>* {
+            pointer-events: auto;
+        }
+    }
+
+    /* A slider with a stop per size, between buttons for one step. Floating, so on a solid background. */
+    .timeline-size {
+        width: auto;
+        background-color: var(--bs-bg-body);
+        border-radius: var(--bs-btn-input-border-radius);
+        box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.25);
+
+        &[hidden] {
+            display: none;
+        }
+
+        button {
+            width: 2.75rem;
+            height: 2.75rem;
+            /* Tapping quickly must not zoom the page. */
+            touch-action: manipulation;
+
+            /* Not disabled at the ends, which would drop the focus. */
+            &[aria-disabled="true"] {
+                cursor: default;
+
+                svg {
+                    opacity: 0.35;
+                }
+            }
+        }
+
+        .input-group-text {
+            padding: 0 0.5rem;
+            background-color: transparent;
+        }
+
+        .form-range {
+            --bs-range-thumb-width: 1.25rem;
+            --bs-range-track-height: 0.25rem;
+            --bs-range-tick-bg: var(--bs-fg-3);
+            --bs-range-tick-height: 0.25rem;
+            position: relative;
+            /* Narrower on very small screens, so everything fits next to each other. */
+            width: min(8.5rem, calc(100vw - 13rem));
+        }
+
+        /* As high as the buttons, to be easy to grab; sliding it must not scroll the page. */
+        .form-range-input {
+            height: 2.625rem;
+            touch-action: none;
+        }
+
+        .form-range-ticks {
+            position: absolute;
+            inset-inline: 0;
+            bottom: 0.25rem;
+            pointer-events: none;
+        }
+    }
+
+    /* Swaps the timeline's axes: a round button (a link). */
+    .timeline-axes-toggle {
         display: grid;
         place-items: center;
         width: 3.5rem;
@@ -1016,6 +1094,410 @@
 
     .timeline-item.is-cancelled .timeline-title a {
         text-decoration: line-through;
+    }
+
+    /* Larger than the default (data-size="6", set by app.js): wider rooms, except one per screen, longer hours and larger text. */
+    .timeline-days[data-size="6"] {
+        .timeline,
+        .timeline-rooms {
+            --timeline-slot: 1.125rem;
+        }
+
+        @container (width >= 36rem) {
+
+            .timeline,
+            .timeline-rooms {
+                --timeline-room: max(20rem, calc((100cqi - var(--timeline-hours)) / var(--rooms, 1)));
+                --timeline-lane-min: 11rem;
+            }
+        }
+
+        .timeline-item {
+            padding: 0.375rem 0.625rem;
+            font-size: 1rem;
+        }
+    }
+
+    .timeline-days.is-time-across[data-size="6"] {
+        .timeline,
+        .timeline-rooms {
+            --timeline-slot: 2.5rem;
+        }
+
+        .timeline {
+            grid-template-rows: 1.75rem repeat(var(--lanes), minmax(6.5rem, auto));
+        }
+
+        .timeline-day.has-sticky-rooms .timeline {
+            grid-template-rows: 0 repeat(var(--lanes), minmax(6.5rem, auto));
+        }
+    }
+
+    /*
+     * Smaller sizes (data-size, set by app.js): 4 without the speakers, 3 only
+     * the title, 2 a title only where there is room for it, 1 no text, just
+     * colored boxes. How the room names and
+     * titles fit depends on the width they get. Rooms get narrower with each
+     * size (--timeline-max), so few of them leave space at the end. What is hidden here is in the readout (app.js).
+     */
+    .timeline-days[data-size]:where(:not([data-size="6"])) {
+        --mark-color: color-mix(in srgb, currentColor 18%, var(--bs-bg-body));
+
+        .timeline-item {
+            container-type: inline-size;
+        }
+
+        .mark-attending {
+            --mark-color: var(--bs-success-bg);
+        }
+
+        .mark-maybe {
+            --mark-color: var(--bs-warning-bg);
+        }
+
+        .mark-watch_later {
+            --mark-color: var(--bs-info-bg);
+        }
+
+        .timeline-persons,
+        .mark-avatars {
+            display: none;
+        }
+
+        .timeline-item:has(a:focus-visible) {
+            outline: 3px solid var(--bs-primary-fg);
+            outline-offset: 1px;
+            z-index: 2;
+        }
+    }
+
+    .timeline-days[data-size="4"] {
+
+        .timeline,
+        .timeline-rooms {
+            --timeline-slot: 0.5rem;
+            --timeline-min: 9rem;
+            --timeline-max: 11rem;
+        }
+
+        .timeline-item {
+            padding-block: 0.125rem;
+            font-size: 0.8125rem;
+            line-height: 1.25;
+        }
+    }
+
+    .timeline-days[data-size="3"] {
+
+        .timeline,
+        .timeline-rooms {
+            --timeline-slot: 0.3125rem;
+            --timeline-min: 5.5rem;
+            --timeline-max: 8rem;
+        }
+
+        .timeline-item {
+            padding: 0.0625rem 0.25rem;
+            font-size: 0.75rem;
+            line-height: 1.2;
+        }
+    }
+
+    .timeline-days[data-size="2"] {
+
+        .timeline,
+        .timeline-rooms {
+            --timeline-slot: 0.1875rem;
+            --timeline-min: 1.5rem;
+            --timeline-max: 5rem;
+        }
+
+        .timeline-item {
+            padding: 0 0.25rem;
+            font-size: 0.6875rem;
+            line-height: 1.3;
+        }
+
+        .timeline-title {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    .timeline-days[data-size="1"] {
+        .timeline-day {
+            --timeline-hours: 2.25rem;
+        }
+
+        .timeline,
+        .timeline-rooms {
+            --timeline-slot: 0.125rem;
+            --timeline-min: 0.4375rem;
+            --timeline-max: 1.625rem;
+        }
+
+        /* A finger moved sideways shows the talks below it (app.js) instead of scrolling. */
+        .timeline {
+            touch-action: pan-y;
+        }
+
+        .timeline-hour>span {
+            padding: 0 0.25rem 0 0;
+            font-size: 0.6875rem;
+            line-height: 1.3;
+        }
+    }
+
+    .timeline-days:is([data-size="1"], [data-size="2"], [data-size="3"]) {
+
+        /* Still read out, with the room and the mark. */
+        .timeline-time {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+    }
+
+    .timeline-days:is([data-size="1"], [data-size="2"]) .timeline {
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    .timeline-days[data-size]:where(:not([data-size="6"])):not(.is-time-across) {
+
+        .timeline,
+        .timeline-rooms {
+            --timeline-room: clamp(var(--timeline-min), calc((100cqi - var(--timeline-hours)) / var(--rooms, 1)), var(--timeline-max));
+            --timeline-lane-min: 0px;
+        }
+
+        .timeline-room {
+            scroll-snap-stop: normal;
+        }
+
+        .timeline-rooms>.timeline-room {
+            container-type: inline-size;
+            display: grid;
+            align-content: end;
+            padding-inline: 0;
+
+            &>span {
+                padding-inline: 0.25rem;
+                overflow: hidden;
+                font-size: 0.8125rem;
+                text-overflow: ellipsis;
+            }
+        }
+
+        /* Narrow rooms: their names are written upwards, and left out where not even that fits. */
+        @container (width < 4.5rem) {
+            .timeline-rooms>.timeline-room>span {
+                max-height: 6rem;
+                padding: 0.25rem 0;
+                justify-self: center;
+                font-size: 0.75rem;
+                line-height: 1;
+                writing-mode: vertical-rl;
+                rotate: 180deg;
+            }
+        }
+
+        @container (width < 0.75rem) {
+            .timeline-rooms>.timeline-room>span {
+                display: none;
+            }
+        }
+    }
+
+    /* Small names at the smallest size, which fit above narrower rooms. */
+    .timeline-days[data-size="1"]:not(.is-time-across) {
+        @container (width < 4.5rem) {
+            .timeline-rooms>.timeline-room>span {
+                display: block;
+                max-height: 4.5rem;
+                font-size: 0.5625rem;
+            }
+        }
+
+        @container (width < 0.5rem) {
+            .timeline-rooms>.timeline-room>span {
+                display: none;
+            }
+        }
+    }
+
+    /* Colored boxes: at the smallest size, and below that in talks too narrow for a title. */
+    .timeline-days[data-size="1"] .timeline-item {
+        min-height: 2px;
+        margin: 0.5px;
+        padding: 0;
+        border: 0;
+        border-radius: 2px;
+    }
+
+    .timeline-days[data-size="1"] .timeline-item::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-color: var(--mark-color);
+    }
+
+    .timeline-days[data-size="1"] .timeline-title {
+        font-size: 0;
+    }
+
+    @container (width < 4rem) {
+        .timeline-days[data-size="2"] .timeline-item::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-color: var(--mark-color);
+        }
+
+        .timeline-days[data-size="2"] .timeline-title {
+            font-size: 0;
+        }
+    }
+
+    .timeline-item.is-current {
+        outline: 2px solid var(--bs-fg-body);
+        outline-offset: 1px;
+        z-index: 2;
+    }
+
+    /* With time across, the size sets the width of 5 minutes and the height of a room. */
+    .timeline-days.is-time-across[data-size]:where(:not([data-size="6"])) {
+        .timeline {
+            grid-template-rows: 1.75rem repeat(var(--lanes), var(--timeline-lane));
+        }
+
+        .timeline-day.has-sticky-rooms .timeline {
+            grid-template-rows: 0 repeat(var(--lanes), var(--timeline-lane));
+        }
+
+        .timeline-hour {
+            container-type: inline-size;
+        }
+
+        /* Hours too narrow for their labels: every second one, then every fourth. */
+        @container (width < 2.5rem) {
+            .timeline-hour:not(:nth-child(2n + 1 of .timeline-hour))>span {
+                display: none;
+            }
+        }
+
+        @container (width < 1.25rem) {
+            .timeline-hour:not(:nth-child(4n + 1 of .timeline-hour))>span {
+                display: none;
+            }
+        }
+
+        .timeline-hour>span {
+            white-space: nowrap;
+        }
+    }
+
+    .timeline-days.is-time-across[data-size="4"] :is(.timeline, .timeline-rooms) {
+        --timeline-slot: 1.125rem;
+        --timeline-lane: 3.5rem;
+    }
+
+    .timeline-days.is-time-across[data-size="3"] :is(.timeline, .timeline-rooms) {
+        --timeline-slot: 0.6875rem;
+        --timeline-lane: 2.25rem;
+    }
+
+    .timeline-days.is-time-across[data-size="2"] :is(.timeline, .timeline-rooms) {
+        --timeline-slot: 0.375rem;
+        --timeline-lane: 1.375rem;
+    }
+
+    /* The whole day in view. */
+    .timeline-days.is-time-across[data-size="1"] :is(.timeline, .timeline-rooms) {
+        --timeline-slot: max(1px, calc((100cqi - var(--timeline-lead)) / var(--day-slots)));
+        --timeline-lane: 0.875rem;
+    }
+
+    /* Most talks are too short for a title then, so none has one. */
+    .timeline-days.is-time-across[data-size="2"] .timeline-item::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-color: var(--mark-color);
+    }
+
+    .timeline-days.is-time-across[data-size="2"] .timeline-title {
+        font-size: 0;
+    }
+
+    /* Low rows: the room names lie down, in one line. */
+    .timeline-days.is-time-across:is([data-size="1"], [data-size="2"], [data-size="3"]) {
+        .timeline-day {
+            --timeline-lead: 5rem;
+        }
+
+        .timeline-day .timeline>.timeline-room {
+            justify-content: start;
+            padding: 0 0.25rem 0 0;
+            font-size: 0.6875rem;
+            line-height: 1;
+            writing-mode: horizontal-tb;
+            rotate: none;
+
+            &>span {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+        }
+    }
+
+    /* The talk under the pointer or finger, at the small sizes (app.js). */
+    .timeline-readout {
+        position: fixed;
+        z-index: 20;
+        width: max-content;
+        max-width: min(22rem, calc(100vw - 1.5rem));
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+        background-color: var(--bs-bg-body);
+        border: 1px solid var(--bs-border-color);
+        border-radius: 0.5rem;
+        box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.25);
+        pointer-events: none;
+
+        &[hidden] {
+            display: none;
+        }
+
+        p {
+            margin: 0;
+        }
+
+        /* For a finger: across the screen, away from the hand, and it can be tapped. */
+        &.is-touch {
+            inset-inline: 0.75rem;
+            width: auto;
+            max-width: none;
+            pointer-events: auto;
+        }
+    }
+
+    .timeline-readout-time {
+        color: var(--bs-fg-2);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .timeline-readout-title {
+        font-size: 1rem;
+        font-weight: 600;
     }
 
     .timeline-item p,
