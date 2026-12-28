@@ -20,26 +20,29 @@ final class ScheduleDayTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testCurrentRowMovesWhenTalksEnd(): void
+    public function testNextRowMovesWhenTalksStart(): void
     {
         // Opening Ceremony 10:00–10:30, Mapping the Rails 11:00–12:00.
         $day = $this->day();
 
-        self::assertNull($this->currentRow($day, '09:59'));
-        self::assertSame(0, $this->currentRow($day, '10:00'));
-        self::assertSame(0, $this->currentRow($day, '10:29'));
-        self::assertSame(1, $this->currentRow($day, '10:30'));
-        self::assertSame(1, $this->currentRow($day, '11:59'));
-        self::assertNull($this->currentRow($day, '12:00'));
+        self::assertNull($this->nextRow($day, '09:59'));
+        self::assertSame(1, $this->nextRow($day, '10:00'));
+        self::assertSame(1, $this->nextRow($day, '10:59'));
+        // After the last talk's row, until it ends.
+        self::assertSame(2, $this->nextRow($day, '11:00'));
+        self::assertSame(2, $this->nextRow($day, '11:59'));
+        self::assertNull($this->nextRow($day, '12:00'));
     }
 
-    public function testTheFirstTalkThatHasNotEnded(): void
+    public function testALongTalkDoesNotHoldUpTheNextRow(): void
     {
-        // The opening lasts until 12:30, longer than the talk after it.
-        $day = $this->day(['<duration>00:30</duration>' => '<duration>02:30</duration>']);
+        // The opening lasts until 18:00, long after the talk that starts next.
+        $day = $this->day(['<duration>00:30</duration>' => '<duration>08:00</duration>']);
 
-        self::assertSame(0, $this->currentRow($day, '12:15'));
-        self::assertNull($this->currentRow($day, '12:30'));
+        self::assertSame(1, $this->nextRow($day, '10:45'));
+        self::assertSame(2, $this->nextRow($day, '11:00'));
+        self::assertSame(2, $this->nextRow($day, '17:59'));
+        self::assertNull($this->nextRow($day, '18:00'));
     }
 
     /**
@@ -53,8 +56,8 @@ final class ScheduleDayTest extends KernelTestCase
         return self::getContainer()->get(ScheduleViewBuilder::class)->build($conference, self::createUser(), new ScheduleFilter())->days[0];
     }
 
-    private function currentRow(ScheduleDay $day, string $time): ?int
+    private function nextRow(ScheduleDay $day, string $time): ?int
     {
-        return $day->currentRow(new \DateTimeImmutable('2026-08-14 '.$time.' Europe/Berlin'));
+        return $day->nextRow(new \DateTimeImmutable('2026-08-14 '.$time.' Europe/Berlin'));
     }
 }

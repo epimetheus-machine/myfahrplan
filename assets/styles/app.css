@@ -554,7 +554,7 @@
         text-decoration: line-through;
     }
 
-    /* The current time in the list: a line between the talks that ended and the others. */
+    /* The current time in the list: a line between the talks that started and the next ones. */
     .now-marker {
         display: flex;
         align-items: center;

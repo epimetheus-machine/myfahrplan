@@ -550,8 +550,8 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextSame('.day-tabs .nav-link.active[aria-current="page"]', 'Now');
         self::assertSelectorNotExists('details.schedule-filter[open]');
         self::assertSame('now', $crawler->filter('#filter-day option[selected]')->attr('value'));
-        // A line above the running talk, the first one that hasn't ended.
-        self::assertSame('Opening Ceremony', $crawler->filter('.now-marker:not([hidden]) + .talk-row .talk-title')->text());
+        // A line between the running talk and the next one.
+        self::assertSame('Mapping the Rails', $crawler->filter('.now-marker:not([hidden]) + .talk-row .talk-title')->text());
         self::assertSame('10:15', $crawler->filter('.now-marker:not([hidden])')->text());
         // The first day heading shows the time of the request.
         self::assertSame('Friday, August 14, 2026 · 10:15', $crawler->filter('.day-heading')->first()->text());
@@ -562,7 +562,7 @@ final class ScheduleControllerTest extends WebTestCase
 
         // Today's tab has the line too, the other days don't.
         $today = $client->request('GET', self::SCHEDULE.'?day=2026-08-14');
-        self::assertSame('Opening Ceremony', $today->filter('.now-marker:not([hidden]) + .talk-row .talk-title')->text());
+        self::assertSame('Mapping the Rails', $today->filter('.now-marker:not([hidden]) + .talk-row .talk-title')->text());
         $client->request('GET', self::SCHEDULE.'?day=2026-08-14&view=timeline');
         self::assertSelectorTextSame('#timeline-1 > .timeline-now-label:not([hidden])', '10:15');
         $client->request('GET', self::SCHEDULE.'?day=2026-08-15');
@@ -572,7 +572,7 @@ final class ScheduleControllerTest extends WebTestCase
 
         // With all days, today has the line too, whichever day that is.
         $all = $client->request('GET', self::SCHEDULE.'?day=all');
-        self::assertSame('Opening Ceremony', $all->filter('.now-marker:not([hidden]) + .talk-row .talk-title')->text());
+        self::assertSame('Mapping the Rails', $all->filter('.now-marker:not([hidden]) + .talk-row .talk-title')->text());
         $client->request('GET', self::SCHEDULE.'?day=all&view=timeline');
         self::assertSelectorTextSame('#timeline-1 > .timeline-now-label:not([hidden])', '10:15');
         self::assertSelectorCount(1, '.timeline > .timeline-now:not([hidden])');
@@ -583,10 +583,10 @@ final class ScheduleControllerTest extends WebTestCase
         // The button jumps to it.
         self::assertSame('#now', $client->getCrawler()->filter('.now-jump:not([hidden])')->attr('href'));
         self::assertSelectorExists('#timeline-2 > #now');
-        // After the opening ended, the line moves below it.
-        self::mockTime('2026-08-14 08:30:00 UTC');
+        // After the day's last talk started, the line is below it.
+        self::mockTime('2026-08-14 09:30:00 UTC');
         $all = $client->request('GET', self::SCHEDULE.'?day=all');
-        self::assertSame('Mapping the Rails', $all->filter('#now + .talk-row .talk-title')->text());
+        self::assertSame('Mapping the Rails', $all->filter('.schedule-list > #now:last-child')->previousAll()->first()->filter('.talk-title')->text());
         self::assertSelectorExists('.now-jump:not([hidden])');
         // Not at night, between the days.
         self::mockTime('2026-08-15 01:00:00 UTC');
