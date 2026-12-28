@@ -179,6 +179,7 @@ schedule:
         after: 'The conference ended {duration} ago.'
         duration: '{unit, select, day {{count, plural, one {# day} other {# days}}} hour {{count, plural, one {# hour} other {# hours}}} minute {{count, plural, one {# minute} other {# minutes}}} other {{count, plural, one {# second} other {# seconds}}}}'
         more: Load more…
+        jump: Jump to the current time
     no_room:
         intro: These talks have no room in the schedule yet, so the days leave them out unless you marked them.
     fetch:

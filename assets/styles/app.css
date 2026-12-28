@@ -549,13 +549,17 @@
         text-decoration: line-through;
     }
 
-    /* The current time: a line between the talks that started and the next ones. */
+    /* The current time in the list: a line between the talks that ended and the others. */
     .now-marker {
         display: flex;
         align-items: center;
         padding: 0.25rem 0.5rem;
         /* Like a talk's row, so the next talk is set apart from the line. */
         border-bottom: 1px solid var(--bs-border-color);
+
+        &[hidden] {
+            display: none;
+        }
 
         /* The line, from the time on, as in the timeline. */
         &::after {
@@ -564,9 +568,14 @@
             border-top: 2px solid var(--bs-danger-bg);
         }
 
-        .now-time {
+        .now-clock {
             margin-top: 0;
         }
+    }
+
+    /* In the middle of the screen when the page jumps to the current time. */
+    #now {
+        scroll-margin-block: 45vh;
     }
 
     /*
@@ -782,7 +791,7 @@
             border-top: 2px solid var(--bs-danger-bg);
         }
 
-        &>span {
+        &>.now-clock {
             position: relative;
             translate: 0 calc(-50% - 2px);
             /* factor in the border width */
@@ -790,7 +799,7 @@
     }
 
     /* The current time on the now line: Bootstrap's solid danger colors, readable in both color modes. */
-    .now-time {
+    :where(.now-marker, .timeline-now-label) .now-clock {
         display: inline-block;
         /* Centers the label on the 2px line. */
         margin-top: 1px;
@@ -801,6 +810,19 @@
         font-variant-numeric: tabular-nums;
         background: var(--bs-danger-bg);
         border-radius: 0.375em;
+    }
+
+    /* Blinks once a second: this time is running, so not without JavaScript, which updates it. Also on the departure board. */
+    @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+        .blinking-colon {
+            animation: blinking-colon 1s steps(1, end) infinite;
+        }
+    }
+
+    @keyframes blinking-colon {
+        50% {
+            opacity: 0;
+        }
     }
 
     /*
@@ -926,7 +948,7 @@
                 display: none;
             }
 
-            &>span {
+            &>.now-clock {
                 translate: -50% 0;
             }
         }
@@ -958,20 +980,28 @@
         }
     }
 
-    /* In the bottom corner: the size, and the button that swaps the axes. */
-    .timeline-controls {
+    /* In the bottom corner: the button to the current time and, on the timeline, below it the size and the button that swaps the axes. */
+    .floating-controls {
         position: fixed;
         inset-inline-end: calc(1rem + env(safe-area-inset-right));
         bottom: calc(1rem + env(safe-area-inset-bottom));
         z-index: 10;
         display: flex;
-        align-items: center;
+        flex-direction: column;
+        align-items: flex-end;
         gap: 0.75rem;
         pointer-events: none;
 
-        &>* {
+        &>a,
+        .timeline-controls>* {
             pointer-events: auto;
         }
+    }
+
+    .timeline-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
     }
 
     /* A slider with a stop per size, between buttons for one step. Floating, so on a solid background. */
@@ -1031,7 +1061,7 @@
     }
 
     /* Swaps the timeline's axes: a round button (a link). */
-    .timeline-axes-toggle {
+    .floating-button {
         display: grid;
         place-items: center;
         width: 3.5rem;
@@ -1051,6 +1081,10 @@
         &:focus-visible {
             outline: 3px solid var(--bs-primary-fg);
             outline-offset: 2px;
+        }
+
+        &[hidden] {
+            display: none;
         }
 
         svg {

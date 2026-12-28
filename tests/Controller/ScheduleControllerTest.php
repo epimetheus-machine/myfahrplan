@@ -475,42 +475,51 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextSame('.day-tabs .nav-link.active[aria-current="page"]', 'Now');
         self::assertSelectorNotExists('details.schedule-filter[open]');
         self::assertSame('now', $crawler->filter('#filter-day option[selected]')->attr('value'));
-        // A line between the running talk and the next one.
-        self::assertSame(['talk-row', 'now-marker', 'talk-row'], $crawler->filter('.schedule-list > li')->each(static fn ($node): string => explode(' ', (string) $node->attr('class'))[0]));
-        self::assertSame('10:15', $crawler->filter('.now-marker')->text());
+        // A line above the running talk, the first one that hasn't ended.
+        self::assertSame('Opening Ceremony', $crawler->filter('.now-marker:not([hidden]) + .talk-row .talk-title')->text());
+        self::assertSame('10:15', $crawler->filter('.now-marker:not([hidden])')->text());
         // The first day heading shows the time of the request.
         self::assertSame('Friday, August 14, 2026 · 10:15', $crawler->filter('.day-heading')->first()->text());
         $client->request('GET', self::SCHEDULE.'?day=now&view=timeline');
         self::assertSelectorTextSame('.day-heading', 'Friday, August 14, 2026 · 10:15');
         // A line at the current time, labelled in the hours column.
-        self::assertSelectorTextSame('#timeline-1 > .timeline-now-label', '10:15');
+        self::assertSelectorTextSame('#timeline-1 > .timeline-now-label:not([hidden])', '10:15');
 
         // Today's tab has the line too, the other days don't.
         $today = $client->request('GET', self::SCHEDULE.'?day=2026-08-14');
-        self::assertSame(['talk-row', 'now-marker', 'talk-row'], $today->filter('.schedule-list > li')->each(static fn ($node): string => explode(' ', (string) $node->attr('class'))[0]));
+        self::assertSame('Opening Ceremony', $today->filter('.now-marker:not([hidden]) + .talk-row .talk-title')->text());
         $client->request('GET', self::SCHEDULE.'?day=2026-08-14&view=timeline');
-        self::assertSelectorTextSame('#timeline-1 > .timeline-now-label', '10:15');
+        self::assertSelectorTextSame('#timeline-1 > .timeline-now-label:not([hidden])', '10:15');
         $client->request('GET', self::SCHEDULE.'?day=2026-08-15');
-        self::assertSelectorNotExists('.now-marker');
+        self::assertSelectorNotExists('.now-marker:not([hidden])');
         $client->request('GET', self::SCHEDULE.'?day=2026-08-15&view=timeline');
-        self::assertSelectorNotExists('.timeline-now');
+        self::assertSelectorNotExists('.timeline-now:not([hidden])');
 
         // With all days, today has the line too, whichever day that is.
         $all = $client->request('GET', self::SCHEDULE.'?day=all');
-        self::assertSame(['talk-row', 'now-marker', 'talk-row', 'talk-row'], $all->filter('.schedule-list > li')->each(static fn ($node): string => explode(' ', (string) $node->attr('class'))[0]));
+        self::assertSame('Opening Ceremony', $all->filter('.now-marker:not([hidden]) + .talk-row .talk-title')->text());
         $client->request('GET', self::SCHEDULE.'?day=all&view=timeline');
-        self::assertSelectorTextSame('#timeline-1 > .timeline-now-label', '10:15');
-        self::assertSelectorCount(1, '.timeline > .timeline-now');
+        self::assertSelectorTextSame('#timeline-1 > .timeline-now-label:not([hidden])', '10:15');
+        self::assertSelectorCount(1, '.timeline > .timeline-now:not([hidden])');
         self::mockTime('2026-08-15 12:15:00 UTC');
         $client->request('GET', self::SCHEDULE.'?day=all&view=timeline');
-        self::assertSelectorTextSame('#timeline-2 > .timeline-now-label', '14:15');
-        self::assertSelectorCount(1, '.timeline > .timeline-now');
+        self::assertSelectorTextSame('#timeline-2 > .timeline-now-label:not([hidden])', '14:15');
+        self::assertSelectorCount(1, '.timeline > .timeline-now:not([hidden])');
+        // The button jumps to it.
+        self::assertSame('#now', $client->getCrawler()->filter('.now-jump:not([hidden])')->attr('href'));
+        self::assertSelectorExists('#timeline-2 > #now');
+        // After the opening ended, the line moves below it.
+        self::mockTime('2026-08-14 08:30:00 UTC');
+        $all = $client->request('GET', self::SCHEDULE.'?day=all');
+        self::assertSame('Mapping the Rails', $all->filter('#now + .talk-row .talk-title')->text());
+        self::assertSelectorExists('.now-jump:not([hidden])');
         // Not at night, between the days.
         self::mockTime('2026-08-15 01:00:00 UTC');
         $client->request('GET', self::SCHEDULE.'?day=all');
-        self::assertSelectorNotExists('.now-marker');
+        self::assertSelectorNotExists('.now-jump:not([hidden])');
+        self::assertSelectorNotExists('.now-marker:not([hidden])');
         $client->request('GET', self::SCHEDULE.'?day=all&view=timeline');
-        self::assertSelectorNotExists('.timeline-now');
+        self::assertSelectorNotExists('.timeline-now:not([hidden])');
         self::mockTime('2026-08-14 08:15:00 UTC');
         $crawler = $client->request('GET', self::SCHEDULE.'?day=now');
 

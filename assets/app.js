@@ -235,14 +235,114 @@ for (const scroller of timelines) {
 }
 
 /*
+ * The current time, a line on the list or the timeline: rendered where it was
+ * at the request, and moved on here every minute. Every day has the line,
+ * hidden unless the time is within data-now-from and data-now-to.
+ */
+const nowClocks = [...document.querySelectorAll('.now-clock')];
+const nowDays = [...document.querySelectorAll('[data-now-from]')];
+const nowJump = document.querySelector('.now-jump');
+
+// On the timeline, evenly through the day's 5-minute slots, the first on grid line 2.
+const moveTimelineLine = (day, seconds) => {
+    const slot = (seconds - Number(day.dataset.nowFrom)) / 300;
+    for (const grid of day.querySelectorAll('.timeline, .timeline-rooms')) {
+        grid.style.setProperty('--now-line', String(Math.floor(slot) + 2));
+        grid.style.setProperty('--now-offset', String(slot % 1));
+    }
+};
+
+// In the list, above the first talk that hasn't ended, as in ScheduleDay::currentRow().
+const moveListMarker = (day, marker, seconds) => {
+    const row = [...day.querySelectorAll('.talk-row')].find((talk) => Date.parse(talk.querySelector('.talk-time time:last-of-type').dateTime) / 1000 > seconds);
+    if (row && marker.nextElementSibling !== row) {
+        row.before(marker);
+    }
+};
+
+if (nowClocks.length > 0) {
+    const { timeZone, nowOffset } = nowClocks[0].dataset;
+    const format = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone });
+    let timer = null;
+
+    const updateNow = () => {
+        clearTimeout(timer);
+        const now = Date.now() + Number(nowOffset ?? 0) * 1000;
+        const seconds = Math.floor(now / 1000);
+        const [hours, minutes] = format.format(now).split(':');
+        for (const clock of nowClocks) {
+            clock.dateTime = new Date(now).toISOString();
+            clock.firstChild.data = hours;
+            clock.lastChild.data = minutes;
+        }
+
+        // Undefined before, between and after the days.
+        const today = nowDays.find((day) => seconds >= Number(day.dataset.nowFrom) && seconds < Number(day.dataset.nowTo));
+        for (const day of nowDays) {
+            const marker = day.querySelector('.now-marker');
+            for (const element of day.querySelectorAll('.now-marker, .timeline-now, .timeline-now-label')) {
+                element.hidden = day !== today;
+            }
+            if (day === today) {
+                if (marker) {
+                    moveListMarker(day, marker, seconds);
+                } else {
+                    moveTimelineLine(day, seconds);
+                }
+            }
+        }
+
+        if (nowJump) {
+            nowJump.hidden = !today;
+        }
+
+        // Again when the next minute starts.
+        timer = setTimeout(updateNow, 60000 - (now % 60000));
+    };
+
+    updateNow();
+    // Timers stand still while the device sleeps or the page is in the background.
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            updateNow();
+        }
+    });
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            updateNow();
+        }
+    });
+}
+
+/*
  * With time across (axes=time), the days start at the current time if it is
  * on the timeline, unless a link to a talk already scrolled it into view.
  */
-const nowLine = document.querySelector('.timeline > .timeline-now');
+const findNowLine = () => document.querySelector('.now-marker:not([hidden]), .timeline > .timeline-now:not([hidden])');
+const nowLeft = (line) => Math.max(0, line.offsetLeft - hoursWidth(timelines[0]) - 32);
+const nowLine = findNowLine();
 if (timeAcross && nowLine && !window.location.hash) {
-    const left = Math.max(0, nowLine.offsetLeft - hoursWidth(timelines[0]) - 32);
-    timelines.forEach((scroller) => { scroller.scrollLeft = left; });
+    timelines.forEach((scroller) => { scroller.scrollLeft = nowLeft(nowLine); });
 }
+
+/*
+ * The button to the current time: its line in the middle of the screen, or
+ * with time across the start of its day, scrolled sideways to the line.
+ */
+nowJump?.addEventListener('click', (event) => {
+    const line = findNowLine();
+    if (!line) {
+        return;
+    }
+    event.preventDefault();
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    if (timeAcross) {
+        line.closest('.timeline-scroll').scrollTo({ left: nowLeft(line), behavior });
+        window.scrollTo({ top: window.scrollY + line.closest('.timeline-day').getBoundingClientRect().top, behavior });
+    } else {
+        window.scrollTo({ top: window.scrollY + line.getBoundingClientRect().top - window.innerHeight / 2, behavior });
+    }
+});
 
 /*
  * Timeline size: a slider, with a button for one step at each end, makes the
