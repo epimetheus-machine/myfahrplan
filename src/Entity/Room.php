@@ -25,6 +25,10 @@ class Room
     #[ORM\Column(length: 36, nullable: true)]
     private ?string $guid = null;
 
+    /** The room's location on the conference's c3nav map, if found there by name. */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $c3navSlug = null;
+
     /** Order of the room in the schedule. */
     #[ORM\Column]
     private int $position = 0;
@@ -74,15 +78,27 @@ class Room
         return $this->guid;
     }
 
+    public function getC3navSlug(): ?string
+    {
+        return $this->c3navSlug;
+    }
+
+    public function setC3navSlug(?string $c3navSlug): void
+    {
+        $this->c3navSlug = $c3navSlug;
+    }
+
     /**
-     * The room's location on the conference's c3nav map, which knows rooms by
-     * their guid; null without a map or guid.
+     * The room's location on the conference's c3nav map: the one found by name,
+     * else by the room's guid, which maps know only some rooms by. Null without
+     * a map, or without both.
      */
     public function getMapUrl(): ?string
     {
         $c3navUrl = $this->conference->getC3navUrl();
+        $location = $this->c3navSlug ?? $this->guid;
 
-        return null !== $c3navUrl && null !== $this->guid ? \sprintf('%s/l/%s/', $c3navUrl, $this->guid) : null;
+        return null !== $c3navUrl && null !== $location ? \sprintf('%s/l/%s/', $c3navUrl, $location) : null;
     }
 
     public function getPosition(): int

@@ -25,6 +25,11 @@ services:
         class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
         arguments: ['@http_client']
 
+    # c3nav maps are set by admins, like schedule URLs: only public addresses.
+    app.c3nav_http_client:
+        class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
+        arguments: ['@http_client']
+
     # ntfy servers are chosen by users: only public addresses.
     app.ntfy_http_client:
         class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
@@ -49,6 +54,9 @@ when@test:
     services:
         # Tests answer schedule downloads with prepared responses.
         app.schedule_http_client:
+            class: Symfony\Component\HttpClient\MockHttpClient
+            arguments: [['App\Tests\Schedule\ScheduleServer', 'handle']]
+        app.c3nav_http_client:
             class: Symfony\Component\HttpClient\MockHttpClient
             arguments: [['App\Tests\Schedule\ScheduleServer', 'handle']]
         app.ntfy_http_client:

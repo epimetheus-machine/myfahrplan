@@ -290,6 +290,66 @@ final class ScheduleImporterTest extends KernelTestCase
         return $this->importer()->createConference(ScheduleServer::URL, 60);
     }
 
+    public function testRoomsAreFoundOnTheC3navMapByName(): void
+    {
+        ScheduleServer::queueFixture('example.xml');
+        $conference = $this->importer()->createConference(ScheduleServer::URL, 60);
+        $conference->setC3navUrl('https://map.example.org');
+
+        // Also if the schedule has not changed. Hall B is not unique.
+        ScheduleServer::queueFixture('example.xml');
+        $this->queueLocations(['title' => ' hall a', 'effective_slug' => 'a'], ['title' => 'Hall B', 'effective_slug' => 'b1'], ['title' => 'Hall B', 'effective_slug' => 'b2'], ['title' => null]);
+        self::assertSame(ImportStatus::Unchanged, $this->importer()->import($conference, ImportTrigger::Manual)->getStatus());
+        $request = ScheduleServer::requests()[2];
+        self::assertSame('https://map.example.org/api/v2/map/locations/?searchable=true', $request['url']);
+        self::assertContains('X-API-Key: anonymous', $request['headers']);
+        self::assertSame([
+            'Hall A' => 'https://map.example.org/l/a/',
+            'Hall B' => 'https://map.example.org/l/8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a02/',
+        ], $this->mapUrls());
+
+        // A map that cannot be read neither fails the import nor loses links.
+        ScheduleServer::queueFixture('example.xml', self::CHANGES);
+        ScheduleServer::queue(new MockResponse('', ['http_code' => 503]));
+        self::assertSame(ImportStatus::Succeeded, $this->importer()->import($conference, ImportTrigger::Manual)->getStatus());
+        self::assertSame('https://map.example.org/l/a/', $this->mapUrls()['Hall A']);
+        ScheduleServer::queueFixture('example.xml', self::CHANGES);
+        ScheduleServer::queueContent('{"detail": "no list"}');
+        $this->importer()->import($conference, ImportTrigger::Manual);
+        self::assertSame('https://map.example.org/l/a/', $this->mapUrls()['Hall A']);
+
+        // Locations can be renamed; slugs that do not fit into a link are ignored.
+        ScheduleServer::queueFixture('example.xml', self::CHANGES);
+        $this->queueLocations(['title' => 'Hall A', 'effective_slug' => 'a/../b'], ['title' => 'Hall B', 'effective_slug' => 'a:12']);
+        $this->importer()->import($conference, ImportTrigger::Manual);
+        self::assertSame([
+            'Hall A' => 'https://map.example.org/l/8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a01/',
+            'Hall B' => 'https://map.example.org/l/a:12/',
+        ], $this->mapUrls());
+    }
+
+    /**
+     * @param array<string, string|null> ...$locations
+     */
+    private function queueLocations(array ...$locations): void
+    {
+        ScheduleServer::queueContent(json_encode($locations, \JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return array<string, string|null> by room name
+     */
+    private function mapUrls(): array
+    {
+        $urls = [];
+        foreach ($this->entityManager()->getRepository(Room::class)->findBy([], ['name' => 'ASC']) as $room) {
+            $this->entityManager()->refresh($room);
+            $urls[$room->getName()] = $room->getMapUrl();
+        }
+
+        return $urls;
+    }
+
     private function importer(): ScheduleImporter
     {
         return self::getContainer()->get(ScheduleImporter::class);

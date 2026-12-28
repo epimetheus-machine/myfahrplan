@@ -26,6 +26,7 @@ final class ScheduleImporter
         private readonly ScheduleParser $parser,
         private readonly ScheduleSynchronizer $synchronizer,
         private readonly SpeakerLinker $speakerLinker,
+        private readonly C3navRoomLinker $c3navRoomLinker,
         private readonly TalkChangeNotifier $talkChangeNotifier,
         private readonly NewTalksNotifier $newTalksNotifier,
         private readonly ConferenceRepository $conferences,
@@ -115,6 +116,8 @@ final class ScheduleImporter
                 $this->entityManager->flush();
                 // Persons imported before speakers were linked (cheap otherwise).
                 $this->speakerLinker->link($conference);
+                // The map changes independently of the schedule.
+                $this->c3navRoomLinker->link($conference);
 
                 return $import;
             }
@@ -141,6 +144,8 @@ final class ScheduleImporter
 
             throw $e;
         }
+
+        $this->c3navRoomLinker->link($conference);
 
         $this->logger->info('Imported the schedule of {conference}: {stats}', ['conference' => $conference->getSlug(), 'stats' => json_encode($import->getStats())]);
 
