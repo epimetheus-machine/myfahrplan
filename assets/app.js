@@ -252,11 +252,11 @@ const moveTimelineLine = (day, seconds) => {
     }
 };
 
-// In the list, above the first talk that hasn't ended, as in ScheduleDay::currentRow().
+// In the list, above the first talk that hasn't started, or below the last one, as in ScheduleDay::nextRow().
 const moveListMarker = (day, marker, seconds) => {
-    const row = [...day.querySelectorAll('.talk-row')].find((talk) => Date.parse(talk.querySelector('.talk-time time:last-of-type').dateTime) / 1000 > seconds);
-    if (row && marker.nextElementSibling !== row) {
-        row.before(marker);
+    const row = [...day.querySelectorAll('.talk-row')].find((talk) => Date.parse(talk.querySelector('.talk-time time').dateTime) / 1000 > seconds) ?? null;
+    if (marker.nextElementSibling !== row) {
+        marker.parentElement.insertBefore(marker, row);
     }
 };
 

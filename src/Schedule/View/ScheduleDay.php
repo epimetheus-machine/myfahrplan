@@ -30,16 +30,17 @@ final readonly class ScheduleDay
     }
 
     /**
-     * The index of the first talk that hasn't ended, which the current time is
-     * shown above in the list; null before the first and after the last talk.
-     * app.js moves it on in the same way.
+     * The index of the first talk that hasn't started, which the current time
+     * is shown above in the list, or the number of talks if all have; null
+     * before the first and after the last talk. By start like the list, so a
+     * long talk doesn't hold it up. app.js moves it on in the same way.
      */
-    public function currentRow(\DateTimeImmutable $now): ?int
+    public function nextRow(\DateTimeImmutable $now): ?int
     {
-        if ($now < $this->startsAt()) {
+        if ($now < $this->startsAt() || $now >= $this->endsAt()) {
             return null;
         }
 
-        return array_find_key($this->rows, static fn (ScheduleRow $row): bool => $row->talk->getEndsAt() > $now);
+        return array_find_key($this->rows, static fn (ScheduleRow $row): bool => $row->talk->getStartsAt() > $now) ?? \count($this->rows);
     }
 }

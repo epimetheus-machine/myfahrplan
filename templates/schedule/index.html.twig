@@ -187,13 +187,13 @@
         {#- On the now tab a departure board, else a timetable poster. #}
         {{ include(filter.now ? 'schedule/_abfahrt.html.twig' : 'schedule/_fahrplan.html.twig') }}
     {% else %}
-        {#- The current time as a line between the talks that ended and the others, on the day whose talks it falls among: the day's number and the row below it. app.js moves it on; the other days have it hidden. #}
+        {#- The current time as a line between the talks that started and the next ones, on the day whose talks it falls among: the day's number and the row below it, after the last one if all started. app.js moves it on; the other days have it hidden. #}
         {% set now_day = null %}
         {% set now_row = null %}
         {% for day in view.days %}
-            {% if now_day is null and day.currentRow(now) is not null %}
+            {% if now_day is null and day.nextRow(now) is not null %}
                 {% set now_day = loop.index %}
-                {% set now_row = day.currentRow(now) %}
+                {% set now_row = day.nextRow(now) %}
             {% endif %}
         {% endfor %}
         {% for day in view.days %}
@@ -242,6 +242,9 @@
                             </div>
                         </li>
                     {% endfor %}
+                    {% if d == now_day and now_row == day.rows|length %}
+                        <li class="now-marker"{% if d == now_day %} id="now"{% else %} hidden{% endif %}>{{ include('schedule/_now_clock.html.twig') }}</li>
+                    {% endif %}
                 </ol>
             </section>
         {% endfor %}
