@@ -126,7 +126,7 @@ document.addEventListener('htmx:afterSwap', (event) => {
         const talkId = dialog.querySelector('[data-talk-id]')?.dataset.talkId;
         for (const id of [`talk-${talkId}`, `tl-${talkId}`]) {
             if (document.getElementById(id)) {
-                htmx.ajax('GET', window.location.href, { target: `#${id}`, select: `#${id}`, swap: 'outerHTML' });
+                htmx.ajax('GET', dialog.dataset.scheduleUrl, { target: `#${id}`, select: `#${id}`, swap: 'outerHTML' });
             }
         }
     }

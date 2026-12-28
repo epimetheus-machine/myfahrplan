@@ -12,47 +12,19 @@
         <h1 class="text-xl mb-1">{{ conference.title }}</h1>
     </header>
 
-    {% set view_param = (view_mode != 'list' ? {view: view_mode} : {})|merge(time_across ? {axes: 'time'} : {}) %}
-    {% set view_query = filter.toQuery|merge(view_param)|merge({slug: conference.slug}) %}
-    {#- Mine, Group and New are tabs of their own, mark filters across all days: the other tabs drop them, and keep every other filter. New only while there are new talks. #}
-    {% set mark_tabs = {marked: 'schedule.days.marked'}|merge(view.inGroup ? {groups: 'schedule.days.groups'} : {})|merge(view.newCount > 0 or filter.mark == 'new' ? {new: 'schedule.days.new'} : {}) %}
-    {% set mark_tab = filter.day is null and filter.mark in mark_tabs|keys ? filter.mark : null %}
-    {#- Talks without a room, among talks in rooms, have a tab of their own across all days, last and only while there are some, as the room filter "none"; the other tabs drop it. #}
-    {% set no_room_option = view.noRoomCount > 0 or filter.noRoom %}
-    {% set no_room_active = filter.noRoom and filter.day is null and mark_tab is null %}
-    {% set tab_query = (mark_tab ? view_query|filter((value, key) => key != 'mark') : view_query)|filter((value, key) => key != 'hours' and not (no_room_active and key == 'room')) %}
-    {#- Always there with talks, so it can be found before the conference. #}
-    {% set now_tab = view.allDays is not empty %}
-    {% set all_query = tab_query|merge({day: 'all'}) %}
-    {% set all_active = filter.day is null and mark_tab is null and not no_room_active %}
+    {#- Every link keeps the settings that the URL asked for; the user's own choices apply without being in it (see ScheduleSettings). #}
+    {% set link_query = settings.toQuery|merge({slug: conference.slug}) %}
+    {% set view_query = filter.toQuery|merge(link_query) %}
+    {% set tab = filter.tab %}
     <nav class="day-tabs mb-4" aria-label="{{ 'schedule.days.label'|trans }}">
         <ul class="nav nav-underline">
-            <li class="nav-item">
-                <a class="nav-link{{ all_active ? ' active' }}" href="{{ path('app_schedule', all_query) }}"{% if all_active %} aria-current="page"{% endif %}>{{ 'schedule.days.all'|trans }}</a>
-            </li>
-            {% for mark, label in mark_tabs %}
+            {% for item in view.tabs %}
                 <li class="nav-item">
-                    <a class="nav-link{{ mark_tab == mark ? ' active' }}" href="{{ path('app_schedule', all_query|merge({mark: mark})) }}"{% if mark_tab == mark %} aria-current="page"{% endif %}>{{ label|trans }}
-                        {%- if mark == 'new' and view.newCount > 0 %} <span class="badge badge-subtle theme-primary">{{ view.newCount }}<span class="visually-hidden"> {{ 'schedule.new.count'|trans({count: view.newCount}) }}</span></span>{% endif -%}
+                    <a class="nav-link{{ item.active ? ' active' }}" href="{{ path('app_schedule', item.query|merge(link_query)) }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.day ? item.day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') : ('schedule.days.' ~ item.id)|trans }}
+                        {%- if item.id == 'new' and view.newCount > 0 %} <span class="badge badge-subtle theme-primary">{{ view.newCount }}<span class="visually-hidden"> {{ 'schedule.new.count'|trans({count: view.newCount}) }}</span></span>{% endif -%}
                     </a>
                 </li>
             {% endfor %}
-            {% if now_tab %}
-                <li class="nav-item">
-                    <a class="nav-link{{ filter.now ? ' active' }}" href="{{ path('app_schedule', tab_query|merge({day: 'now'})) }}"{% if filter.now %} aria-current="page"{% endif %}>{{ 'schedule.days.now'|trans }}</a>
-                </li>
-            {% endif %}
-            {% for day in view.allDays %}
-                {% set value = day|date('Y-m-d', 'UTC') %}
-                <li class="nav-item">
-                    <a class="nav-link{{ filter.day == value ? ' active' }}" href="{{ path('app_schedule', tab_query|merge({day: value})) }}"{% if filter.day == value %} aria-current="page"{% endif %}>{{ day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') }}</a>
-                </li>
-            {% endfor %}
-            {% if view.noRoomCount > 0 %}
-                <li class="nav-item">
-                    <a class="nav-link{{ no_room_active ? ' active' }}" href="{{ path('app_schedule', all_query|merge({room: 'none'})) }}"{% if no_room_active %} aria-current="page"{% endif %}>{{ 'schedule.days.no_room'|trans }}</a>
-                </li>
-            {% endif %}
             {#- Tools for this conference. #}
             <li class="nav-item ms-auto">
                 <button class="btn-text theme-secondary btn-sm" type="button" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">{{ 'schedule.tools.label'|trans }}</button>
@@ -63,13 +35,13 @@
         </ul>
     </nav>
 
-    {#- Collapsed unless a filter other than the selected tab's is set. #}
-    {% set filter_open = filter.toQuery|filter((value, key) => key not in ['day', 'stages', 'hours']) != (mark_tab ? {mark: mark_tab} : (no_room_active ? {room: 'none'} : {})) %}
-    <details class="schedule-filter mb-4"{% if filter_open %} open{% endif %}>
+    {#- Collapsed unless the selected tab is narrowed down. #}
+    <details class="schedule-filter mb-4"{% if filter.active %} open{% endif %}>
         <summary>{{ 'schedule.filter.label'|trans }}</summary>
         <form class="card mt-1" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
             <div class="card-body">
-            {% if view_mode != 'list' %}<input type="hidden" name="view" value="{{ view_mode }}">{% endif %}{% if time_across %}<input type="hidden" name="axes" value="time">{% endif %}
+            {% for key, value in settings.toQuery %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+            {% if filter.toQuery.hours is defined %}<input type="hidden" name="hours" value="{{ filter.hours }}">{% endif %}
             <label class="form-label" for="filter-q">{{ 'schedule.filter.search'|trans }}</label>
             <input class="form-control form-control-sm" id="filter-q" type="search" name="q" value="{{ filter.query }}" placeholder="{{ 'schedule.filter.search_placeholder'|trans }}">
             <div class="row gy-3 align-items-start mt-3">
@@ -77,7 +49,7 @@
                     <label class="form-label" for="filter-mark">{{ 'schedule.filter.mark'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-mark" name="mark">
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
-                        {% for value in ['marked', 'attending', 'maybe', 'watch_later', 'unmarked', 'watched', 'unwatched']|merge(view.inGroup ? ['groups'] : [])|merge(view.favoriteSpeakerIds is not empty ? ['favorites'] : []) %}
+                        {% for value in ['marked', 'attending', 'maybe', 'watch_later', 'unmarked', 'watched', 'unwatched']|merge(view.inGroup or filter.mark == 'groups' ? ['groups'] : [])|merge(view.newCount > 0 or filter.mark == 'new' ? ['new'] : [])|merge(view.favoriteSpeakerIds is not empty ? ['favorites'] : []) %}
                             <option value="{{ value }}"{% if filter.mark == value %} selected{% endif %}>{{ ('schedule.filter.mark_' ~ value)|trans }}</option>
                         {% endfor %}
                     </select>
@@ -85,8 +57,8 @@
                 <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
                     <label class="form-label" for="filter-day">{{ 'schedule.filter.day'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-day" name="day">
-                        <option value="all">{{ 'schedule.filter.all'|trans }}</option>
-                        {% if now_tab %}<option value="now"{% if filter.now %} selected{% endif %}>{{ 'schedule.days.now'|trans }}</option>{% endif %}
+                        <option value="">{{ 'schedule.filter.all'|trans }}</option>
+                        {% if view.allDays is not empty %}<option value="now"{% if filter.now %} selected{% endif %}>{{ 'schedule.days.now'|trans }}</option>{% endif %}
                         {% for day in view.allDays %}
                             <option value="{{ day|date('Y-m-d', 'UTC') }}"{% if filter.day == day|date('Y-m-d', 'UTC') %} selected{% endif %}>{{ day|format_date('medium', timezone: 'UTC') }}</option>
                         {% endfor %}
@@ -99,7 +71,7 @@
                         {% for room in view.rooms %}
                             <option value="{{ room.id }}"{% if filter.room == room.id.toRfc4122 %} selected{% endif %}>{{ room.name }}</option>
                         {% endfor %}
-                        {% if no_room_option %}<option value="none"{% if filter.noRoom %} selected{% endif %}>{{ 'schedule.filter.no_room'|trans }}</option>{% endif %}
+                        {% if view.noRoomCount > 0 or filter.noRoom %}<option value="none"{% if filter.noRoom %} selected{% endif %}>{{ 'schedule.filter.no_room'|trans }}</option>{% endif %}
                     </select>
                 </div>
                 {#- Always shown, so the form keeps its layout; disabled with nothing to choose. #}
@@ -137,20 +109,24 @@
             <div class="hstack align-items-center gap-3 mt-3">
                 <button class="btn-sm btn-solid theme-primary" type="submit">{{ ux_icon('lucide:list-filter') }} {{ 'schedule.filter.submit'|trans }}</button>
                 {% if filter.active %}
-                    <a href="{{ path('app_schedule', {slug: conference.slug, day: filter.toQuery.day ?? null}|merge(view_param)) }}">{{ 'schedule.filter.reset'|trans }}</a>
+                    <a href="{{ path('app_schedule', filter.toTabQuery|merge(link_query)) }}">{{ 'schedule.filter.reset'|trans }}</a>
                 {% endif %}
             </div>
         </div>
         </form>
     </details>
 
-    {% set list_url = path('app_schedule', filter.toQuery|merge({slug: conference.slug})) %}
+    {#- Changing a setting keeps it for the next visits, by "remember". #}
     <div class="hstack flex-wrap align-items-center gap-3 mb-4">
         <nav class="view-switch btn-group" aria-label="{{ 'schedule.view.label'|trans }}">
-            <a class="btn-sm {{ view_mode == 'list' ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ list_url }}"{% if view_mode == 'list' %} aria-current="page"{% endif %}>{{ ux_icon('lucide:list') }} {{ 'schedule.view.list'|trans }}</a>
-            <a class="btn-sm {{ view_mode == 'timeline' ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'timeline'})) }}"{% if view_mode == 'timeline' %} aria-current="page"{% endif %}>{{ ux_icon('lucide:columns-3') }} {{ 'schedule.view.timeline'|trans }}</a>
-            {#- A little easter egg: only the icon. #}
-            <a class="btn-sm {{ view_mode == 'fahrplan' ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ path('app_schedule', filter.toQuery|merge({slug: conference.slug, view: 'fahrplan'})) }}" title="{{ 'schedule.view.fahrplan'|trans }}"{% if view_mode == 'fahrplan' %} aria-current="page"{% endif %}>{{ ux_icon('lucide:train-front', {'aria-hidden': 'true'}) }}<span class="visually-hidden">{{ 'schedule.view.fahrplan'|trans }}</span></a>
+            {% for value, icon in {list: 'list', timeline: 'columns-3', fahrplan: 'train-front'} %}
+                {% set label = ('schedule.view.' ~ value)|trans %}
+                <a class="btn-sm {{ settings.view == value ? 'btn-solid' : 'btn-outline' }} theme-primary" href="{{ path('app_schedule', view_query|merge({view: value, remember: 'view'})) }}"{% if value == 'fahrplan' %} title="{{ label }}"{% endif %}{% if settings.view == value %} aria-current="page"{% endif %}>
+                    {{- ux_icon('lucide:' ~ icon, {'aria-hidden': 'true'}) }}
+                    {#- A little easter egg: only the icon. #}
+                    {%- if value == 'fahrplan' %}<span class="visually-hidden">{{ label }}</span>{% else %} {{ label }}{% endif -%}
+                </a>
+            {% endfor %}
         </nav>
         {#- Changing the switch submits its form (see app.js); without JavaScript, the button does. #}
         {% if view.hasMainStages and filter.mainStagesApplicable %}
@@ -160,9 +136,10 @@
                 {% endfor %}
                 {#- Unchecked, only this one is sent; checked, the switch's value wins as the later one. #}
                 <input type="hidden" name="stages" value="all">
+                <input type="hidden" name="remember" value="stages">
                 <div class="form-field hstack gap-2">
                     <div class="switch switch-sm">
-                        <input type="checkbox" name="stages" value="main" id="main-stages" role="switch" switch data-auto-submit{% if filter.mainStages %} checked{% endif %}>
+                        <input type="checkbox" name="stages" value="main" id="main-stages" role="switch" switch data-auto-submit{% if settings.mainStagesOnly %} checked{% endif %}>
                     </div>
                     <label for="main-stages">{{ 'schedule.main_stages'|trans }}</label>
                     <noscript><button class="btn-sm btn-outline theme-primary" type="submit">{{ 'schedule.filter.submit'|trans }}</button></noscript>
@@ -172,9 +149,8 @@
         <span class="fg-2 ms-auto" role="status">{{ 'schedule.count'|trans({shown: view.shownCount, total: view.totalCount}) }}</span>
     </div>
 
-    {#- The departure board says so itself. #}
     {#- The new talks: since when, and done reviewing. #}
-    {% if mark_tab == 'new' %}
+    {% if tab == 'new' %}
         <p class="fg-2 mb-3">
             {{ 'schedule.new.since'|trans({date: view.seenAt|format_datetime('medium', 'short', timezone: conference.timeZone)}) }}
             {% if view.newRooms is not empty %}{{ 'schedule.new.rooms'|trans({count: view.newRooms|length, rooms: view.newRooms|map(room => room.name)|join(', ')}) }}{% endif %}
@@ -182,12 +158,13 @@
         {% if view.newCount > 0 %}{{ include('schedule/_seen_form.html.twig', {class: 'mb-4'}) }}{% endif %}
     {% endif %}
 
-    {% if no_room_active %}
+    {% if tab == 'no_room' %}
         <p class="fg-2 mb-4">{{ 'schedule.no_room.intro'|trans }}</p>
     {% endif %}
 
+    {#- The departure board says so itself. #}
     {% if view.days is empty and not (filter.now and fahrplan) %}
-        {% if mark_tab == 'new' and view.newCount == 0 %}
+        {% if tab == 'new' and view.newCount == 0 %}
             <p class="fg-2">{{ 'schedule.new.empty'|trans }}</p>
         {% elseif view.totalCount == 0 %}
             <p class="fg-2">{{ 'schedule.empty'|trans }}</p>
@@ -277,17 +254,17 @@
         {#- Back at the last talk shown so far, the next ones follow below it. #}
         {% set last_talk = view.days is empty ? null : (view.days|last).rows|last.talk %}
         <p class="mt-4 text-center">
-            <a class="btn-sm btn-outline theme-primary" href="{{ path('app_schedule', view_query|merge({hours: view.moreHours})) }}{{ last_talk ? ({timeline: '#tl-', fahrplan: '#fp-'}[view_mode] ?? '#talk-') ~ last_talk.id }}">{{ 'schedule.now.more'|trans }}</a>
+            <a class="btn-sm btn-outline theme-primary" href="{{ path('app_schedule', view_query|merge({hours: view.moreHours})) }}{{ last_talk ? ({timeline: '#tl-', fahrplan: '#fp-'}[settings.view] ?? '#talk-') ~ last_talk.id }}">{{ 'schedule.now.more'|trans }}</a>
         </p>
     {% endif %}
 
     {#- Again at the end of the list, where the review ends. #}
-    {% if mark_tab == 'new' and view.newCount > 0 and view.days is not empty %}
+    {% if tab == 'new' and view.newCount > 0 and view.days is not empty %}
         {{ include('schedule/_seen_form.html.twig', {class: 'mt-4'}) }}
     {% endif %}
 
     {{ include('schedule/_fetch_info.html.twig') }}
 
-    {#- With JavaScript, talk links with data-talk-dialog open the talk in here (see app.js). #}
-    <dialog class="dialog dialog-lg dialog-scrollable md-down:dialog-fullscreen talk-dialog" id="talk-dialog" aria-labelledby="talk-dialog-title"></dialog>
+    {#- With JavaScript, talk links with data-talk-dialog open the talk in here (see app.js), and what changed in it is loaded from this page with the settings it was shown with. #}
+    <dialog class="dialog dialog-lg dialog-scrollable md-down:dialog-fullscreen talk-dialog" id="talk-dialog" data-schedule-url="{{ path('app_schedule', view_query|merge(settings.toFullQuery)) }}" aria-labelledby="talk-dialog-title"></dialog>
 {% endblock %}

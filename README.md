@@ -108,7 +108,8 @@ conference can be filtered by day, room, track, your marks and tags, or searched
 by title and speaker. It can be shown as a list or as a timeline with a column per
 room; filtered to your marks, the timeline shows your plan for each day. The controls
 in its corner swap rooms and time, and make it larger, or smaller step by step, down to a colored box
-per talk; the size is kept on the device. On each talk you can set a mark (*attending*, *maybe* or
+per talk. The view, its axes and size, and the main stages switch are kept on the device;
+links that ask for another view (such as `?view=timeline`) don't change that. On each talk you can set a mark (*attending*, *maybe* or
 *watch later*), add tags and write notes (plain text). A talk's page shows which
 of your marked talks overlap with it. Cancelled talks only stay
 in your schedule if you marked, tagged or noted them.
@@ -224,7 +225,7 @@ Xdebug is installed in the dev image and off by default; start with
 `XDEBUG_MODE=debug docker compose up --wait` to enable it.
 
 To try out what depends on the time, like the schedule's Now tab or the
-current conference day, outside a conference, set `APP_NOW` to the moment the
+current-time line, outside a conference, set `APP_NOW` to the moment the
 app should see. Time then stands still at that moment, in the web server only;
 an open page's current-time line moves on from there:
 

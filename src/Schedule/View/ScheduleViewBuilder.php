@@ -36,16 +36,12 @@ final class ScheduleViewBuilder
     }
 
     /**
-     * @param string|null             $today      Y-m-d in the conference's time zone: if the
-     *                                            conference has talks that day, the filter
-     *                                            defaults to it
-     * @param \DateTimeImmutable|null $seenAt     when the user last reviewed the new talks
-     * @param bool                    $mainStages the main stages choice, unless the
-     *                                            filter has one: the user's last one, or
-     *                                            the default
-     * @param \DateTimeImmutable|null $now        the current time, for the now view
+     * @param bool                    $mainStagesOnly whether to show only talks on main
+     *                                                stages, where that applies
+     * @param \DateTimeImmutable|null $now            the current time, for the now view
+     * @param \DateTimeImmutable|null $seenAt         when the user last reviewed the new talks
      */
-    public function build(Conference $conference, User $user, ScheduleFilter $filter, ?string $today = null, bool $mainStages = true, ?\DateTimeImmutable $now = null, ?\DateTimeImmutable $seenAt = null): ScheduleView
+    public function build(Conference $conference, User $user, ScheduleFilter $filter, bool $mainStagesOnly = true, ?\DateTimeImmutable $now = null, ?\DateTimeImmutable $seenAt = null): ScheduleView
     {
         $marks = $this->marks->findByUserAndConference($user, $conference);
         $watches = $this->watches->findByUserAndConference($user, $conference);
@@ -87,16 +83,9 @@ final class ScheduleViewBuilder
             }
         }
 
-        if (null !== $today && isset($days[$today])) {
-            $filter = $filter->withDefaultDay($today);
-        }
-
         // Only conferences with main stages can be narrowed to them.
         $hasMainStages = [] !== array_filter($rooms, static fn (Room $room): bool => $room->isMainStage());
-        if ($hasMainStages) {
-            $filter = $filter->withDefaultMainStages($mainStages);
-        }
-        $mainStagesOnly = $hasMainStages && $filter->narrowsToMainStages();
+        $narrowsToMainStages = $mainStagesOnly && $hasMainStages && $filter->isMainStagesApplicable();
         // Talks without a room, among talks in rooms, have a tab of their own:
         // schedule.v2.json can have many at once, which would crowd the days.
         $hasNoRoomTab = $noRoomCount > 0 && [] !== $rooms;
@@ -111,7 +100,7 @@ final class ScheduleViewBuilder
         $shown = 0;
         $nextStart = null;
         foreach ($rows as $row) {
-            if (!$this->matches($row, $filter) || ($mainStagesOnly && true !== $row->talk->getRoom()?->isMainStage())) {
+            if (!$filter->matches($row) || ($narrowsToMainStages && true !== $row->talk->getRoom()?->isMainStage())) {
                 continue;
             }
             // The user's own picks stay in their days.
@@ -178,60 +167,5 @@ final class ScheduleViewBuilder
             noRoomCount: $hasNoRoomTab ? $noRoomCount : 0,
             newRooms: null === $seenAt ? [] : array_values(array_filter($rooms, static fn (Room $room): bool => $room->getCreatedAt() > $seenAt)),
         );
-    }
-
-    private function matches(ScheduleRow $row, ScheduleFilter $filter): bool
-    {
-        $talk = $row->talk;
-
-        if (null !== $filter->day && !$filter->isNow() && $talk->getDay()->format('Y-m-d') !== $filter->day) {
-            return false;
-        }
-        if ($filter->isNoRoom()) {
-            if (null !== $talk->getRoom()) {
-                return false;
-            }
-        } elseif (null !== $filter->room && $talk->getRoom()?->getId()->toRfc4122() !== $filter->room) {
-            return false;
-        }
-        if (null !== $filter->track && $talk->getTrack() !== $filter->track) {
-            return false;
-        }
-        if (null !== $filter->language && mb_strtolower($talk->getLanguage() ?? '') !== $filter->language) {
-            return false;
-        }
-        if (null !== $filter->tag && !\in_array($filter->tag, $row->tags, true)) {
-            return false;
-        }
-
-        $match = match ($filter->mark) {
-            null => true,
-            ScheduleFilter::MARKED => null !== $row->mark,
-            ScheduleFilter::UNMARKED => null === $row->mark,
-            ScheduleFilter::WATCHED => null !== $row->watch,
-            ScheduleFilter::UNWATCHED => null === $row->watch,
-            ScheduleFilter::GROUPS => null !== $row->mark || [] !== $row->groupMarks,
-            ScheduleFilter::FAVORITES => $row->favoriteSpeaker,
-            ScheduleFilter::NEW => $row->new,
-            default => $row->mark?->getLevel()->value === $filter->mark,
-        };
-        if (!$match) {
-            return false;
-        }
-
-        if (null !== $filter->query) {
-            $haystack = implode("\n", [
-                $talk->getTitle(),
-                $talk->getSubtitle() ?? '',
-                $talk->getTrack() ?? '',
-                $talk->getAbstract() ?? '',
-                $talk->getDescription() ?? '',
-                ...array_map(static fn (ConferencePerson $person): string => $person->getName(), $talk->getPersons()),
-            ]);
-
-            return false !== mb_stripos($haystack, $filter->query);
-        }
-
-        return true;
     }
 }

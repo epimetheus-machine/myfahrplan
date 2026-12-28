@@ -68,7 +68,7 @@ final class FahrplanBuilderTest extends KernelTestCase
 
     public function testSingleDayIsDividedIntoHours(): void
     {
-        $fahrplan = $this->fahrplan(new ScheduleFilter(day: '2026-08-14', dayChosen: true));
+        $fahrplan = $this->fahrplan(new ScheduleFilter(day: '2026-08-14'));
 
         self::assertSame(['09.00 — 12.00'], array_map(static fn (FahrplanSection $section): string => $section->label, $fahrplan->sections));
     }

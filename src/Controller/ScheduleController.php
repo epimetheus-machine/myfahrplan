@@ -20,6 +20,7 @@ use App\Repository\TalkWatchRepository;
 use App\Schedule\View\Fahrplan\FahrplanBuilder;
 use App\Schedule\View\OverlapTimeline;
 use App\Schedule\View\ScheduleFilter;
+use App\Schedule\View\ScheduleSettings;
 use App\Schedule\View\ScheduleViewBuilder;
 use App\Schedule\View\TimelineBuilder;
 use Doctrine\ORM\EntityManagerInterface;
@@ -49,37 +50,32 @@ final class ScheduleController extends AbstractController
         EntityManagerInterface $entityManager,
         ClockInterface $clock,
     ): Response {
-        // During the conference, the schedule opens on the current day.
+        $settings = ScheduleSettings::fromRequest($request);
+        // From the controls of a setting: keep it, and go on to the page without it in the URL.
+        $changed = $request->query->getString('remember');
+        // Conferences differ in their stages, so that choice is for this one only.
+        $path = ScheduleSettings::STAGES === $changed ? $this->generateUrl('app_schedule', ['slug' => $conference->getSlug()]) : '/';
+        if (null !== $cookie = $settings->remember($changed, $path)) {
+            $query = array_diff_key($request->query->all(), [$changed => true, 'remember' => true]);
+            $response = $this->redirectToRoute('app_schedule', [...$query, 'slug' => $conference->getSlug()]);
+            $response->headers->setCookie($cookie);
+
+            return $response;
+        }
+
         $now = $clock->now();
         // Talks added after the first visit, or the last review, are new to the user.
         $seenAt = $seen->findOrCreate($user, $conference, $now)->getSeenAt();
         $entityManager->flush();
-        $today = $now->setTimezone($conference->getDateTimeZone())->format('Y-m-d');
-        $filter = ScheduleFilter::fromQuery($request->query);
-
-        // The main stages choice is remembered until changed, per conference.
-        $session = $request->getSession();
-        $mainStagesKey = 'schedule.main_stages.'.$conference->getId()->toRfc4122();
-        if (null !== $filter->mainStages) {
-            $session->set($mainStagesKey, $filter->mainStages);
-        }
-        $view = $builder->build($conference, $user, $filter, $today, (bool) $session->get($mainStagesKey, true), $now, $seenAt);
-        $viewMode = match ($request->query->get('view')) {
-            'timeline' => 'timeline',
-            'fahrplan' => 'fahrplan',
-            default => 'list',
-        };
-        // On the timeline, time can run across instead of the rooms.
-        $timeAcross = 'timeline' === $viewMode && 'time' === $request->query->get('axes');
+        $view = $builder->build($conference, $user, ScheduleFilter::fromQuery($request->query), $settings->isMainStagesOnly(), $now, $seenAt);
 
         return $this->render('schedule/index.html.twig', [
             'conference' => $conference,
             'filter' => $view->filter,
             'view' => $view,
-            'view_mode' => $viewMode,
-            'time_across' => $timeAcross,
-            'timeline' => 'timeline' === $viewMode ? $timelineBuilder->build($view, $conference->getDateTimeZone()) : null,
-            'fahrplan' => 'fahrplan' === $viewMode ? $fahrplanBuilder->build($view, $conference->getDateTimeZone()) : null,
+            'settings' => $settings,
+            'timeline' => 'timeline' === $settings->view() ? $timelineBuilder->build($view, $conference->getDateTimeZone()) : null,
+            'fahrplan' => 'fahrplan' === $settings->view() ? $fahrplanBuilder->build($view, $conference->getDateTimeZone()) : null,
             'levels' => MarkLevel::cases(),
             'now' => $now,
         ]);
