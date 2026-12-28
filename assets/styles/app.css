@@ -549,23 +549,40 @@
         text-decoration: line-through;
     }
 
-    /* The current time: a line between the talks that started and the next ones. */
-    .now-marker {
-        display: flex;
-        align-items: center;
-        padding: 0.25rem 0.5rem;
-        /* Like a talk's row, so the next talk is set apart from the line. */
-        border-bottom: 1px solid var(--bs-border-color);
+    /*
+     * The current time in the list: a line over the row it falls into, at
+     * the height set in schedule/index.html.twig and by app.js. The row's
+     * contents are above the line and below the time.
+     */
+    .talk-row:has(> .now-marker) {
+        position: relative;
 
-        /* The line, from the time on, as in the timeline. */
-        &::after {
+        &>:not(.now-marker) {
+            position: relative;
+        }
+    }
+
+    .now-marker {
+        position: absolute;
+        inset-inline: 0;
+        height: 0;
+        pointer-events: none;
+
+        &::before {
             content: "";
-            flex: 1;
-            border-top: 2px solid var(--bs-danger-bg);
+            position: absolute;
+            inset-inline: 0;
+            top: -1px;
+            height: 2px;
+            /* Light behind the title and the buttons: a solid line looks like the strikethrough of cancelled talks. */
+            background: linear-gradient(to right, var(--bs-danger-bg) 4rem, color-mix(in srgb, var(--bs-danger-bg) 30%, transparent) 5rem);
         }
 
-        .now-time {
-            margin-top: 0;
+        .now-clock {
+            position: absolute;
+            left: 0.375rem;
+            z-index: 1;
+            translate: 0 calc(-50% - 1px);
         }
     }
 
@@ -782,7 +799,7 @@
             border-top: 2px solid var(--bs-danger-bg);
         }
 
-        &>span {
+        &>.now-clock {
             position: relative;
             translate: 0 calc(-50% - 2px);
             /* factor in the border width */
@@ -790,7 +807,7 @@
     }
 
     /* The current time on the now line: Bootstrap's solid danger colors, readable in both color modes. */
-    .now-time {
+    :is(.now-marker, .timeline-now-label) .now-clock {
         display: inline-block;
         /* Centers the label on the 2px line. */
         margin-top: 1px;
@@ -801,6 +818,21 @@
         font-variant-numeric: tabular-nums;
         background: var(--bs-danger-bg);
         border-radius: 0.375em;
+    }
+
+    /* Blinks once a second: this time is running. Also on the departure board. */
+    .blinking-colon {
+        animation: blinking-colon 1s steps(1, end) infinite;
+
+        @media (prefers-reduced-motion: reduce) {
+            animation: none;
+        }
+    }
+
+    @keyframes blinking-colon {
+        50% {
+            opacity: 0;
+        }
     }
 
     /*
@@ -926,7 +958,7 @@
                 display: none;
             }
 
-            &>span {
+            &>.now-clock {
                 translate: -50% 0;
             }
         }

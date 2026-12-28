@@ -210,22 +210,30 @@
         {#- On the now tab a departure board, else a timetable poster. #}
         {{ include(filter.now ? 'schedule/_abfahrt.html.twig' : 'schedule/_fahrplan.html.twig') }}
     {% else %}
-        {#- A line between the talks that started and the next ones: only where the current time falls among a day's talks, so not above a day's first talk. The now view has it there too, between the running talks and the next day's. #}
-        {% set now_marked = false %}
+        {#- The current time as a line over the rows, on the day whose talks it falls among: the day's number, the row and how far down it. app.js moves it on; the other days have it hidden. #}
+        {% set now_day = null %}
+        {% set now_position = null %}
         {% for day in view.days %}
-            <section class="mb-5" aria-labelledby="day-{{ loop.index }}">
+            {% if now_day is null and day.positionAt(now) %}
+                {% set now_day = loop.index %}
+                {% set now_position = day.positionAt(now) %}
+            {% endif %}
+        {% endfor %}
+        {% if now_position %}
+            <style nonce="{{ csp_nonce() }}">.now-marker { top: {{ (now_position.offset * 100)|round(2) }}%; }</style>
+        {% endif %}
+        {% for day in view.days %}
+            {% set d = loop.index %}
+            <section class="mb-5" aria-labelledby="day-{{ d }}" data-now-from="{{ day.startsAt.timestamp }}" data-now-to="{{ day.endsAt.timestamp }}">
                 <h2 class="mb-3 day-heading" id="day-{{ loop.index }}">{{ day.date|format_date('full', timezone: 'UTC') }}{% if filter.now and loop.first %}{{ include('schedule/_now_time.html.twig') }}{% endif %}</h2>
                 <ol class="list-unstyled schedule-list">
                     {% for row in day.rows %}
                         {% set talk = row.talk %}
-                        {% if not now_marked and talk.startsAt > now %}
-                            {% set now_marked = true %}
-                            {% if not loop.first or (filter.now and not loop.parent.loop.first) %}
-                                <li class="now-marker"><time class="now-time" datetime="{{ now|date('c') }}">{{ now|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time></li>
-                            {% endif %}
-                        {% endif %}
                         {#- The mark color comes from the mark form (see app.css), so it follows htmx updates. -#}
                         <li class="talk-row{{ talk.cancelled ? ' is-cancelled' }}{{ row.favoriteSpeaker ? ' has-favorite-speaker' }}" id="talk-{{ talk.id }}">
+                            {% if loop.index0 == (d == now_day ? now_position.row : 0) %}
+                                <div class="now-marker"{% if d != now_day %} hidden{% endif %}>{{ include('schedule/_now_clock.html.twig') }}</div>
+                            {% endif %}
                             <div class="talk-time">
                                 <time datetime="{{ talk.startsAt|date('c') }}">{{ talk.startsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</time>
                                 <span class="fg-2 text-sm">{{ talk.endsAt|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span>

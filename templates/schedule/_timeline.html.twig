@@ -22,7 +22,7 @@
  # #timeline-readout.
  # Variables: conference, view, view_query, timeline, time_across, filter, now.
  #}
-{#- The current time as a line across the day whose hours it falls within, on any tab: the day's number, its 5-minute slot, and how far into it. #}
+{#- The current time as a line across the day whose hours it falls within, on any tab: the day's number, its 5-minute slot, and how far into it. app.js moves it on; the other days have it hidden. #}
 {%- set now_day = null %}
 {%- set now_slot = null %}
 {%- for day in timeline %}
@@ -69,7 +69,7 @@
 </script>
 {% for day in timeline %}
     {% set d = loop.index %}
-    <section class="timeline-day mb-5" aria-labelledby="day-{{ d }}">
+    <section class="timeline-day mb-5" aria-labelledby="day-{{ d }}" data-now-from="{{ (day.hours|first).timestamp }}" data-now-to="{{ (day.hours|first).timestamp + day.slotCount * 300 }}">
         <div class="timeline-head">
             <h2 class="day-heading" id="day-{{ d }}" data-short="{{ day.date|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') }}">{{ day.date|format_date('full', timezone: 'UTC') }}{% if filter.now and loop.first %}{{ include('schedule/_now_time.html.twig') }}{% endif %}</h2>
             <div class="timeline-rooms-viewport" aria-hidden="true" hidden>
@@ -81,9 +81,7 @@
                     {% for hour in day.hours %}
                         <div class="timeline-hour timeline-hour-{{ loop.index }}"><span>{{ hour|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
                     {% endfor %}
-                    {% if d == now_day %}
-                        <div class="timeline-now-label"><span class="now-time">{{ now|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
-                    {% endif %}
+                    <div class="timeline-now-label"{% if d != now_day %} hidden{% endif %}>{{ include('schedule/_now_clock.html.twig') }}</div>
                 </div>
                 <div class="timeline-bar"><span class="timeline-bar-thumb"></span></div>
             </div>
@@ -100,10 +98,8 @@
                 {% for hour in day.hours %}
                     <div class="timeline-hour timeline-hour-{{ loop.index }}" aria-hidden="true"><span>{{ hour|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
                 {% endfor %}
-                {% if d == now_day %}
-                    <div class="timeline-now" aria-hidden="true"></div>
-                    <div class="timeline-now-label" aria-hidden="true"><span class="now-time">{{ now|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
-                {% endif %}
+                <div class="timeline-now" aria-hidden="true"{% if d != now_day %} hidden{% endif %}></div>
+                <div class="timeline-now-label" aria-hidden="true"{% if d != now_day %} hidden{% endif %}>{{ include('schedule/_now_clock.html.twig') }}</div>
                 {% for item in day.items %}
                     {% set row = item.row %}
                     {% set talk = row.talk %}
