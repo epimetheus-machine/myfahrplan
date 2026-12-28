@@ -30,36 +30,16 @@ final readonly class ScheduleDay
     }
 
     /**
-     * Where the current time is in the list: the index of a row, and how far
-     * down that row, from 0 to 1; null before the first and after the last talk.
-     *
-     * The talks that start at the same time share the time until the next
-     * ones start, or the day ends. app.js moves the marker on in the same way.
-     *
-     * @return array{row: int, offset: float}|null
+     * The index of the first talk that hasn't ended, which the current time is
+     * shown above in the list; null before the first and after the last talk.
+     * app.js moves it on in the same way.
      */
-    public function positionAt(\DateTimeImmutable $now): ?array
+    public function currentRow(\DateTimeImmutable $now): ?int
     {
-        if ($now < $this->startsAt() || $now >= $this->endsAt()) {
+        if ($now < $this->startsAt()) {
             return null;
         }
 
-        $first = 0;
-        $next = \count($this->rows);
-        foreach ($this->rows as $i => $row) {
-            if ($row->talk->getStartsAt() > $now) {
-                $next = $i;
-                break;
-            }
-            if ($row->talk->getStartsAt() > $this->rows[$first]->talk->getStartsAt()) {
-                $first = $i;
-            }
-        }
-
-        $from = $this->rows[$first]->talk->getStartsAt()->getTimestamp();
-        $to = ($this->rows[$next] ?? null)?->talk->getStartsAt()->getTimestamp() ?? $this->endsAt()->getTimestamp();
-        $position = ($now->getTimestamp() - $from) / ($to - $from) * ($next - $first);
-
-        return ['row' => $first + (int) $position, 'offset' => (float) ($position - (int) $position)];
+        return array_find_key($this->rows, static fn (ScheduleRow $row): bool => $row->talk->getEndsAt() > $now);
     }
 }

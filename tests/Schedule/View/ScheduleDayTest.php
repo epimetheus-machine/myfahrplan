@@ -20,30 +20,26 @@ final class ScheduleDayTest extends KernelTestCase
         parent::tearDown();
     }
 
-    public function testPositionBetweenTalks(): void
+    public function testCurrentRowMovesWhenTalksEnd(): void
     {
         // Opening Ceremony 10:00–10:30, Mapping the Rails 11:00–12:00.
         $day = $this->day();
 
-        self::assertNull($this->positionAt($day, '09:59'));
-        self::assertSame([0, 0.0], $this->positionAt($day, '10:00'));
-        // The first row lasts until the next talk starts, not only until its own ends.
-        self::assertSame([0, 0.25], $this->positionAt($day, '10:15'));
-        self::assertSame([0, 0.75], $this->positionAt($day, '10:45'));
-        self::assertSame([1, 0.0], $this->positionAt($day, '11:00'));
-        self::assertSame([1, 0.5], $this->positionAt($day, '11:30'));
-        self::assertNull($this->positionAt($day, '12:00'));
+        self::assertNull($this->currentRow($day, '09:59'));
+        self::assertSame(0, $this->currentRow($day, '10:00'));
+        self::assertSame(0, $this->currentRow($day, '10:29'));
+        self::assertSame(1, $this->currentRow($day, '10:30'));
+        self::assertSame(1, $this->currentRow($day, '11:59'));
+        self::assertNull($this->currentRow($day, '12:00'));
     }
 
-    public function testTalksWithTheSameStartShareTheTime(): void
+    public function testTheFirstTalkThatHasNotEnded(): void
     {
-        // Mapping the Rails starts with the opening, at 10:00, and ends last, at 11:00.
-        $day = $this->day(['<date>2026-08-14T11:00:00+02:00</date>' => '<date>2026-08-14T10:00:00+02:00</date>']);
+        // The opening lasts until 12:30, longer than the talk after it.
+        $day = $this->day(['<duration>00:30</duration>' => '<duration>02:30</duration>']);
 
-        self::assertSame([0, 0.5], $this->positionAt($day, '10:15'));
-        self::assertSame([1, 0.0], $this->positionAt($day, '10:30'));
-        self::assertSame([1, 0.5], $this->positionAt($day, '10:45'));
-        self::assertNull($this->positionAt($day, '11:00'));
+        self::assertSame(0, $this->currentRow($day, '12:15'));
+        self::assertNull($this->currentRow($day, '12:30'));
     }
 
     /**
@@ -57,13 +53,8 @@ final class ScheduleDayTest extends KernelTestCase
         return self::getContainer()->get(ScheduleViewBuilder::class)->build($conference, self::createUser(), new ScheduleFilter())->days[0];
     }
 
-    /**
-     * @return array{int, float}|null
-     */
-    private function positionAt(ScheduleDay $day, string $time): ?array
+    private function currentRow(ScheduleDay $day, string $time): ?int
     {
-        $position = $day->positionAt(new \DateTimeImmutable('2026-08-14 '.$time.' Europe/Berlin'));
-
-        return null === $position ? null : [$position['row'], $position['offset']];
+        return $day->currentRow(new \DateTimeImmutable('2026-08-14 '.$time.' Europe/Berlin'));
     }
 }

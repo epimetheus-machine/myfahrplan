@@ -98,7 +98,7 @@
                 {% for hour in day.hours %}
                     <div class="timeline-hour timeline-hour-{{ loop.index }}" aria-hidden="true"><span>{{ hour|format_datetime(pattern: 'HH:mm', timezone: conference.timeZone) }}</span></div>
                 {% endfor %}
-                <div class="timeline-now" aria-hidden="true"{% if d != now_day %} hidden{% endif %}></div>
+                <div class="timeline-now" aria-hidden="true"{% if d == now_day %} id="now"{% else %} hidden{% endif %}></div>
                 <div class="timeline-now-label" aria-hidden="true"{% if d != now_day %} hidden{% endif %}>{{ include('schedule/_now_clock.html.twig') }}</div>
                 {% for item in day.items %}
                     {% set row = item.row %}
@@ -130,21 +130,24 @@
 {#- The size, for app.js, and a link that swaps the axes: rooms across and time downwards, or time across and rooms downwards. #}
 {% if timeline is not empty %}
     {% set axes_query = time_across ? view_query|filter((value, key) => key != 'axes') : view_query|merge({axes: 'time'}) %}
-    <div class="timeline-controls">
-        <div class="timeline-size input-group" role="group" aria-label="{{ 'schedule.timeline.size'|trans }}" hidden>
-            <button class="btn-outline btn-icon theme-secondary" type="button" data-timeline-size="-1" aria-label="{{ 'schedule.timeline.smaller'|trans }}" title="{{ 'schedule.timeline.smaller'|trans }}">{{ ux_icon('lucide:minus') }}</button>
-            <div class="input-group-text">
-                {#- Bootstrap makes the stop marks from the list. #}
-                <div class="form-range">
-                    <input class="form-range-input" type="range" min="1" max="6" value="5" list="timeline-sizes" autocomplete="off" aria-label="{{ 'schedule.timeline.size'|trans }}">
+    <div class="floating-controls">
+        {{ include('schedule/_now_jump.html.twig') }}
+        <div class="timeline-controls">
+            <div class="timeline-size input-group" role="group" aria-label="{{ 'schedule.timeline.size'|trans }}" hidden>
+                <button class="btn-outline btn-icon theme-secondary" type="button" data-timeline-size="-1" aria-label="{{ 'schedule.timeline.smaller'|trans }}" title="{{ 'schedule.timeline.smaller'|trans }}">{{ ux_icon('lucide:minus') }}</button>
+                <div class="input-group-text">
+                    {#- Bootstrap makes the stop marks from the list. #}
+                    <div class="form-range">
+                        <input class="form-range-input" type="range" min="1" max="6" value="5" list="timeline-sizes" autocomplete="off" aria-label="{{ 'schedule.timeline.size'|trans }}">
+                    </div>
+                    <datalist id="timeline-sizes">{% for size in 1..6 %}<option value="{{ size }}"></option>{% endfor %}</datalist>
                 </div>
-                <datalist id="timeline-sizes">{% for size in 1..6 %}<option value="{{ size }}"></option>{% endfor %}</datalist>
+                <button class="btn-outline btn-icon theme-secondary" type="button" data-timeline-size="1" aria-label="{{ 'schedule.timeline.larger'|trans }}" title="{{ 'schedule.timeline.larger'|trans }}">{{ ux_icon('lucide:plus') }}</button>
             </div>
-            <button class="btn-outline btn-icon theme-secondary" type="button" data-timeline-size="1" aria-label="{{ 'schedule.timeline.larger'|trans }}" title="{{ 'schedule.timeline.larger'|trans }}">{{ ux_icon('lucide:plus') }}</button>
+            <a class="floating-button timeline-axes-toggle" href="{{ path('app_schedule', axes_query) }}" aria-label="{{ 'schedule.timeline.swap_axes'|trans }}" title="{{ 'schedule.timeline.swap_axes'|trans }}">
+                {{ ux_icon('material:pivot-table-chart') }}
+            </a>
         </div>
-        <a class="timeline-axes-toggle" href="{{ path('app_schedule', axes_query) }}" aria-label="{{ 'schedule.timeline.swap_axes'|trans }}" title="{{ 'schedule.timeline.swap_axes'|trans }}">
-            {{ ux_icon('material:pivot-table-chart') }}
-        </a>
     </div>
     {#- The talk under the pointer or finger, at the small sizes. Not announced: the talks themselves keep their text. #}
     <div class="timeline-readout" id="timeline-readout" hidden>

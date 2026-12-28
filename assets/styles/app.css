@@ -549,41 +549,33 @@
         text-decoration: line-through;
     }
 
-    /*
-     * The current time in the list: a line over the row it falls into, at
-     * the height set in schedule/index.html.twig and by app.js. The row's
-     * contents are above the line and below the time.
-     */
-    .talk-row:has(> .now-marker) {
-        position: relative;
-
-        &>:not(.now-marker) {
-            position: relative;
-        }
-    }
-
+    /* The current time in the list: a line between the talks that ended and the others. */
     .now-marker {
-        position: absolute;
-        inset-inline: 0;
-        height: 0;
-        pointer-events: none;
+        display: flex;
+        align-items: center;
+        padding: 0.25rem 0.5rem;
+        /* Like a talk's row, so the next talk is set apart from the line. */
+        border-bottom: 1px solid var(--bs-border-color);
 
-        &::before {
+        &[hidden] {
+            display: none;
+        }
+
+        /* The line, from the time on, as in the timeline. */
+        &::after {
             content: "";
-            position: absolute;
-            inset-inline: 0;
-            top: -1px;
-            height: 2px;
-            /* Light behind the title and the buttons: a solid line looks like the strikethrough of cancelled talks. */
-            background: linear-gradient(to right, var(--bs-danger-bg) 4rem, color-mix(in srgb, var(--bs-danger-bg) 30%, transparent) 5rem);
+            flex: 1;
+            border-top: 2px solid var(--bs-danger-bg);
         }
 
         .now-clock {
-            position: absolute;
-            left: 0.375rem;
-            z-index: 1;
-            translate: 0 calc(-50% - 1px);
+            margin-top: 0;
         }
+    }
+
+    /* In the middle of the screen when the page jumps to the current time. */
+    #now {
+        scroll-margin-block: 45vh;
     }
 
     /*
@@ -807,7 +799,7 @@
     }
 
     /* The current time on the now line: Bootstrap's solid danger colors, readable in both color modes. */
-    :is(.now-marker, .timeline-now-label) .now-clock {
+    :where(.now-marker, .timeline-now-label) .now-clock {
         display: inline-block;
         /* Centers the label on the 2px line. */
         margin-top: 1px;
@@ -820,12 +812,10 @@
         border-radius: 0.375em;
     }
 
-    /* Blinks once a second: this time is running. Also on the departure board. */
-    .blinking-colon {
-        animation: blinking-colon 1s steps(1, end) infinite;
-
-        @media (prefers-reduced-motion: reduce) {
-            animation: none;
+    /* Blinks once a second: this time is running, so not without JavaScript, which updates it. Also on the departure board. */
+    @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+        .blinking-colon {
+            animation: blinking-colon 1s steps(1, end) infinite;
         }
     }
 
@@ -990,20 +980,28 @@
         }
     }
 
-    /* In the bottom corner: the size, and the button that swaps the axes. */
-    .timeline-controls {
+    /* In the bottom corner: the button to the current time and, on the timeline, below it the size and the button that swaps the axes. */
+    .floating-controls {
         position: fixed;
         inset-inline-end: calc(1rem + env(safe-area-inset-right));
         bottom: calc(1rem + env(safe-area-inset-bottom));
         z-index: 10;
         display: flex;
-        align-items: center;
+        flex-direction: column;
+        align-items: flex-end;
         gap: 0.75rem;
         pointer-events: none;
 
-        &>* {
+        &>a,
+        .timeline-controls>* {
             pointer-events: auto;
         }
+    }
+
+    .timeline-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
     }
 
     /* A slider with a stop per size, between buttons for one step. Floating, so on a solid background. */
@@ -1063,7 +1061,7 @@
     }
 
     /* Swaps the timeline's axes: a round button (a link). */
-    .timeline-axes-toggle {
+    .floating-button {
         display: grid;
         place-items: center;
         width: 3.5rem;
@@ -1083,6 +1081,10 @@
         &:focus-visible {
             outline: 3px solid var(--bs-primary-fg);
             outline-offset: 2px;
+        }
+
+        &[hidden] {
+            display: none;
         }
 
         svg {
