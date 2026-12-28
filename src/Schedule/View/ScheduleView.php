@@ -27,7 +27,6 @@ final readonly class ScheduleView
      * @param int                      $noRoomCount           the talks without a room, if they get a tab of their own: only among talks in rooms
      */
     public function __construct(
-        /** The filter applied, with the default day if one applied. */
         public ScheduleFilter $filter,
         public array $days,
         public int $shownCount,
@@ -50,5 +49,33 @@ final readonly class ScheduleView
         public array $newRooms = [],
         public int $noRoomCount = 0,
     ) {
+    }
+
+    /**
+     * The tabs: all talks, the user's and their groups' marks, the new talks,
+     * the current ones, the days and the talks without a room. Those that can
+     * be empty are left out then, unless selected.
+     *
+     * @return list<ScheduleTab>
+     */
+    public function tabs(): array
+    {
+        $days = [];
+        foreach ($this->allDays as $day) {
+            $days[$day->format('Y-m-d')] = $day;
+        }
+        $selected = $this->filter->tab();
+        $ids = array_keys(array_filter([
+            ScheduleFilter::TAB_ALL => true,
+            ScheduleFilter::MARKED => true,
+            ScheduleFilter::GROUPS => $this->inGroup || ScheduleFilter::GROUPS === $selected,
+            ScheduleFilter::NEW => $this->newCount > 0 || ScheduleFilter::NEW === $selected,
+            // Always there with talks, so it can be found before the conference.
+            ScheduleFilter::NOW => [] !== $days,
+            ...array_fill_keys(array_keys($days), true),
+            ScheduleFilter::TAB_NO_ROOM => $this->noRoomCount > 0 || ScheduleFilter::TAB_NO_ROOM === $selected,
+        ]));
+
+        return array_map(fn (string $id): ScheduleTab => new ScheduleTab($id, $this->filter->toQueryForTab($id), $id === $selected, $days[$id] ?? null), $ids);
     }
 }

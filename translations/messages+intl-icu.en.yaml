@@ -151,6 +151,7 @@ schedule:
         mark_watched: Watched
         mark_unwatched: Not watched yet
         mark_groups: Marked by you or your groups
+        mark_new: New to you
         mark_favorites: With your favorite speakers
         no_room: No room
     own_mark: You

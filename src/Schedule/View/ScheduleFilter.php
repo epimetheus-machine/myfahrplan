@@ -2,13 +2,21 @@
 
 namespace App\Schedule\View;
 
+use App\Entity\ConferencePerson;
 use App\Entity\MarkLevel;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * The filters of the schedule view, read from the query string. Invalid
+ * Which talks of a schedule are shown, read from the query string. Invalid
  * values are ignored.
+ *
+ * The parameters name the selected tab and narrow it down. A day, or NOW, is a
+ * tab. Without one, all days are shown: a mark of TAB_MARKS or the room NO_ROOM
+ * is then a tab of its own, and else it is the tab for all talks. Everything
+ * else is a filter within the tab, which the links to the other tabs keep.
+ *
+ * How the talks are shown is up to ScheduleSettings.
  */
 final readonly class ScheduleFilter
 {
@@ -24,17 +32,17 @@ final readonly class ScheduleFilter
     public const string UNWATCHED = 'unwatched';
     /** Talks added since the user last reviewed the new talks. */
     public const string NEW = 'new';
-    /** The day value for all days, in place of the default day. */
-    public const string ALL_DAYS = 'all';
     /** The day value for the talks running now and starting in the next hours. */
     public const string NOW = 'now';
     /** The most hours ahead the now view can show: a week. */
     public const int MAX_HOURS = 168;
-    /** Values of the stages parameter: only the main stages, or all rooms. */
-    public const string STAGES_MAIN = 'main';
-    public const string STAGES_ALL = 'all';
     /** The room value for the talks without a room, e.g. not placed yet. */
     public const string NO_ROOM = 'none';
+    /** The tabs besides the days, NOW and TAB_MARKS: all talks, and those without a room. */
+    public const string TAB_ALL = 'all';
+    public const string TAB_NO_ROOM = 'no_room';
+    /** The marks with a tab of their own, across all days. */
+    public const array TAB_MARKS = [self::MARKED, self::GROUPS, self::NEW];
 
     public function __construct(
         /** Conference day, Y-m-d, or NOW; null for all days. */
@@ -47,13 +55,6 @@ final readonly class ScheduleFilter
         public ?string $tag = null,
         /** Searched in title, subtitle, speakers, track, abstract and description. */
         public ?string $query = null,
-        /** Whether the query chose the day (or all days), so no default day applies. */
-        public bool $dayChosen = false,
-        /**
-         * Only talks on the main stages, if the conference has some; null
-         * if not chosen, for the remembered or default choice.
-         */
-        public ?bool $mainStages = null,
         /** With NOW: the talks starting in this many hours are shown, besides the running ones. */
         public int $hours = 1,
         /** Language code as in the schedule, lowercase. */
@@ -87,24 +88,82 @@ final readonly class ScheduleFilter
             mark: \in_array($mark, $markValues, true) ? $mark : null,
             tag: $value('tag'),
             query: $value('q'),
-            // An invalid day is ignored like any other value.
-            dayChosen: $validDay || self::ALL_DAYS === $day,
-            mainStages: match ($value('stages')) {
-                self::STAGES_MAIN => true,
-                self::STAGES_ALL => false,
-                default => null,
-            },
             hours: \is_int($hours) ? $hours : 1,
             language: null !== ($language = $value('language', 20)) ? mb_strtolower($language) : null,
         );
     }
 
     /**
-     * Whether a filter other than the day is set: the day has its own tabs.
+     * The selected tab: a day (Y-m-d), NOW, one of TAB_MARKS, TAB_NO_ROOM or TAB_ALL.
+     */
+    public function tab(): string
+    {
+        return match (true) {
+            null !== $this->day => $this->day,
+            \in_array($this->mark, self::TAB_MARKS, true) => $this->mark,
+            $this->isNoRoom() => self::TAB_NO_ROOM,
+            default => self::TAB_ALL,
+        };
+    }
+
+    /**
+     * The query parameters that select a tab.
+     *
+     * @return array<string, string>
+     */
+    private static function tabQuery(string $tab): array
+    {
+        return match (true) {
+            self::TAB_ALL === $tab => [],
+            self::TAB_NO_ROOM === $tab => ['room' => self::NO_ROOM],
+            \in_array($tab, self::TAB_MARKS, true) => ['mark' => $tab],
+            default => ['day' => $tab],
+        };
+    }
+
+    /**
+     * The selected tab without the filters within it, as query parameters.
+     *
+     * @return array<string, string>
+     */
+    public function toTabQuery(): array
+    {
+        return self::tabQuery($this->tab());
+    }
+
+    /**
+     * Whether the selected tab is narrowed down.
      */
     public function isActive(): bool
     {
-        return null !== $this->room || null !== $this->track || null !== $this->language || null !== $this->mark || null !== $this->tag || null !== $this->query;
+        return [] !== $this->withinTab();
+    }
+
+    /**
+     * The query parameters of the filters within the selected tab.
+     *
+     * @return array<string, string>
+     */
+    private function withinTab(): array
+    {
+        return array_diff_key($this->toQuery(), $this->toTabQuery(), ['hours' => true]);
+    }
+
+    /**
+     * The query parameters for another tab, with the same filters within it.
+     *
+     * @return array<string, string>
+     */
+    public function toQueryForTab(string $tab): array
+    {
+        $filters = $this->withinTab();
+        // Filters of a day that are tabs of their own without one: they would
+        // select that tab instead.
+        if (self::TAB_ALL === $tab || self::TAB_NO_ROOM === $tab) {
+            $filters = array_filter($filters, static fn (string $value, string $name): bool => !('mark' === $name && \in_array($value, self::TAB_MARKS, true)) && !('room' === $name && self::NO_ROOM === $value), \ARRAY_FILTER_USE_BOTH);
+        }
+
+        return self::tabQuery($tab) + $filters;
     }
 
     /**
@@ -113,22 +172,6 @@ final readonly class ScheduleFilter
     public function isNow(): bool
     {
         return self::NOW === $this->day;
-    }
-
-    /**
-     * The filter for the given day, unless the query chose one.
-     */
-    public function withDefaultDay(string $day): self
-    {
-        return $this->dayChosen ? $this : new self($day, $this->room, $this->track, $this->mark, $this->tag, $this->query, mainStages: $this->mainStages, language: $this->language);
-    }
-
-    /**
-     * The filter with the given main stages choice, unless the query chose one.
-     */
-    public function withDefaultMainStages(bool $mainStages): self
-    {
-        return null !== $this->mainStages ? $this : new self($this->day, $this->room, $this->track, $this->mark, $this->tag, $this->query, $this->dayChosen, $mainStages, $this->hours, $this->language);
     }
 
     /**
@@ -161,11 +204,61 @@ final readonly class ScheduleFilter
     }
 
     /**
-     * Whether only talks on the main stages are shown.
+     * Whether the talk is one of those chosen; with NOW, whatever its time.
      */
-    public function narrowsToMainStages(): bool
+    public function matches(ScheduleRow $row): bool
     {
-        return true === $this->mainStages && $this->isMainStagesApplicable();
+        $talk = $row->talk;
+
+        if (null !== $this->day && !$this->isNow() && $talk->getDay()->format('Y-m-d') !== $this->day) {
+            return false;
+        }
+        if ($this->isNoRoom()) {
+            if (null !== $talk->getRoom()) {
+                return false;
+            }
+        } elseif (null !== $this->room && $talk->getRoom()?->getId()->toRfc4122() !== $this->room) {
+            return false;
+        }
+        if (null !== $this->track && $talk->getTrack() !== $this->track) {
+            return false;
+        }
+        if (null !== $this->language && mb_strtolower($talk->getLanguage() ?? '') !== $this->language) {
+            return false;
+        }
+        if (null !== $this->tag && !\in_array($this->tag, $row->tags, true)) {
+            return false;
+        }
+
+        $match = match ($this->mark) {
+            null => true,
+            self::MARKED => null !== $row->mark,
+            self::UNMARKED => null === $row->mark,
+            self::WATCHED => null !== $row->watch,
+            self::UNWATCHED => null === $row->watch,
+            self::GROUPS => null !== $row->mark || [] !== $row->groupMarks,
+            self::FAVORITES => $row->favoriteSpeaker,
+            self::NEW => $row->new,
+            default => $row->mark?->getLevel()->value === $this->mark,
+        };
+        if (!$match) {
+            return false;
+        }
+
+        if (null !== $this->query) {
+            $haystack = implode("\n", [
+                $talk->getTitle(),
+                $talk->getSubtitle() ?? '',
+                $talk->getTrack() ?? '',
+                $talk->getAbstract() ?? '',
+                $talk->getDescription() ?? '',
+                ...array_map(static fn (ConferencePerson $person): string => $person->getName(), $talk->getPersons()),
+            ]);
+
+            return false !== mb_stripos($haystack, $this->query);
+        }
+
+        return true;
     }
 
     /**
@@ -176,14 +269,13 @@ final readonly class ScheduleFilter
     public function toQuery(): array
     {
         return array_filter([
-            'day' => $this->day ?? ($this->dayChosen ? self::ALL_DAYS : null),
+            'day' => $this->day,
             'room' => $this->room,
             'track' => $this->track,
             'language' => $this->language,
             'mark' => $this->mark,
             'tag' => $this->tag,
             'q' => $this->query,
-            'stages' => null === $this->mainStages ? null : ($this->mainStages ? self::STAGES_MAIN : self::STAGES_ALL),
             'hours' => $this->isNow() && $this->hours > 1 ? (string) $this->hours : null,
         ], static fn (?string $value): bool => null !== $value);
     }

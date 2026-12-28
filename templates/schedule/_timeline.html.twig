@@ -20,7 +20,7 @@
  # 1 smaller; without it, the default size 5), kept on this device by app.js. Smaller talks show less, down
  # to colored boxes; app.js shows the talk under the pointer or finger in
  # #timeline-readout.
- # Variables: conference, view, view_query, timeline, time_across, filter, now.
+ # Variables: conference, view, view_query, timeline, settings, filter, now.
  #}
 {#- The current time as a line across the day whose hours it falls within, on any tab: the day's number, its 5-minute slot, and how far into it. app.js moves it on; the other days have it hidden. #}
 {%- set now_day = null %}
@@ -55,7 +55,7 @@
     {%- endfor %}
 </style>
 
-<div class="timeline-days{{ time_across ? ' is-time-across' }}">
+<div class="timeline-days{{ settings.timeAcross ? ' is-time-across' }}">
 {#- Early, so the timeline doesn't change its size after it was shown. #}
 <script nonce="{{ csp_nonce() }}">
     try {
@@ -129,7 +129,7 @@
 
 {#- The size, for app.js, and a link that swaps the axes: rooms across and time downwards, or time across and rooms downwards. #}
 {% if timeline is not empty %}
-    {% set axes_query = time_across ? view_query|filter((value, key) => key != 'axes') : view_query|merge({axes: 'time'}) %}
+    {% set axes_query = view_query|merge({axes: settings.timeAcross ? 'rooms' : 'time', remember: 'axes'}) %}
     <div class="floating-controls">
         {{ include('schedule/_now_jump.html.twig') }}
         <div class="timeline-controls">

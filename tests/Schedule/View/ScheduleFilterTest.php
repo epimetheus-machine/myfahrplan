@@ -3,6 +3,7 @@
 namespace App\Tests\Schedule\View;
 
 use App\Schedule\View\ScheduleFilter;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -29,50 +30,77 @@ final class ScheduleFilterTest extends TestCase
 
         self::assertSame([], $filter->toQuery());
         self::assertFalse($filter->isActive());
-        self::assertSame('2026-08-15', $filter->withDefaultDay('2026-08-15')->day);
+        self::assertSame(ScheduleFilter::TAB_ALL, $filter->tab());
     }
 
-    public function testChosenDayOverridesTheDefault(): void
+    /**
+     * @param array<string, string> $query
+     * @param array<string, string> $tabQuery
+     */
+    #[DataProvider('provideTabs')]
+    public function testTabs(array $query, string $tab, array $tabQuery, bool $active): void
     {
-        foreach (['2026-08-14' => '2026-08-14', 'all' => null] as $day => $expected) {
-            $filter = ScheduleFilter::fromQuery(new Request(['day' => $day, 'q' => 'rails'])->query)->withDefaultDay('2026-08-15');
+        $filter = ScheduleFilter::fromQuery(new Request($query)->query);
 
-            self::assertSame($expected, $filter->day);
-            self::assertSame(['day' => $day, 'q' => 'rails'], $filter->toQuery());
-            // The day has its own tabs; it isn't one of the filters to reset.
-            self::assertTrue($filter->isActive());
-        }
-
-        $filter = ScheduleFilter::fromQuery(new Request(['day' => '2026-08-14'])->query);
-        self::assertFalse($filter->isActive());
+        self::assertSame($tab, $filter->tab());
+        self::assertSame($tabQuery, $filter->toTabQuery());
+        self::assertSame($active, $filter->isActive());
     }
 
-    public function testMainStages(): void
+    /**
+     * @return iterable<string, array{array<string, string>, string, array<string, string>, bool}>
+     */
+    public static function provideTabs(): iterable
     {
-        $filter = ScheduleFilter::fromQuery(new Request(['stages' => 'main'])->query);
-        self::assertTrue($filter->mainStages);
-        self::assertSame(['stages' => 'main'], $filter->toQuery());
-        // A choice of the user, but not one of the filters to reset.
-        self::assertFalse($filter->isActive());
-        self::assertTrue($filter->withDefaultMainStages(false)->mainStages);
-        self::assertTrue($filter->narrowsToMainStages());
+        yield 'all' => [[], 'all', [], false];
+        yield 'all, from old links' => [['day' => 'all'], 'all', [], false];
+        yield 'all, searched' => [['q' => 'rails'], 'all', [], true];
+        yield 'a mark without a tab' => [['mark' => 'maybe'], 'all', [], true];
+        yield 'day' => [['day' => '2026-08-14'], '2026-08-14', ['day' => '2026-08-14'], false];
+        yield 'marked on a day' => [['day' => '2026-08-14', 'mark' => 'marked'], '2026-08-14', ['day' => '2026-08-14'], true];
+        yield 'now, more hours' => [['day' => 'now', 'hours' => '5'], 'now', ['day' => 'now'], false];
+        yield 'marked' => [['mark' => 'marked'], 'marked', ['mark' => 'marked'], false];
+        yield 'new, searched' => [['mark' => 'new', 'q' => 'rails'], 'new', ['mark' => 'new'], true];
+        yield 'no room' => [['room' => 'none'], 'no_room', ['room' => 'none'], false];
+        yield 'marked without a room' => [['mark' => 'marked', 'room' => 'none'], 'marked', ['mark' => 'marked'], true];
+    }
 
-        $filter = ScheduleFilter::fromQuery(new Request(['stages' => 'all'])->query);
-        self::assertFalse($filter->mainStages);
-        self::assertSame(['stages' => 'all'], $filter->toQuery());
-        self::assertFalse($filter->narrowsToMainStages());
+    /**
+     * @param array<string, string> $query
+     * @param array<string, string> $expected
+     */
+    #[DataProvider('provideTabChanges')]
+    public function testChangingTabs(array $query, string $tab, array $expected): void
+    {
+        $filter = ScheduleFilter::fromQuery(new Request($query)->query);
 
-        $filter = ScheduleFilter::fromQuery(new Request(['stages' => 'some'])->query);
-        self::assertNull($filter->mainStages);
-        self::assertSame([], $filter->toQuery());
-        self::assertTrue($filter->withDefaultMainStages(true)->withDefaultDay('2026-08-15')->mainStages);
+        self::assertSame($expected, $filter->toQueryForTab($tab));
+        // The link leads to the tab it is on.
+        self::assertSame($tab, ScheduleFilter::fromQuery(new Request($expected)->query)->tab());
+    }
 
-        // A chosen room and the user's own talks are shown wherever they are.
+    /**
+     * @return iterable<string, array{array<string, string>, string, array<string, string>}>
+     */
+    public static function provideTabChanges(): iterable
+    {
+        yield 'filters are kept' => [['day' => '2026-08-14', 'q' => 'rails', 'mark' => 'maybe'], '2026-08-15', ['day' => '2026-08-15', 'mark' => 'maybe', 'q' => 'rails']];
+        yield 'the hours are not' => [['day' => 'now', 'hours' => '5', 'q' => 'rails'], '2026-08-15', ['day' => '2026-08-15', 'q' => 'rails']];
+        yield 'nor is the mark of a tab' => [['mark' => 'new', 'q' => 'rails'], '2026-08-15', ['day' => '2026-08-15', 'q' => 'rails']];
+        yield 'nor the room of a tab' => [['room' => 'none', 'q' => 'rails'], 'marked', ['mark' => 'marked', 'q' => 'rails']];
+        yield 'marked on a day, to another day' => [['day' => '2026-08-14', 'mark' => 'marked'], '2026-08-15', ['day' => '2026-08-15', 'mark' => 'marked']];
+        yield 'marked on a day, to all' => [['day' => '2026-08-14', 'mark' => 'marked', 'q' => 'rails'], 'all', ['q' => 'rails']];
+        yield 'marked on a day, to no room' => [['day' => '2026-08-14', 'mark' => 'marked'], 'no_room', ['room' => 'none']];
+        yield 'no room on a day, to all' => [['day' => '2026-08-14', 'room' => 'none'], 'all', []];
+        yield 'another mark is replaced' => [['mark' => 'maybe'], 'marked', ['mark' => 'marked']];
+    }
+
+    public function testMainStagesDoNotApplyToARoomOrTheUsersTalks(): void
+    {
+        self::assertTrue(ScheduleFilter::fromQuery(new Request()->query)->isMainStagesApplicable());
+        self::assertTrue(ScheduleFilter::fromQuery(new Request(['mark' => 'unmarked'])->query)->isMainStagesApplicable());
         foreach (['room' => '8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a01', 'mark' => 'marked'] as $name => $value) {
-            $filter = ScheduleFilter::fromQuery(new Request(['stages' => 'main', $name => $value])->query);
-            self::assertFalse($filter->isMainStagesApplicable(), $name);
-            self::assertFalse($filter->narrowsToMainStages(), $name);
+            self::assertFalse(ScheduleFilter::fromQuery(new Request([$name => $value])->query)->isMainStagesApplicable(), $name);
         }
-        self::assertTrue(ScheduleFilter::fromQuery(new Request(['stages' => 'main', 'mark' => 'unmarked'])->query)->narrowsToMainStages());
     }
 }
