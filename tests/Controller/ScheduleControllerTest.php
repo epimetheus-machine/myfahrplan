@@ -3,6 +3,7 @@
 namespace App\Tests\Controller;
 
 use App\Entity\Conference;
+use App\Entity\HiddenRoom;
 use App\Entity\ImportTrigger;
 use App\Entity\MarkLevel;
 use App\Entity\Room;
@@ -176,6 +177,103 @@ final class ScheduleControllerTest extends WebTestCase
         $this->assertTitles($client, ['mark' => 'marked'], ['Mapping the Rails']);
         self::assertSelectorNotExists('#main-stages');
         $this->assertTitles($client, ['mark' => 'unmarked'], ['Opening Ceremony', 'Soldering Workshop']);
+    }
+
+    public function testHideRooms(): void
+    {
+        [$client, $user, $conference] = $this->setUpConference();
+        $rooms = self::entityManager()->getRepository(Room::class);
+        $hallA = $rooms->findOneBy(['name' => 'Hall A']);
+        $hallB = $rooms->findOneBy(['name' => 'Hall B']);
+        self::assertNotNull($hallA);
+        self::assertNotNull($hallB);
+        $hallAId = $hallA->getId()->toRfc4122();
+        $hallBId = $hallB->getId()->toRfc4122();
+        $client->followRedirects();
+
+        // All rooms are shown at first; also without main stages, there is the gear.
+        $crawler = $this->assertTitles($client, ['track' => 'Science'], ['Mapping the Rails']);
+        self::assertSelectorNotExists('#main-stages');
+        self::assertSelectorTextSame('.rooms-button', 'Choose rooms');
+        self::assertSame(['Hall A', 'Hall B'], $crawler->filter('#rooms-dialog .check[checked] + label')->each(static fn ($node): string => $node->text()));
+
+        // Unchecked, the room is hidden, on the page the form was on.
+        $form = $crawler->filter('#rooms-form')->form();
+        $values = $form->getPhpValues();
+        $values['rooms'][$hallBId] = '0';
+        $crawler = $client->request('POST', $form->getUri(), $values);
+        self::assertSame('http://localhost'.self::SCHEDULE.'?track=Science', $crawler->getUri());
+        self::assertSelectorNotExists('.talk-row');
+        $crawler = $this->assertTitles($client, [], ['Opening Ceremony', 'Soldering Workshop']);
+        self::assertSelectorTextSame('.rooms-button', 'Choose rooms 1 hidden');
+        self::assertSelectorTextContains('[role="status"]', '2 talks of 3');
+        self::assertSame(['Hall A'], $crawler->filter('#rooms-dialog .check[checked] + label')->each(static fn ($node): string => $node->text()));
+
+        // Asked for, its talks are shown, without the gear.
+        $this->assertTitles($client, ['room' => $hallBId], ['Mapping the Rails']);
+        self::assertSelectorNotExists('.rooms-button');
+        $this->assertTitles($client, ['q' => 'rails'], ['Mapping the Rails']);
+
+        // A room added later is shown, and stays so with a form that doesn't have it yet.
+        $conference = self::entityManager()->find(Conference::class, $conference->getId());
+        self::assertNotNull($conference);
+        $hallC = new Room($conference, 'Hall C', new \DateTimeImmutable());
+        self::entityManager()->persist($hallC);
+        self::entityManager()->flush();
+        $this->addTalk($conference, 'Late Addition', '13:00', 30, $hallC);
+        $values['rooms'] = [$hallAId => '0', $hallBId => '0'];
+        $client->request('POST', self::SCHEDULE.'/rooms', $values);
+        $this->assertTitles($client, [], ['Late Addition']);
+        self::assertCount(2, self::entityManager()->getRepository(HiddenRoom::class)->findAll());
+
+        // The user's own talks never hide.
+        $hallB = self::entityManager()->find(Room::class, $hallB->getId());
+        $this->addTalk($conference, 'My Talk', '14:00', 30, $hallB, $user);
+        $this->assertTitles($client, [], ['Late Addition', 'My Talk']);
+        $this->assertTitles($client, ['mark' => 'marked'], ['My Talk']);
+        self::assertSelectorNotExists('.rooms-button');
+
+        // Nor does it matter to others.
+        $grace = self::createUser('grace@example.org', 'Grace');
+        $client->loginUser($grace);
+        $this->assertTitles($client, [], ['Opening Ceremony', 'Mapping the Rails', 'Late Addition', 'My Talk', 'Soldering Workshop']);
+
+        // Shown again.
+        $client->loginUser($user);
+        $values['rooms'] = [$hallAId => '1', $hallBId => '1'];
+        $client->request('POST', self::SCHEDULE.'/rooms', $values);
+        $this->assertTitles($client, [], ['Opening Ceremony', 'Mapping the Rails', 'Late Addition', 'My Talk', 'Soldering Workshop']);
+        self::assertCount(0, self::entityManager()->getRepository(HiddenRoom::class)->findAll());
+    }
+
+    public function testHiddenRoomsHaveNoNewTalks(): void
+    {
+        self::mockTime('2026-08-01 10:00:00 UTC');
+        [$client, $user, $conference] = $this->setUpConference();
+        $client->request('GET', self::SCHEDULE);
+
+        // A day later, there is a new talk in Hall A and one in the new Hall C.
+        self::mockTime('2026-08-02 10:00:00 UTC');
+        ScheduleServer::queueFixture('example.xml', [
+            '5f3c1e2a-7b8d-4c9e-a0f1-000000000102' => '5f3c1e2a-7b8d-4c9e-a0f1-000000000202',
+            '5f3c1e2a-7b8d-4c9e-a0f1-000000000103' => '5f3c1e2a-7b8d-4c9e-a0f1-000000000203',
+            'Hall B' => 'Hall C',
+        ]);
+        $conference = self::entityManager()->find(Conference::class, $conference->getId());
+        self::assertNotNull($conference);
+        self::getContainer()->get(ScheduleImporter::class)->import($conference, ImportTrigger::Manual);
+        $this->assertTitles($client, ['mark' => 'new'], ['Mapping the Rails', 'Soldering Workshop']);
+        // To be chosen here as well, though the main stages switch isn't.
+        self::assertSelectorExists('.rooms-button');
+
+        $this->hideRoom($user, 'Hall A');
+        $this->assertTitles($client, ['mark' => 'new'], ['Mapping the Rails']);
+        self::assertSelectorTextContains('.day-tabs .active .badge', '1');
+        self::assertSelectorTextContains('main', 'New room: Hall C.');
+
+        $this->hideRoom($user, 'Hall C');
+        $this->assertTitles($client, [], []);
+        self::assertSelectorNotExists('.day-tabs a[href$="mark=new"]');
     }
 
     public function testFahrplanView(): void
@@ -1316,6 +1414,17 @@ final class ScheduleControllerTest extends WebTestCase
         $entityManager->flush();
 
         return $talk;
+    }
+
+    private function hideRoom(User $user, string $name): void
+    {
+        $entityManager = self::entityManager();
+        $user = $entityManager->getReference(User::class, $user->getId());
+        $room = $entityManager->getRepository(Room::class)->findOneBy(['name' => $name]);
+        self::assertNotNull($user);
+        self::assertNotNull($room);
+        $entityManager->persist(new HiddenRoom($user, $room, new \DateTimeImmutable()));
+        $entityManager->flush();
     }
 
     /**

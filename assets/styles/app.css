@@ -482,6 +482,14 @@
         gap: 1rem;
     }
 
+    /* As many columns as fit; long names wrap. */
+    .rooms-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+        gap: 0.5rem 1rem;
+        overflow-wrap: anywhere;
+    }
+
     /* Above the stretched talk link, so that their own links and titles work. */
     .timeline-item .mark-avatars,
     .timeline-persons a {

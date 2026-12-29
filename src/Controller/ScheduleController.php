@@ -3,12 +3,15 @@
 namespace App\Controller;
 
 use App\Entity\Conference;
+use App\Entity\HiddenRoom;
 use App\Entity\MarkLevel;
+use App\Entity\Room;
 use App\Entity\TalkComment;
 use App\Entity\User;
 use App\Entity\Visibility;
 use App\Form\TalkCommentType;
 use App\Repository\GroupMembershipRepository;
+use App\Repository\HiddenRoomRepository;
 use App\Repository\ScheduleSeenRepository;
 use App\Repository\SpeakerFavoriteRepository;
 use App\Repository\TalkChangeRepository;
@@ -97,6 +100,37 @@ final class ScheduleController extends AbstractController
         $entityManager->flush();
 
         return $this->redirectToRoute('app_schedule', ['slug' => $conference->getSlug()]);
+    }
+
+    /**
+     * Shows or hides rooms for the user: rooms[<id>] is 1 or 0. Rooms that
+     * are not sent stay as they are. The query is that of the schedule to
+     * return to.
+     */
+    #[Route('/rooms', name: 'app_schedule_rooms', methods: ['POST'])]
+    #[IsCsrfTokenValid('schedule-rooms')]
+    public function rooms(
+        #[MapEntity(mapping: ['slug' => 'slug'])] Conference $conference,
+        Request $request,
+        #[CurrentUser] User $user,
+        HiddenRoomRepository $hiddenRooms,
+        EntityManagerInterface $entityManager,
+        ClockInterface $clock,
+    ): Response {
+        $choices = $request->getPayload()->all('rooms');
+        $hidden = $hiddenRooms->findByUserAndConference($user, $conference);
+        foreach ($entityManager->getRepository(Room::class)->findBy(['conference' => $conference]) as $room) {
+            $id = $room->getId()->toRfc4122();
+            $choice = $choices[$id] ?? null;
+            if ('0' === $choice && !isset($hidden[$id])) {
+                $entityManager->persist(new HiddenRoom($user, $room, $clock->now()));
+            } elseif ('1' === $choice && isset($hidden[$id])) {
+                $entityManager->remove($hidden[$id]);
+            }
+        }
+        $entityManager->flush();
+
+        return $this->redirectToRoute('app_schedule', [...$request->query->all(), 'slug' => $conference->getSlug()]);
     }
 
     #[Route('/talks/{guid}', name: 'app_talk', requirements: ['guid' => '[0-9a-fA-F-]{36}'], methods: ['GET'])]

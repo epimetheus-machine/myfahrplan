@@ -149,6 +149,14 @@
                 </div>
             </form>
         {% endif %}
+        {#- With a single room there is nothing to choose. #}
+        {% set choose_rooms = filter.hiddenRoomsApplicable and (view.rooms|length > 1 or view.hiddenRoomIds is not empty) %}
+        {% if choose_rooms %}
+            <button class="btn-sm btn-text theme-secondary rooms-button" type="button" data-bs-toggle="dialog" data-bs-target="#rooms-dialog" aria-haspopup="dialog" title="{{ 'schedule.rooms.title'|trans }}">
+                {{- ux_icon('lucide:settings', {'aria-hidden': 'true'}) }}<span class="visually-hidden">{{ 'schedule.rooms.title'|trans }}</span>
+                {%- if view.hiddenRoomIds is not empty %} {{ 'schedule.rooms.hidden'|trans({count: view.hiddenRoomIds|length}) }}{% endif -%}
+            </button>
+        {% endif %}
         <span class="fg-2 ms-auto" role="status">{{ 'schedule.count'|trans({shown: view.shownCount, total: view.totalCount}) }}</span>
     </div>
 
@@ -286,6 +294,8 @@
             </div>
         {% endfor %}
     </nav>
+
+    {% if choose_rooms %}{{ include('schedule/_rooms_dialog.html.twig') }}{% endif %}
 
     {#- With JavaScript, talk links with data-talk-dialog open the talk in here (see app.js), and what changed in it is loaded from this page with the settings it was shown with. #}
     <dialog class="dialog dialog-lg dialog-scrollable md-down:dialog-fullscreen talk-dialog" id="talk-dialog" data-schedule-url="{{ path('app_schedule', view_query|merge(settings.toFullQuery)) }}" aria-labelledby="talk-dialog-title"></dialog>

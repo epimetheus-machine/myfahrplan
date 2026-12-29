@@ -148,6 +148,17 @@ document.addEventListener('change', (event) => {
     }
 });
 
+// Buttons that check all checkboxes of their fieldset, or with an empty value none.
+document.querySelectorAll('[data-check-all]').forEach((buttons) => {
+    buttons.hidden = false;
+    buttons.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (button) {
+            buttons.closest('fieldset').querySelectorAll('input[type="checkbox"]').forEach((input) => { input.checked = button.value !== ''; });
+        }
+    });
+});
+
 // Forms with a hidden fallback for an unchecked checkbox (data-last-value-wins)
 // send only the value the server uses, the last one, for cleaner URLs.
 document.addEventListener('formdata', (event) => {

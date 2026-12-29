@@ -309,6 +309,17 @@ final readonly class ScheduleFilter
     }
 
     /**
+     * Whether the talks in rooms the user hid stay out: not with a chosen
+     * room, in a group's marks or in a search, which ask for them. Talks the
+     * user stored something about are always shown (see ScheduleViewBuilder),
+     * so neither for the user's own talks.
+     */
+    public function isHiddenRoomsApplicable(): bool
+    {
+        return null === $this->room && null === $this->group && null === $this->query && !$this->isOwnMark() && self::WATCHED !== $this->mark;
+    }
+
+    /**
      * Whether the talk is one of those chosen; with NOW or UPCOMING, whatever its time.
      */
     public function matches(ScheduleRow $row): bool

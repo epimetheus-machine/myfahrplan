@@ -4,6 +4,7 @@ namespace App\Account;
 
 use App\Entity\Conference;
 use App\Entity\GroupMembership;
+use App\Entity\HiddenRoom;
 use App\Entity\Notification;
 use App\Entity\ScheduleSeen;
 use App\Entity\SpeakerFavorite;
@@ -96,6 +97,11 @@ final readonly class DataExporter
                 'conference' => ['slug' => $seen->getConference()->getSlug(), 'title' => $seen->getConference()->getTitle()],
                 'seenAt' => self::date($seen->getSeenAt()),
             ], $this->findByUser(ScheduleSeen::class, $user, ['e.conference' => 'c'], 'e.seenAt')),
+            'hiddenRooms' => array_map(static fn (HiddenRoom $hidden): array => [
+                'conference' => ['slug' => $hidden->getRoom()->getConference()->getSlug(), 'title' => $hidden->getRoom()->getConference()->getTitle()],
+                'room' => $hidden->getRoom()->getName(),
+                'createdAt' => self::date($hidden->getCreatedAt()),
+            ], $this->findByUser(HiddenRoom::class, $user, ['e.room' => 'r', 'r.conference' => 'c'], 'r.position')),
             'notifications' => array_map(static fn (Notification $notification): array => [
                 'type' => $notification->getType()->value,
                 'payload' => $notification->getPayload(),
