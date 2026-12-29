@@ -16,28 +16,13 @@
     {% set link_query = settings.toQuery|merge({slug: conference.slug}) %}
     {% set view_query = filter.toQuery|merge(link_query) %}
     {% set tab = filter.tab %}
-    <nav class="day-tabs mb-4" aria-label="{{ 'schedule.days.label'|trans }}">
-        <ul class="nav nav-underline">
-            {% for item in view.tabs %}
-                <li class="nav-item">
-                    <a class="nav-link{{ item.active ? ' active' }}" href="{{ path('app_schedule', item.query|merge(link_query)) }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.day ? item.day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') : ('schedule.days.' ~ item.id)|trans }}
-                        {%- if item.id == 'new' and view.newCount > 0 %} <span class="badge badge-subtle theme-primary">{{ view.newCount }}<span class="visually-hidden"> {{ 'schedule.new.count'|trans({count: view.newCount}) }}</span></span>{% endif -%}
-                    </a>
-                </li>
-            {% endfor %}
-            {#- Tools for this conference. #}
-            <li class="nav-item ms-auto">
-                <button class="btn-text theme-secondary btn-sm" type="button" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">{{ 'schedule.tools.label'|trans }}</button>
-                <div class="menu">
-                    <a class="menu-item" href="{{ path('app_import', {slug: conference.slug}) }}">{{ ux_icon('lucide:download') }} {{ 'schedule.tools.import'|trans }}</a>
-                </div>
-            </li>
-        </ul>
-    </nav>
+    {{ include('schedule/_tabs.html.twig', {tabs: view.tabs, class: 'day-tabs'}) }}
+    {#- On small screens instead, without the marks, which are in the bar at the bottom. #}
+    {{ include('schedule/_tabs.html.twig', {tabs: view.timeTabs, class: 'time-tabs'}) }}
 
-    {#- Collapsed unless the selected tab is narrowed down. #}
-    <details class="schedule-filter mb-4"{% if filter.active %} open{% endif %}>
-        <summary>{{ 'schedule.filter.label'|trans }}</summary>
+    {#- Collapsed unless the selected tab is narrowed down; just by the user's or the group's marks, a badge says so. #}
+    <details class="schedule-filter mb-4"{% if filter.detailed %} open{% endif %}>
+        <summary>{{ 'schedule.filter.label'|trans }}{% if filter.active and not filter.detailed %} <span class="badge badge-subtle theme-primary">{{ ('schedule.days.' ~ filter.whose)|trans }}</span>{% endif %}</summary>
         <form class="card mt-1" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
             <div class="card-body">
             {% for key, value in settings.toQuery %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
@@ -287,6 +272,13 @@
     {% endif %}
 
     {{ include('schedule/_fetch_info.html.twig') }}
+
+    {#- On small screens, always in reach: whose talks to show, at the time chosen in the tabs. #}
+    <nav class="whose-bar" aria-label="{{ 'schedule.whose'|trans }}">
+        {% for item in view.whoseTabs %}
+            <a href="{{ path('app_schedule', item.query|merge(link_query)) }}"{% if item.active %} aria-current="page"{% endif %}>{{ ux_icon('lucide:' ~ {all: 'calendar-days', marked: 'bookmark', groups: 'users'}[item.id], {'aria-hidden': 'true'}) }} {{ ('schedule.days.' ~ item.id)|trans }}</a>
+        {% endfor %}
+    </nav>
 
     {#- With JavaScript, talk links with data-talk-dialog open the talk in here (see app.js), and what changed in it is loaded from this page with the settings it was shown with. #}
     <dialog class="dialog dialog-lg dialog-scrollable md-down:dialog-fullscreen talk-dialog" id="talk-dialog" data-schedule-url="{{ path('app_schedule', view_query|merge(settings.toFullQuery)) }}" aria-labelledby="talk-dialog-title"></dialog>

@@ -82,4 +82,34 @@ final readonly class ScheduleView
 
         return array_map(fn (string $id): ScheduleTab => new ScheduleTab($id, $this->filter->toQueryForTab($id), $id === $selected, $days[$id] ?? null), $ids);
     }
+
+    /**
+     * The tabs on small screens, without those of the marks, which the bar at
+     * the bottom has (see whoseTabs()).
+     *
+     * @return list<ScheduleTab>
+     */
+    public function timeTabs(): array
+    {
+        $tabs = array_filter($this->tabs(), static fn (ScheduleTab $tab): bool => !\in_array($tab->id, [ScheduleFilter::MARKED, ScheduleFilter::GROUPS], true));
+
+        return array_values(array_map(fn (ScheduleTab $tab): ScheduleTab => new ScheduleTab($tab->id, $this->filter->toQueryForTime($tab->id), $tab->id === $this->filter->time(), $tab->day), $tabs));
+    }
+
+    /**
+     * The bar at the bottom of small screens: all talks, the user's or their
+     * groups' marks, at the time chosen.
+     *
+     * @return list<ScheduleTab>
+     */
+    public function whoseTabs(): array
+    {
+        $selected = $this->filter->whose();
+        $ids = [ScheduleFilter::TAB_ALL, ScheduleFilter::MARKED];
+        if ($this->inGroup || ScheduleFilter::GROUPS === $selected) {
+            $ids[] = ScheduleFilter::GROUPS;
+        }
+
+        return array_map(fn (string $id): ScheduleTab => new ScheduleTab($id, $this->filter->toQueryForWhose($id), $id === $selected), $ids);
+    }
 }

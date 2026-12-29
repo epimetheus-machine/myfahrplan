@@ -1,0 +1,23 @@
+{#
+ # The tabs above the schedule and the tools for the conference.
+ # All is of the days alone where the marks are chosen elsewhere (time-tabs).
+ # Variables: tabs, class, view, conference, link_query.
+ #}
+<nav class="{{ class }} mb-4" aria-label="{{ 'schedule.days.label'|trans }}">
+    <ul class="nav nav-underline">
+        {% for item in tabs %}
+            <li class="nav-item">
+                <a class="nav-link{{ item.active ? ' active' }}" href="{{ path('app_schedule', item.query|merge(link_query)) }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.day ? item.day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') : ('schedule.days.' ~ (item.id == 'all' and class == 'time-tabs' ? 'all_days' : item.id))|trans }}
+                    {%- if item.id == 'new' and view.newCount > 0 %} <span class="badge badge-subtle theme-primary">{{ view.newCount }}<span class="visually-hidden"> {{ 'schedule.new.count'|trans({count: view.newCount}) }}</span></span>{% endif -%}
+                </a>
+            </li>
+        {% endfor %}
+        {#- Tools for this conference. #}
+        <li class="nav-item ms-auto">
+            <button class="btn-text theme-secondary btn-sm" type="button" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">{{ 'schedule.tools.label'|trans }}</button>
+            <div class="menu">
+                <a class="menu-item" href="{{ path('app_import', {slug: conference.slug}) }}">{{ ux_icon('lucide:download') }} {{ 'schedule.tools.import'|trans }}</a>
+            </div>
+        </li>
+    </ul>
+</nav>

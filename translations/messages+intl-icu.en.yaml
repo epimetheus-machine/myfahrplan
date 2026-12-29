@@ -155,6 +155,7 @@ schedule:
         mark_new: New to you
         mark_favorites: With your favorite speakers
         no_room: No room
+    whose: Whose talks
     own_mark: You
     group_marks: '{count, plural, one {# person from your groups marked this talk} other {# people from your groups marked this talk}}'
     tools:
@@ -163,6 +164,7 @@ schedule:
     days:
         label: Conference days
         all: All
+        all_days: All days
         marked: Mine
         groups: Group
         new: New

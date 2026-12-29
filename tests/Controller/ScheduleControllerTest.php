@@ -367,6 +367,41 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('main', 'No talks match the filter.');
     }
 
+    public function testBarForSmallScreens(): void
+    {
+        [$client, $user] = $this->setUpConference();
+        self::mockTime('2026-08-14 08:00:00 UTC');
+        $talk = self::entityManager()->getRepository(Talk::class)->findOneBy(['title' => 'Soldering Workshop']);
+        self::assertNotNull($talk);
+        self::entityManager()->persist(new TalkMark($user, $talk, MarkLevel::Maybe, new \DateTimeImmutable()));
+        self::entityManager()->flush();
+
+        // The tabs choose when, the bar whose talks.
+        $crawler = $client->request('GET', self::SCHEDULE.'?day=upcoming');
+        self::assertSame(['All days', 'Now', 'Upcoming', 'Fri, 14 Aug', 'Sat, 15 Aug'], $crawler->filter('.time-tabs .nav-link')->each(static fn ($node): string => $node->text()));
+        // Without a group, there is no choice for one.
+        self::assertSame(['All', 'Mine'], $crawler->filter('.whose-bar a')->each(static fn ($node): string => $node->text()));
+        self::assertSelectorTextSame('.whose-bar [aria-current]', 'All');
+        self::assertSelectorNotExists('.schedule-filter summary .badge');
+
+        // Each keeps the other's choice, without opening the filter.
+        $crawler = $client->click($crawler->filter('.whose-bar')->selectLink('Mine')->link());
+        self::assertSelectorTextSame('.time-tabs .active', 'Upcoming');
+        self::assertSelectorTextSame('.whose-bar [aria-current]', 'Mine');
+        self::assertSelectorNotExists('details.schedule-filter[open]');
+        self::assertSelectorTextSame('.schedule-filter summary .badge', 'Mine');
+        self::assertSame(['Soldering Workshop'], $crawler->filter('.talk-title a')->each(static fn ($node): string => $node->text()));
+        $crawler = $client->click($crawler->filter('.time-tabs')->selectLink('Fri, 14 Aug')->link());
+        self::assertSelectorTextSame('.whose-bar [aria-current]', 'Mine');
+        self::assertSelectorNotExists('.talk-row');
+        $crawler = $client->click($crawler->filter('.time-tabs')->selectLink('All days')->link());
+        self::assertSelectorTextSame('.time-tabs .active', 'All days');
+        self::assertSelectorTextSame('.day-tabs .active', 'Mine');
+        self::assertCount(1, $crawler->filter('.talk-row'));
+        $crawler = $client->click($crawler->filter('.whose-bar')->selectLink('All')->link());
+        self::assertCount(3, $crawler->filter('.talk-row'));
+    }
+
     public function testFilteringStaysOnTheTab(): void
     {
         self::mockTime('2026-08-01 10:00:00 UTC');

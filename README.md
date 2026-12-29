@@ -108,7 +108,9 @@ conference can be filtered by day, to the talks running now or still upcoming, b
 by title and speaker. It can be shown as a list or as a timeline with a column per
 room; filtered to your marks, the timeline shows your plan for each day. The controls
 in its corner swap rooms and time, and make it larger, or smaller step by step, down to a colored box
-per talk. The view, its axes and size, and the main stages switch are kept on the device;
+per talk. On small screens,
+a bar at the bottom switches between all talks, yours and your groups', for whatever day
+or time is chosen in the tabs. The view, its axes and size, and the main stages switch are kept on the device;
 links that ask for another view (such as `?view=timeline`) don't change that. On each talk you can set a mark (*attending*, *maybe* or
 *watch later*), add tags and write notes (plain text). A talk's page shows which
 of your marked talks overlap with it. Cancelled talks only stay

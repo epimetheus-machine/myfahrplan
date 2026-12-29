@@ -107,6 +107,42 @@ final class ScheduleFilterTest extends TestCase
         yield 'another mark is replaced' => [['mark' => 'maybe'], 'marked', ['mark' => 'marked']];
     }
 
+    /**
+     * @param array<string, string> $query
+     * @param array<string, string> $expected
+     */
+    #[DataProvider('provideTimeAndWhoseChanges')]
+    public function testChangingTimeOrWhose(array $query, ?string $time, ?string $whose, array $expected): void
+    {
+        $filter = ScheduleFilter::fromQuery(new Request($query)->query);
+        $changed = null !== $time ? $filter->toQueryForTime($time) : $filter->toQueryForWhose($whose ?? '');
+        self::assertEquals($expected, $changed);
+
+        // One changes, the other stays.
+        $result = ScheduleFilter::fromQuery(new Request($changed)->query);
+        self::assertSame($time ?? $filter->time(), $result->time());
+        self::assertSame($whose ?? $filter->whose(), $result->whose());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>, ?string, ?string, array<string, string>}>
+     */
+    public static function provideTimeAndWhoseChanges(): iterable
+    {
+        yield 'marked, to a day' => [['mark' => 'marked', 'q' => 'rails'], '2026-08-14', null, ['day' => '2026-08-14', 'mark' => 'marked', 'q' => 'rails']];
+        yield 'marked on a day, to all days' => [['day' => '2026-08-14', 'mark' => 'marked'], 'all', null, ['mark' => 'marked']];
+        yield 'a group member, to all days' => [['day' => 'now', 'group' => '8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a01'], 'all', null, ['group' => '8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a01']];
+        yield 'the group, to new' => [['group' => 'all'], 'new', null, ['mark' => 'new', 'group' => 'all']];
+        yield 'new, to a day' => [['mark' => 'new'], '2026-08-14', null, ['day' => '2026-08-14']];
+        yield 'marked, to no room' => [['mark' => 'marked'], 'no_room', null, ['room' => 'none', 'mark' => 'marked']];
+        yield 'no room, to a day' => [['room' => 'none'], '2026-08-14', null, ['day' => '2026-08-14']];
+        yield 'upcoming, to marked' => [['day' => 'upcoming', 'track' => 'Science'], null, 'marked', ['day' => 'upcoming', 'track' => 'Science', 'mark' => 'marked']];
+        yield 'maybe, to the group' => [['day' => 'upcoming', 'mark' => 'maybe'], null, 'groups', ['day' => 'upcoming', 'group' => 'all']];
+        yield 'a group member, to marked' => [['group' => '8b7c6f30-0d4c-4e57-a1b4-2f0e9a1c0a01'], null, 'marked', ['mark' => 'marked']];
+        yield 'the group, to all' => [['day' => 'now', 'hours' => '3', 'group' => 'all'], null, 'all', ['day' => 'now', 'hours' => '3']];
+        yield 'new, to the group' => [['mark' => 'new'], null, 'groups', ['mark' => 'new', 'group' => 'all']];
+    }
+
     public function testMainStagesDoNotApplyToARoomOrTheUsersTalks(): void
     {
         self::assertTrue(ScheduleFilter::fromQuery(new Request()->query)->isMainStagesApplicable());

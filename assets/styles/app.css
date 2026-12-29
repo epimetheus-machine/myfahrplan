@@ -985,11 +985,80 @@
         }
     }
 
+    /*
+     * On small screens, the tabs above the schedule choose only the time, and
+     * a bar at the bottom whose talks: all, the user's or their groups'.
+     */
+    .time-tabs,
+    .whose-bar {
+        display: none;
+    }
+
+    @media (width < 48rem) {
+        :root:has(.whose-bar) {
+            --whose-bar-height: calc(3.25rem + env(safe-area-inset-bottom));
+        }
+
+        /* The page ends above the bar. */
+        .app-shell:has(.whose-bar) {
+            padding-bottom: var(--whose-bar-height);
+        }
+
+        .day-tabs {
+            display: none;
+        }
+
+        .time-tabs {
+            display: block;
+        }
+
+        .whose-bar {
+            position: fixed;
+            inset-inline: 0;
+            bottom: 0;
+            z-index: 11;
+            display: flex;
+            height: var(--whose-bar-height);
+            padding-bottom: env(safe-area-inset-bottom);
+            background-color: var(--bs-bg-body);
+            border-top: 1px solid var(--bs-border-color);
+
+            &>a {
+                flex: 1;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.5rem;
+                color: var(--bs-fg-2);
+                text-decoration: none;
+                /* Like the active tab above the schedule, on the side of the talks. */
+                border-top: 2px solid transparent;
+
+                &[aria-current] {
+                    color: var(--bs-primary-fg);
+                    font-weight: 600;
+                    border-top-color: currentcolor;
+                }
+
+                &:focus-visible {
+                    outline: var(--bs-focus-ring);
+                    outline-offset: -3px;
+                }
+
+                svg {
+                    width: 1.25rem;
+                    height: 1.25rem;
+                }
+            }
+        }
+    }
+
     /* In the bottom corner, in a row: the button to the current time and, on the timeline, the size and the button that swaps the axes. */
     .floating-controls {
         position: fixed;
         inset-inline-end: calc(1rem + env(safe-area-inset-right));
-        bottom: calc(1rem + env(safe-area-inset-bottom));
+        /* Above the bar of small screens. */
+        bottom: calc(1rem + var(--whose-bar-height, env(safe-area-inset-bottom)));
         z-index: 10;
         display: flex;
         align-items: center;

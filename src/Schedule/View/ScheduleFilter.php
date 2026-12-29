@@ -188,6 +188,81 @@ final readonly class ScheduleFilter
     }
 
     /**
+     * Whether the filters within the tab go beyond what the bar at the bottom
+     * of small screens chooses: the user's or their groups' marks.
+     */
+    public function isDetailed(): bool
+    {
+        return !\in_array($this->withinTab(), [[], ['mark' => self::MARKED], ['group' => self::GROUP_ALL]], true);
+    }
+
+    /**
+     * On small screens, two choices replace the tabs: when, at the top, and
+     * whose marks, at the bottom. When: a day, NOW, UPCOMING, NEW, TAB_NO_ROOM
+     * or TAB_ALL.
+     */
+    public function time(): string
+    {
+        return $this->day ?? match (true) {
+            self::NEW === $this->mark => self::NEW,
+            $this->isNoRoom() => self::TAB_NO_ROOM,
+            default => self::TAB_ALL,
+        };
+    }
+
+    /**
+     * The query parameters for another time, with the same marks and filters.
+     *
+     * @return array<string, string>
+     */
+    public function toQueryForTime(string $time): array
+    {
+        $marks = array_intersect_key($this->toQuery(), ['mark' => true, 'group' => true]);
+        if (self::NEW === $this->mark) {
+            unset($marks['mark']);
+        }
+
+        return $this->toQueryForTab($time) + $marks;
+    }
+
+    /**
+     * Whose marks are chosen, at any time: MARKED, GROUPS or TAB_ALL.
+     */
+    public function whose(): string
+    {
+        return match (true) {
+            $this->isOwnMark() => self::MARKED,
+            null !== $this->group => self::GROUPS,
+            default => self::TAB_ALL,
+        };
+    }
+
+    /**
+     * The query parameters for the marks of someone else, at the same time and
+     * with the same filters.
+     *
+     * @return array<string, string>
+     */
+    public function toQueryForWhose(string $whose): array
+    {
+        $filters = array_diff_key($this->toQuery(), ['group' => true] + ($this->isOwnMark() ? ['mark' => true] : []));
+
+        return match ($whose) {
+            self::MARKED => ['mark' => self::MARKED] + $filters,
+            self::GROUPS => ['group' => self::GROUP_ALL] + $filters,
+            default => $filters,
+        };
+    }
+
+    /**
+     * Whether only talks the user marked are shown, all or those of a level.
+     */
+    private function isOwnMark(): bool
+    {
+        return self::UNMARKED !== $this->mark && \in_array($this->mark, self::OWN_MARKS, true);
+    }
+
+    /**
      * Whether the talks running now and coming up next are shown.
      */
     public function isNow(): bool
