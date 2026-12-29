@@ -1053,7 +1053,7 @@
         }
     }
 
-    /* In the bottom corner, in a row: the button to the current time and, on the timeline, the size and the button that swaps the axes. */
+    /* In the bottom corner: the button to the current time and, on the timeline, below it the size and the button that swaps the axes. */
     .floating-controls {
         position: fixed;
         inset-inline-end: calc(1rem + env(safe-area-inset-right));
@@ -1061,13 +1061,21 @@
         bottom: calc(1rem + var(--whose-bar-height, env(safe-area-inset-bottom)));
         z-index: 10;
         display: flex;
-        align-items: center;
+        flex-direction: column;
+        align-items: flex-end;
         gap: 0.5rem;
         pointer-events: none;
 
-        &>* {
+        &>a,
+        .timeline-controls>* {
             pointer-events: auto;
         }
+    }
+
+    .timeline-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
     }
 
     /* A slider with a stop per size, between buttons for one step. Floating, so on a solid background. */
@@ -1109,7 +1117,7 @@
             --bs-range-tick-height: 0.25rem;
             position: relative;
             /* Narrower on very small screens, so everything fits next to each other. */
-            width: min(8.5rem, calc(100vw - 16rem));
+            width: min(8.5rem, calc(100vw - 13rem));
         }
 
         /* As high as the buttons, to be easy to grab; sliding it must not scroll the page. */
