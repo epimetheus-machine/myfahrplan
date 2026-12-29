@@ -1,0 +1,50 @@
+{#
+ # Chooses the rooms the user sees in the schedule, opened by the gear.
+ # Every room listed is sent, 0 by the hidden field or 1 by the checkbox after
+ # it, so rooms added in the meantime stay as they are.
+ # Variables: conference, view, view_query, settings.
+ #}
+{% set groups = view.hasMainStages
+    ? [{id: 'main', rooms: view.rooms|filter(room => room.mainStage)}, {id: 'other', rooms: view.rooms|filter(room => not room.mainStage)}]
+    : [{id: null, rooms: view.rooms}] %}
+<dialog class="dialog dialog-lg dialog-scrollable md-down:dialog-fullscreen rooms-dialog" id="rooms-dialog" aria-labelledby="rooms-dialog-title">
+    <div class="dialog-header">
+        <h2 class="dialog-title text-lg" id="rooms-dialog-title">{{ 'schedule.rooms.title'|trans }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="{{ 'schedule.rooms.cancel'|trans }}"></button>
+    </div>
+    <div class="dialog-body">
+        <p class="fg-2">{{ 'schedule.rooms.help'|trans }}</p>
+        <form id="rooms-form" method="post" action="{{ path('app_schedule_rooms', view_query) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('schedule-rooms') }}">
+            {% for group in groups|filter(group => group.rooms is not empty) %}
+                <fieldset class="mb-5">
+                    <div class="hstack flex-wrap align-items-center gap-2 mb-2">
+                        {#- Not a legend, which can't be in a row with the buttons. #}
+                        <h3 class="text-md mb-0" id="rooms-{{ group.id ?? 'all' }}">{{ ('schedule.rooms.' ~ (group.id ?? 'all'))|trans }}</h3>
+                        {#- Shown by app.js. #}
+                        <span class="hstack gap-2" data-check-all hidden>
+                            <button class="btn-sm btn-text theme-secondary" type="button" value="1">{{ 'schedule.rooms.check_all'|trans }}</button>
+                            <button class="btn-sm btn-text theme-secondary" type="button" value="">{{ 'schedule.rooms.check_none'|trans }}</button>
+                        </span>
+                    </div>
+                    {% if group.id == 'other' and settings.mainStagesOnly %}
+                        <p class="fg-2 text-sm mb-2">{{ 'schedule.rooms.other_help'|trans({switch: 'schedule.main_stages'|trans}) }}</p>
+                    {% endif %}
+                    <div class="rooms-list" role="group" aria-labelledby="rooms-{{ group.id ?? 'all' }}">
+                        {% for room in group.rooms %}
+                            <div class="form-field">
+                                <input type="hidden" name="rooms[{{ room.id }}]" value="0">
+                                <input class="check" type="checkbox" id="room-{{ room.id }}" name="rooms[{{ room.id }}]" value="1"{% if room.id.toRfc4122 not in view.hiddenRoomIds %} checked{% endif %}>
+                                <label for="room-{{ room.id }}">{{ room.name }}</label>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+            {% endfor %}
+        </form>
+    </div>
+    <div class="dialog-footer">
+        <button type="button" class="btn-outline theme-secondary" data-bs-dismiss="dialog">{{ 'schedule.rooms.cancel'|trans }}</button>
+        <button type="submit" class="btn-solid theme-primary" form="rooms-form">{{ 'schedule.rooms.save'|trans }}</button>
+    </div>
+</dialog>

@@ -7,6 +7,7 @@ use App\Entity\ConferencePerson;
 use App\Entity\Room;
 use App\Entity\User;
 use App\Repository\GroupMembershipRepository;
+use App\Repository\HiddenRoomRepository;
 use App\Repository\SpeakerFavoriteRepository;
 use App\Repository\TalkChangeRepository;
 use App\Repository\TalkCommentRepository;
@@ -33,6 +34,7 @@ final class ScheduleViewBuilder
         private readonly SpeakerFavoriteRepository $favorites,
         private readonly TalkWatchRepository $watches,
         private readonly TalkChangeRepository $changes,
+        private readonly HiddenRoomRepository $hiddenRooms,
     ) {
     }
 
@@ -92,6 +94,11 @@ final class ScheduleViewBuilder
         $hasNoRoomTab = $noRoomCount > 0 && [] !== $rooms;
         $hidesNoRoom = $hasNoRoomTab && $filter->hidesTalksWithoutRoom();
 
+        // Rooms the user hid; talks they marked or noted something about stay, so none gets lost.
+        $hiddenRooms = $this->hiddenRooms->findByUserAndConference($user, $conference);
+        $isHidden = static fn (ScheduleRow $row): bool => null !== $row->talk->getRoom() && isset($hiddenRooms[$row->talk->getRoom()->getId()->toRfc4122()]) && !$row->hasUserData();
+        $hidesRooms = $filter->isHiddenRoomsApplicable();
+
         $firstStart = [] === $rows ? null : min(array_map(static fn (ScheduleRow $row): \DateTimeImmutable => $row->talk->getStartsAt(), $rows));
         $lastEnd = [] === $rows ? null : max(array_map(static fn (ScheduleRow $row): \DateTimeImmutable => $row->talk->getEndsAt(), $rows));
         // The now view shows the running talks and those starting in the next hours.
@@ -102,6 +109,9 @@ final class ScheduleViewBuilder
         $nextStart = null;
         foreach ($rows as $row) {
             if (!$filter->matches($row) || ($narrowsToMainStages && true !== $row->talk->getRoom()?->isMainStage())) {
+                continue;
+            }
+            if ($hidesRooms && $isHidden($row)) {
                 continue;
             }
             // The user's own picks stay in their days.
@@ -166,11 +176,12 @@ final class ScheduleViewBuilder
             moreHours: $moreHours,
             runningCount: $runningCount,
             runningMainStageCount: $runningMainStageCount,
-            newCount: \count(array_filter($rows, static fn (ScheduleRow $row): bool => $row->new)),
+            newCount: \count(array_filter($rows, static fn (ScheduleRow $row): bool => $row->new && !$isHidden($row))),
             seenAt: $seenAt,
             noRoomCount: $hasNoRoomTab ? $noRoomCount : 0,
-            newRooms: null === $seenAt ? [] : array_values(array_filter($rooms, static fn (Room $room): bool => $room->getCreatedAt() > $seenAt)),
+            newRooms: null === $seenAt ? [] : array_values(array_filter($rooms, static fn (Room $room): bool => $room->getCreatedAt() > $seenAt && !isset($hiddenRooms[$room->getId()->toRfc4122()]))),
             groupMembers: $fellows,
+            hiddenRoomIds: array_values(array_filter(array_map(static fn (Room $room): string => $room->getId()->toRfc4122(), $rooms), static fn (string $id): bool => isset($hiddenRooms[$id]))),
         );
     }
 }

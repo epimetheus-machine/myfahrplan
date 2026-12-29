@@ -203,6 +203,7 @@ User ──< GroupMembership >── Group >──< Conference   (the group's co
  ├──< TalkComment   (user, talk, body, visibility)
  ├──< TalkTag       (user, talk, label)                        unique(user, talk, label)
  ├──< SpeakerFavorite (user, speaker_identity)                 unique
+ ├──< HiddenRoom    (user, room)                               unique(user, room)
  ├──< Notification  (user, type, payload json, read_at, delivered_at)
  └──1 NotificationSettings  (channel → event types, ntfy URL and token)
 

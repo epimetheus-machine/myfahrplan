@@ -5,6 +5,7 @@ namespace App\Tests\Controller;
 use App\Entity\ConferencePerson;
 use App\Entity\Group;
 use App\Entity\GroupMembership;
+use App\Entity\HiddenRoom;
 use App\Entity\MarkLevel;
 use App\Entity\NotificationType;
 use App\Entity\ScheduleSeen;
@@ -73,6 +74,9 @@ final class DataExportTest extends WebTestCase
         $watch->setWatched(WatchKind::Recording, true, new \DateTimeImmutable('2026-08-20 18:00:00 UTC'));
         $entityManager->persist($watch);
         $entityManager->persist(new SpeakerFavorite($ada, $carol, $now));
+        $room = $talk->getRoom();
+        self::assertNotNull($room);
+        $entityManager->persist(new HiddenRoom($ada, $room, new \DateTimeImmutable('2026-08-14 09:00:00 UTC')));
         $conference = $talk->getConference();
         $entityManager->persist(new ScheduleSeen($ada, $conference, new \DateTimeImmutable('2026-08-14 10:00:00 UTC')));
         self::getContainer()->get(Notifier::class)->send($ada, NotificationType::AddedToGroup, ['group' => ['id' => $group->getId()->toRfc4122(), 'name' => 'Hackers']]);
@@ -113,6 +117,7 @@ final class DataExportTest extends WebTestCase
         self::assertSame(['Must see'], array_column($data['tags'], 'label'));
         self::assertSame(['Carol Example'], array_column($data['favoriteSpeakers'], 'name'));
         self::assertSame([['conference' => ['slug' => 'excamp26', 'title' => 'Example Camp 2026'], 'seenAt' => '2026-08-14T10:00:00+00:00']], $data['seenSchedules']);
+        self::assertSame([['conference' => ['slug' => 'excamp26', 'title' => 'Example Camp 2026'], 'room' => 'Hall A', 'createdAt' => '2026-08-14T09:00:00+00:00']], $data['hiddenRooms']);
         self::assertSame(['added_to_group'], array_column($data['notifications'], 'type'));
     }
 }

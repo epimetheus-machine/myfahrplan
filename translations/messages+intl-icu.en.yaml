@@ -202,6 +202,18 @@ schedule:
         never: no automatic updates
         version: 'Schedule version:'
     main_stages: Main stages only
+    rooms:
+        title: Choose rooms
+        hidden: '{count} hidden'
+        help: Rooms you uncheck stay out of your schedule for this conference, on all your devices. You still see their talks if you marked, tagged or noted them, in your groups' marks, in a search and when you filter by the room.
+        all: Rooms
+        main: Main stages
+        other: Other rooms
+        other_help: 'Not shown while “{switch}” is on.'
+        check_all: All
+        check_none: None
+        save: Save
+        cancel: Cancel
     view:
         label: View
         list: List
@@ -352,7 +364,7 @@ account:
         data: Your data
     export:
         title: Your data
-        lead: Download everything you have stored here as a JSON file — your profile and avatar, groups, marks, watched talks, notes, tags, favorite speakers and notifications.
+        lead: Download everything you have stored here as a JSON file — your profile and avatar, groups, marks, watched talks, notes, tags, favorite speakers, hidden rooms and notifications.
         download: Download your data
     profile: Profile
     email: 'You log in with {email}.'
