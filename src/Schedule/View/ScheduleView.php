@@ -53,7 +53,7 @@ final readonly class ScheduleView
 
     /**
      * The tabs: all talks, the user's and their groups' marks, the new talks,
-     * the current ones, the days and the talks without a room. Those that can
+     * the current and the upcoming ones, the days and the talks without a room. Those that can
      * be empty are left out then, unless selected.
      *
      * @return list<ScheduleTab>
@@ -72,6 +72,7 @@ final readonly class ScheduleView
             ScheduleFilter::NEW => $this->newCount > 0 || ScheduleFilter::NEW === $selected,
             // Always there with talks, so it can be found before the conference.
             ScheduleFilter::NOW => [] !== $days,
+            ScheduleFilter::UPCOMING => [] !== $days,
             ...array_fill_keys(array_keys($days), true),
             ScheduleFilter::TAB_NO_ROOM => $this->noRoomCount > 0 || ScheduleFilter::TAB_NO_ROOM === $selected,
         ]));

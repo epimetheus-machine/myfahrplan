@@ -38,7 +38,7 @@ final class ScheduleViewBuilder
     /**
      * @param bool                    $mainStagesOnly whether to show only talks on main
      *                                                stages, where that applies
-     * @param \DateTimeImmutable|null $now            the current time, for the now view
+     * @param \DateTimeImmutable|null $now            the current time, for the now and upcoming views
      * @param \DateTimeImmutable|null $seenAt         when the user last reviewed the new talks
      */
     public function build(Conference $conference, User $user, ScheduleFilter $filter, bool $mainStagesOnly = true, ?\DateTimeImmutable $now = null, ?\DateTimeImmutable $seenAt = null): ScheduleView
@@ -115,6 +115,9 @@ final class ScheduleViewBuilder
                     $nextStart = min($nextStart ?? $row->talk->getStartsAt(), $row->talk->getStartsAt());
                     continue;
                 }
+            }
+            if ($filter->isUpcoming() && (null === $now || $row->talk->getStartsAt() <= $now)) {
+                continue;
             }
             $byDay[$row->talk->getDay()->format('Y-m-d')][] = $row;
             ++$shown;

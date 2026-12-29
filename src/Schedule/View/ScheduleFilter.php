@@ -11,8 +11,8 @@ use Symfony\Component\Uid\Uuid;
  * Which talks of a schedule are shown, read from the query string. Invalid
  * values are ignored.
  *
- * The parameters name the selected tab and narrow it down. A day, or NOW, is a
- * tab. Without one, all days are shown: a mark of TAB_MARKS or the room NO_ROOM
+ * The parameters name the selected tab and narrow it down. A day, NOW or
+ * UPCOMING is a tab. Without one, all days are shown: a mark of TAB_MARKS or the room NO_ROOM
  * is then a tab of its own, and else it is the tab for all talks. Everything
  * else is a filter within the tab, which the links to the other tabs keep.
  *
@@ -34,18 +34,20 @@ final readonly class ScheduleFilter
     public const string NEW = 'new';
     /** The day value for the talks running now and starting in the next hours. */
     public const string NOW = 'now';
+    /** The day value for the talks that haven't started yet. */
+    public const string UPCOMING = 'upcoming';
     /** The most hours ahead the now view can show: a week. */
     public const int MAX_HOURS = 168;
     /** The room value for the talks without a room, e.g. not placed yet. */
     public const string NO_ROOM = 'none';
-    /** The tabs besides the days, NOW and TAB_MARKS: all talks, and those without a room. */
+    /** The tabs besides the days, NOW, UPCOMING and TAB_MARKS: all talks, and those without a room. */
     public const string TAB_ALL = 'all';
     public const string TAB_NO_ROOM = 'no_room';
     /** The marks with a tab of their own, across all days. */
     public const array TAB_MARKS = [self::MARKED, self::GROUPS, self::NEW];
 
     public function __construct(
-        /** Conference day, Y-m-d, or NOW; null for all days. */
+        /** Conference day, Y-m-d, NOW or UPCOMING; null for all days. */
         public ?string $day = null,
         /** Room id, or NO_ROOM. */
         public ?string $room = null,
@@ -78,7 +80,7 @@ final readonly class ScheduleFilter
         $mark = $value('mark');
         $markValues = [self::MARKED, self::UNMARKED, self::WATCHED, self::UNWATCHED, self::GROUPS, self::FAVORITES, self::NEW, ...array_map(static fn (MarkLevel $level): string => $level->value, MarkLevel::cases())];
 
-        $validDay = null !== $day && (self::NOW === $day || 1 === preg_match('/^\d{4}-\d{2}-\d{2}$/', $day));
+        $validDay = null !== $day && (\in_array($day, [self::NOW, self::UPCOMING], true) || 1 === preg_match('/^\d{4}-\d{2}-\d{2}$/', $day));
         $hours = filter_var($query->get('hours'), \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => self::MAX_HOURS]]);
 
         return new self(
@@ -94,7 +96,7 @@ final readonly class ScheduleFilter
     }
 
     /**
-     * The selected tab: a day (Y-m-d), NOW, one of TAB_MARKS, TAB_NO_ROOM or TAB_ALL.
+     * The selected tab: a day (Y-m-d), NOW, UPCOMING, one of TAB_MARKS, TAB_NO_ROOM or TAB_ALL.
      */
     public function tab(): string
     {
@@ -175,6 +177,14 @@ final readonly class ScheduleFilter
     }
 
     /**
+     * Whether only the talks that haven't started yet are shown.
+     */
+    public function isUpcoming(): bool
+    {
+        return self::UPCOMING === $this->day;
+    }
+
+    /**
      * Whether only the talks without a room are shown.
      */
     public function isNoRoom(): bool
@@ -204,13 +214,13 @@ final readonly class ScheduleFilter
     }
 
     /**
-     * Whether the talk is one of those chosen; with NOW, whatever its time.
+     * Whether the talk is one of those chosen; with NOW or UPCOMING, whatever its time.
      */
     public function matches(ScheduleRow $row): bool
     {
         $talk = $row->talk;
 
-        if (null !== $this->day && !$this->isNow() && $talk->getDay()->format('Y-m-d') !== $this->day) {
+        if (null !== $this->day && !$this->isNow() && !$this->isUpcoming() && $talk->getDay()->format('Y-m-d') !== $this->day) {
             return false;
         }
         if ($this->isNoRoom()) {

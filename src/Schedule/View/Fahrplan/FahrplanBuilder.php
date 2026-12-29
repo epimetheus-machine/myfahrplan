@@ -38,8 +38,8 @@ final class FahrplanBuilder
             $dayNumbers[$day->format('Y-m-d')] = $index + 1;
         }
 
-        // All days: a bar per day; a single day or the now view: a bar per few hours.
-        $byDay = null === $view->filter->day;
+        // All days, or what is left of them: a bar per day; a single day or the now view: a bar per few hours.
+        $byDay = null === $view->filter->day || $view->filter->isUpcoming();
         $sections = [];
         foreach ($view->days as $day) {
             foreach ($day->rows as $row) {

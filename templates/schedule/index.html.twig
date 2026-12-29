@@ -58,7 +58,8 @@
                     <label class="form-label" for="filter-day">{{ 'schedule.filter.day'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-day" name="day">
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
-                        {% if view.allDays is not empty %}<option value="now"{% if filter.now %} selected{% endif %}>{{ 'schedule.days.now'|trans }}</option>{% endif %}
+                        {% if view.allDays is not empty %}<option value="now"{% if filter.now %} selected{% endif %}>{{ 'schedule.days.now'|trans }}</option>
+                        <option value="upcoming"{% if filter.upcoming %} selected{% endif %}>{{ 'schedule.days.upcoming'|trans }}</option>{% endif %}
                         {% for day in view.allDays %}
                             <option value="{{ day|date('Y-m-d', 'UTC') }}"{% if filter.day == day|date('Y-m-d', 'UTC') %} selected{% endif %}>{{ day|format_date('medium', timezone: 'UTC') }}</option>
                         {% endfor %}
@@ -175,6 +176,8 @@
             {% set unit = seconds >= 86400 ? 'day' : (seconds >= 3600 ? 'hour' : (seconds >= 60 ? 'minute' : 'second')) %}
             {% set duration = 'schedule.now.duration'|trans({unit: unit, count: (seconds / {day: 86400, hour: 3600, minute: 60, second: 1}[unit])|round(0, 'floor')}) %}
             <p class="fg-2">{{ (before ? 'schedule.now.before' : 'schedule.now.after')|trans({duration: duration}) }}</p>
+        {% elseif filter.upcoming and not filter.active %}
+            <p class="fg-2">{{ 'schedule.upcoming.empty'|trans }}</p>
         {% else %}
             <p class="fg-2">{{ (filter.now ? 'schedule.now.empty' : 'schedule.no_match')|trans }}</p>
         {% endif %}
