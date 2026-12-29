@@ -141,8 +141,24 @@ final class SharingTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Filter')->form(), ['group' => $linus->getId()->toRfc4122()]);
         self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Group');
         self::assertSelectorTextSame('#filter-group option[selected]', 'Linus');
-        self::assertSelectorExists('details.schedule-filter[open]');
+        // The badge says whose marks these are, without opening the filter.
+        self::assertSelectorNotExists('details.schedule-filter[open]');
+        self::assertSelectorTextSame('.schedule-filter summary .badge', 'Linus');
         $this->assertTitles(['Mapping the Rails']);
+
+        // Also from the menu next to Group: in the tabs, and in the bar for small screens at the time chosen.
+        $crawler = $this->client->request('GET', self::SCHEDULE.'?day=2026-08-14&mark=marked');
+        self::assertSame(['All members', 'A Ada', 'L Linus'], $crawler->filter('.whose-bar .group-menu a')->each(static fn ($node): string => $node->text()));
+        $this->client->click($crawler->filter('.day-tabs .group-menu a')->eq(1)->link());
+        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Group');
+        $this->assertTitles(['Opening Ceremony']);
+        $crawler = $this->client->click($crawler->filter('.whose-bar .group-menu a')->eq(2)->link());
+        self::assertSelectorTextSame('.time-tabs .active', 'Fri, 14 Aug');
+        self::assertSelectorTextContains('.whose-bar .group-menu .active', 'Linus');
+        $this->assertTitles(['Mapping the Rails']);
+        // Group itself is all of them.
+        $this->client->click($crawler->filter('.whose-bar .is-active > a')->link());
+        self::assertSelectorTextSame('.whose-bar .group-menu .active', 'All members');
 
         // On other tabs also not at all, and with the own marks: what both marked.
         $crawler = $this->client->request('GET', self::SCHEDULE.'?mark=marked');

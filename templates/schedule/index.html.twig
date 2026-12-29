@@ -20,9 +20,9 @@
     {#- On small screens instead, without the marks, which are in the bar at the bottom. #}
     {{ include('schedule/_tabs.html.twig', {tabs: view.timeTabs, class: 'time-tabs'}) }}
 
-    {#- Collapsed unless the selected tab is narrowed down; just by the user's or the group's marks, a badge says so. #}
+    {#- Collapsed unless the selected tab is narrowed down; just by the user's, the group's or a member's marks, a badge says so. #}
     <details class="schedule-filter mb-4"{% if filter.detailed %} open{% endif %}>
-        <summary>{{ 'schedule.filter.label'|trans }}{% if filter.active and not filter.detailed %} <span class="badge badge-subtle theme-primary">{{ ('schedule.days.' ~ filter.whose)|trans }}</span>{% endif %}</summary>
+        <summary>{{ 'schedule.filter.label'|trans }}{% if filter.active and not filter.detailed %} <span class="badge badge-subtle theme-primary">{{ filter.whose == 'groups' and view.groupMember ? view.groupMember.displayName : ('schedule.days.' ~ filter.whose)|trans }}</span>{% endif %}</summary>
         <form class="card mt-1" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
             <div class="card-body">
             {% for key, value in settings.toQuery %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
@@ -276,7 +276,14 @@
     {#- On small screens, always in reach: whose talks to show, at the time chosen in the tabs. #}
     <nav class="whose-bar" aria-label="{{ 'schedule.whose'|trans }}">
         {% for item in view.whoseTabs %}
-            <a href="{{ path('app_schedule', item.query|merge(link_query)) }}"{% if item.active %} aria-current="page"{% endif %}>{{ ux_icon('lucide:' ~ {all: 'calendar-days', marked: 'bookmark', groups: 'users'}[item.id], {'aria-hidden': 'true'}) }} {{ ('schedule.days.' ~ item.id)|trans }}</a>
+            <div class="whose-item{{ item.active ? ' is-active' }}">
+                {#- Whose marks are shown is in the filter's badge; here, the member's avatar stands for it. #}
+                <a href="{{ path('app_schedule', item.query|merge(link_query)) }}"{% if item.active %} aria-current="page"{% endif %}>
+                    {%- if item.id == 'groups' and view.groupMember %}{{ include('user/_avatar.html.twig', {user: view.groupMember, size: 'xs'}) }}
+                    {%- else %}{{ ux_icon('lucide:' ~ {all: 'calendar-days', marked: 'bookmark', groups: 'users'}[item.id], {'aria-hidden': 'true'}) }}{% endif %} {{ ('schedule.days.' ~ item.id)|trans -}}
+                </a>
+                {% if item.id == 'groups' and view.groupMembers is not empty %}{{ include('schedule/_group_menu.html.twig', {icon: 'chevron-up', placement: 'top-end'}) }}{% endif %}
+            </div>
         {% endfor %}
     </nav>
 

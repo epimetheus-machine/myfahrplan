@@ -188,12 +188,13 @@ final readonly class ScheduleFilter
     }
 
     /**
-     * Whether the filters within the tab go beyond what the bar at the bottom
-     * of small screens chooses: the user's or their groups' marks.
+     * Whether the filters within the tab go beyond the marks of the user, their
+     * groups or a single member, which the tabs and the bar at the bottom of
+     * small screens choose.
      */
     public function isDetailed(): bool
     {
-        return !\in_array($this->withinTab(), [[], ['mark' => self::MARKED], ['group' => self::GROUP_ALL]], true);
+        return !\in_array($this->withinTab(), [[], ['mark' => self::MARKED], ['group' => $this->group]], true);
     }
 
     /**

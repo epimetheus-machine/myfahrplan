@@ -6,10 +6,12 @@
 <nav class="{{ class }} mb-4" aria-label="{{ 'schedule.days.label'|trans }}">
     <ul class="nav nav-underline">
         {% for item in tabs %}
-            <li class="nav-item">
+            {% set has_menu = item.id == 'groups' and view.groupMembers is not empty %}
+            <li class="nav-item{{ has_menu ? ' d-flex align-items-center' }}">
                 <a class="nav-link{{ item.active ? ' active' }}" href="{{ path('app_schedule', item.query|merge(link_query)) }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.day ? item.day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') : ('schedule.days.' ~ (item.id == 'all' and class == 'time-tabs' ? 'all_days' : item.id))|trans }}
                     {%- if item.id == 'new' and view.newCount > 0 %} <span class="badge badge-subtle theme-primary">{{ view.newCount }}<span class="visually-hidden"> {{ 'schedule.new.count'|trans({count: view.newCount}) }}</span></span>{% endif -%}
                 </a>
+                {% if has_menu %}{{ include('schedule/_group_menu.html.twig', {icon: 'chevron-down', placement: 'bottom-end'}) }}{% endif %}
             </li>
         {% endfor %}
         {#- Tools for this conference. #}

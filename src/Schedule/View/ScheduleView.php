@@ -84,6 +84,14 @@ final readonly class ScheduleView
     }
 
     /**
+     * The group member whose marks are chosen, if a single one is.
+     */
+    public function groupMember(): ?User
+    {
+        return array_find($this->groupMembers, fn (User $member): bool => $member->getId()->toRfc4122() === $this->filter->group);
+    }
+
+    /**
      * The tabs on small screens, without those of the marks, which the bar at
      * the bottom has (see whoseTabs()).
      *
