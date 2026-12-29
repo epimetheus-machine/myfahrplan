@@ -3,6 +3,7 @@
 namespace App\Schedule\View;
 
 use App\Entity\Room;
+use App\Entity\User;
 
 final readonly class ScheduleView
 {
@@ -14,6 +15,7 @@ final readonly class ScheduleView
      * @param list<string>             $languages             the talks' language codes, lowercase
      * @param list<string>             $tags                  the user's tags in this conference
      * @param bool                     $inGroup               whether the user is in a group for the conference
+     * @param list<User>               $groupMembers          the other members of these groups, by name
      * @param list<string>             $favoriteSpeakerIds    the user's favorite speaker identities
      * @param bool                     $hasMainStages         whether the schedule can be narrowed to main stages
      * @param \DateTimeImmutable|null  $firstStart            when the first talk starts, null without talks
@@ -48,12 +50,13 @@ final readonly class ScheduleView
         public ?\DateTimeImmutable $seenAt = null,
         public array $newRooms = [],
         public int $noRoomCount = 0,
+        public array $groupMembers = [],
     ) {
     }
 
     /**
      * The tabs: all talks, the user's and their groups' marks, the new talks,
-     * the current ones, the days and the talks without a room. Those that can
+     * the current and the upcoming ones, the days and the talks without a room. Those that can
      * be empty are left out then, unless selected.
      *
      * @return list<ScheduleTab>
@@ -72,10 +75,49 @@ final readonly class ScheduleView
             ScheduleFilter::NEW => $this->newCount > 0 || ScheduleFilter::NEW === $selected,
             // Always there with talks, so it can be found before the conference.
             ScheduleFilter::NOW => [] !== $days,
+            ScheduleFilter::UPCOMING => [] !== $days,
             ...array_fill_keys(array_keys($days), true),
             ScheduleFilter::TAB_NO_ROOM => $this->noRoomCount > 0 || ScheduleFilter::TAB_NO_ROOM === $selected,
         ]));
 
         return array_map(fn (string $id): ScheduleTab => new ScheduleTab($id, $this->filter->toQueryForTab($id), $id === $selected, $days[$id] ?? null), $ids);
+    }
+
+    /**
+     * The group member whose marks are chosen, if a single one is.
+     */
+    public function groupMember(): ?User
+    {
+        return array_find($this->groupMembers, fn (User $member): bool => $member->getId()->toRfc4122() === $this->filter->group);
+    }
+
+    /**
+     * The tabs on small screens, without those of the marks, which the bar at
+     * the bottom has (see whoseTabs()).
+     *
+     * @return list<ScheduleTab>
+     */
+    public function timeTabs(): array
+    {
+        $tabs = array_filter($this->tabs(), static fn (ScheduleTab $tab): bool => !\in_array($tab->id, [ScheduleFilter::MARKED, ScheduleFilter::GROUPS], true));
+
+        return array_values(array_map(fn (ScheduleTab $tab): ScheduleTab => new ScheduleTab($tab->id, $this->filter->toQueryForTime($tab->id), $tab->id === $this->filter->time(), $tab->day), $tabs));
+    }
+
+    /**
+     * The bar at the bottom of small screens: all talks, the user's or their
+     * groups' marks, at the time chosen.
+     *
+     * @return list<ScheduleTab>
+     */
+    public function whoseTabs(): array
+    {
+        $selected = $this->filter->whose();
+        $ids = [ScheduleFilter::TAB_ALL, ScheduleFilter::MARKED];
+        if ($this->inGroup || ScheduleFilter::GROUPS === $selected) {
+            $ids[] = ScheduleFilter::GROUPS;
+        }
+
+        return array_map(fn (string $id): ScheduleTab => new ScheduleTab($id, $this->filter->toQueryForWhose($id), $id === $selected), $ids);
     }
 }

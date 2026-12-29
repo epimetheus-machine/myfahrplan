@@ -23,6 +23,7 @@ final class SharingTest extends WebTestCase
     private const string SCHEDULE = '/conferences/excamp26';
     private const string OPENING = '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000101';
     private const string RAILS = '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000102';
+    private const string SOLDERING = '/conferences/excamp26/talks/5f3c1e2a-7b8d-4c9e-a0f1-000000000103';
 
     private KernelBrowser $client;
     private User $ada;
@@ -115,6 +116,62 @@ final class SharingTest extends WebTestCase
         $this->actAs($this->bob);
         $this->client->request('GET', self::OPENING);
         self::assertSelectorTextNotContains('#groups', 'Ada');
+    }
+
+    public function testFilterByGroupMember(): void
+    {
+        $linus = self::createUser('linus@example.org', 'Linus');
+        $crew = self::entityManager()->find(Group::class, $this->crew->getId());
+        self::assertNotNull($crew);
+        self::entityManager()->persist(new GroupMembership($crew, $linus, new \DateTimeImmutable()));
+        self::entityManager()->flush();
+        // Ada and Linus share a mark each; Grace has one of her own and one on Ada's talk.
+        foreach ([[$this->ada, self::OPENING, 'groups'], [$linus, self::RAILS, 'groups'], [$this->grace, self::OPENING, 'private'], [$this->grace, self::SOLDERING, 'private']] as [$user, $talk, $visibility]) {
+            $this->actAs($user);
+            $this->setDefaultVisibility($visibility);
+            $this->client->submit($this->client->request('GET', $talk)->filter('.mark-form button[value="maybe"]')->form());
+        }
+
+        $this->actAs($this->grace);
+        // On the Group tab, all or a single member.
+        $crawler = $this->client->request('GET', self::SCHEDULE.'?group=all');
+        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Group');
+        self::assertSame(['All', 'Ada', 'Linus'], $crawler->filter('#filter-group option')->each(static fn ($node): string => $node->text()));
+        $this->assertTitles(['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
+        $this->client->submit($crawler->selectButton('Filter')->form(), ['group' => $linus->getId()->toRfc4122()]);
+        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Group');
+        self::assertSelectorTextSame('#filter-group option[selected]', 'Linus');
+        // The badge says whose marks these are, without opening the filter.
+        self::assertSelectorNotExists('details.schedule-filter[open]');
+        self::assertSelectorTextSame('.schedule-filter summary .badge', 'Linus');
+        $this->assertTitles(['Mapping the Rails']);
+
+        // Also from the menu next to Group: in the tabs, and in the bar for small screens at the time chosen.
+        $crawler = $this->client->request('GET', self::SCHEDULE.'?day=2026-08-14&mark=marked');
+        self::assertSame(['All members', 'A Ada', 'L Linus'], $crawler->filter('.whose-bar .group-menu a')->each(static fn ($node): string => $node->text()));
+        $this->client->click($crawler->filter('.day-tabs .group-menu a')->eq(1)->link());
+        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Group');
+        $this->assertTitles(['Opening Ceremony']);
+        $crawler = $this->client->click($crawler->filter('.whose-bar .group-menu a')->eq(2)->link());
+        self::assertSelectorTextSame('.time-tabs .active', 'Fri, 14 Aug');
+        self::assertSelectorTextContains('.whose-bar .group-menu .active', 'Linus');
+        $this->assertTitles(['Mapping the Rails']);
+        // Group itself is all of them.
+        $this->client->click($crawler->filter('.whose-bar .is-active > a')->link());
+        self::assertSelectorTextSame('.whose-bar .group-menu .active', 'All members');
+
+        // On other tabs also not at all, and with the own marks: what both marked.
+        $crawler = $this->client->request('GET', self::SCHEDULE.'?mark=marked');
+        self::assertSame(['All', 'Marked by your groups', 'Ada', 'Linus'], $crawler->filter('#filter-group option')->each(static fn ($node): string => $node->text()));
+        $this->client->submit($crawler->selectButton('Filter')->form(), ['group' => 'all']);
+        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Mine');
+        $this->assertTitles(['Opening Ceremony']);
+        $this->client->request('GET', self::SCHEDULE.'?mark=unmarked&group=all');
+        $this->assertTitles(['Mapping the Rails']);
+
+        // Whoever is not in the user's groups shows nothing.
+        $this->client->request('GET', self::SCHEDULE.'?group='.$this->bob->getId()->toRfc4122());
+        $this->assertTitles([]);
     }
 
     public function testOwnAvatarBesideTheGroupStack(): void
@@ -310,9 +367,9 @@ final class SharingTest extends WebTestCase
         $this->client->request('GET', $otherTalk);
         self::assertSelectorNotExists('#groups');
         $this->client->request('GET', self::SCHEDULE);
-        self::assertSelectorExists('#filter-mark option[value="groups"]');
+        self::assertSelectorExists('#filter-group');
         $this->client->request('GET', '/conferences/'.$other->getSlug());
-        self::assertSelectorNotExists('#filter-mark option[value="groups"]');
+        self::assertSelectorNotExists('#filter-group');
 
         // Once the group is for the other conference too, Grace sees the mark there.
         $crew = self::entityManager()->find(Group::class, $this->crew->getId());
@@ -323,6 +380,14 @@ final class SharingTest extends WebTestCase
         self::entityManager()->flush();
         $this->client->request('GET', $otherTalk);
         self::assertSelectorTextContains('#groups', 'Ada');
+    }
+
+    /**
+     * @param list<string> $titles
+     */
+    private function assertTitles(array $titles): void
+    {
+        self::assertSame($titles, $this->client->getCrawler()->filter('.talk-title a')->each(static fn ($node): string => $node->text()));
     }
 
     private function actAs(User $user): void

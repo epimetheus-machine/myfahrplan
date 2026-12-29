@@ -394,7 +394,7 @@ if (timelineDays && sizeControl) {
             const atBottom = touchY < readout.offsetHeight + 48;
             readout.style.left = '';
             readout.style.top = atBottom ? 'auto' : '0.75rem';
-            readout.style.bottom = atBottom ? '5.5rem' : 'auto';
+            readout.style.bottom = atBottom ? 'calc(4.5rem + var(--whose-bar-height, 0px))' : 'auto';
 
             return;
         }

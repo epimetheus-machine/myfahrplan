@@ -16,28 +16,13 @@
     {% set link_query = settings.toQuery|merge({slug: conference.slug}) %}
     {% set view_query = filter.toQuery|merge(link_query) %}
     {% set tab = filter.tab %}
-    <nav class="day-tabs mb-4" aria-label="{{ 'schedule.days.label'|trans }}">
-        <ul class="nav nav-underline">
-            {% for item in view.tabs %}
-                <li class="nav-item">
-                    <a class="nav-link{{ item.active ? ' active' }}" href="{{ path('app_schedule', item.query|merge(link_query)) }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.day ? item.day|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') : ('schedule.days.' ~ item.id)|trans }}
-                        {%- if item.id == 'new' and view.newCount > 0 %} <span class="badge badge-subtle theme-primary">{{ view.newCount }}<span class="visually-hidden"> {{ 'schedule.new.count'|trans({count: view.newCount}) }}</span></span>{% endif -%}
-                    </a>
-                </li>
-            {% endfor %}
-            {#- Tools for this conference. #}
-            <li class="nav-item ms-auto">
-                <button class="btn-text theme-secondary btn-sm" type="button" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false">{{ 'schedule.tools.label'|trans }}</button>
-                <div class="menu">
-                    <a class="menu-item" href="{{ path('app_import', {slug: conference.slug}) }}">{{ ux_icon('lucide:download') }} {{ 'schedule.tools.import'|trans }}</a>
-                </div>
-            </li>
-        </ul>
-    </nav>
+    {{ include('schedule/_tabs.html.twig', {tabs: view.tabs, class: 'day-tabs'}) }}
+    {#- On small screens instead, without the marks, which are in the bar at the bottom. #}
+    {{ include('schedule/_tabs.html.twig', {tabs: view.timeTabs, class: 'time-tabs'}) }}
 
-    {#- Collapsed unless the selected tab is narrowed down. #}
-    <details class="schedule-filter mb-4"{% if filter.active %} open{% endif %}>
-        <summary>{{ 'schedule.filter.label'|trans }}</summary>
+    {#- Collapsed unless the selected tab is narrowed down; just by the user's, the group's or a member's marks, a badge says so. #}
+    <details class="schedule-filter mb-4"{% if filter.detailed %} open{% endif %}>
+        <summary>{{ 'schedule.filter.label'|trans }}{% if filter.active and not filter.detailed %} <span class="badge badge-subtle theme-primary">{{ filter.whose == 'groups' and view.groupMember ? view.groupMember.displayName : ('schedule.days.' ~ filter.whose)|trans }}</span>{% endif %}</summary>
         <form class="card mt-1" method="get" action="{{ path('app_schedule', {slug: conference.slug}) }}" role="search">
             <div class="card-body">
             {% for key, value in settings.toQuery %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
@@ -49,16 +34,34 @@
                     <label class="form-label" for="filter-mark">{{ 'schedule.filter.mark'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-mark" name="mark">
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
-                        {% for value in ['marked', 'attending', 'maybe', 'watch_later', 'unmarked', 'watched', 'unwatched']|merge(view.inGroup or filter.mark == 'groups' ? ['groups'] : [])|merge(view.newCount > 0 or filter.mark == 'new' ? ['new'] : [])|merge(view.favoriteSpeakerIds is not empty ? ['favorites'] : []) %}
+                        {% for value in ['marked', 'attending', 'maybe', 'watch_later', 'unmarked', 'watched', 'unwatched']|merge(view.newCount > 0 or filter.mark == 'new' ? ['new'] : [])|merge(view.favoriteSpeakerIds is not empty ? ['favorites'] : []) %}
                             <option value="{{ value }}"{% if filter.mark == value %} selected{% endif %}>{{ ('schedule.filter.mark_' ~ value)|trans }}</option>
                         {% endfor %}
                     </select>
                 </div>
+                {% if view.inGroup or filter.group %}
+                    <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
+                        <label class="form-label" for="filter-group">{{ 'schedule.filter.group'|trans }}</label>
+                        <select class="form-control form-control-sm form-control-caret" id="filter-group" name="group">
+                            {#- On the Group tab, all members is what the tab shows; elsewhere, all is every talk, marked or not. #}
+                            {% if tab == 'groups' %}
+                                <option value="all">{{ 'schedule.filter.all'|trans }}</option>
+                            {% else %}
+                                <option value="">{{ 'schedule.filter.all'|trans }}</option>
+                                <option value="all"{% if filter.group == 'all' %} selected{% endif %}>{{ 'schedule.filter.group_all'|trans }}</option>
+                            {% endif %}
+                            {% for member in view.groupMembers %}
+                                <option value="{{ member.id }}"{% if filter.group == member.id.toRfc4122 %} selected{% endif %}>{{ member.displayName }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endif %}
                 <div class="form-field col-12 sm:col-6 md:col-4 lg:col">
                     <label class="form-label" for="filter-day">{{ 'schedule.filter.day'|trans }}</label>
                     <select class="form-control form-control-sm form-control-caret" id="filter-day" name="day">
                         <option value="">{{ 'schedule.filter.all'|trans }}</option>
-                        {% if view.allDays is not empty %}<option value="now"{% if filter.now %} selected{% endif %}>{{ 'schedule.days.now'|trans }}</option>{% endif %}
+                        {% if view.allDays is not empty %}<option value="now"{% if filter.now %} selected{% endif %}>{{ 'schedule.days.now'|trans }}</option>
+                        <option value="upcoming"{% if filter.upcoming %} selected{% endif %}>{{ 'schedule.days.upcoming'|trans }}</option>{% endif %}
                         {% for day in view.allDays %}
                             <option value="{{ day|date('Y-m-d', 'UTC') }}"{% if filter.day == day|date('Y-m-d', 'UTC') %} selected{% endif %}>{{ day|format_date('medium', timezone: 'UTC') }}</option>
                         {% endfor %}
@@ -175,6 +178,8 @@
             {% set unit = seconds >= 86400 ? 'day' : (seconds >= 3600 ? 'hour' : (seconds >= 60 ? 'minute' : 'second')) %}
             {% set duration = 'schedule.now.duration'|trans({unit: unit, count: (seconds / {day: 86400, hour: 3600, minute: 60, second: 1}[unit])|round(0, 'floor')}) %}
             <p class="fg-2">{{ (before ? 'schedule.now.before' : 'schedule.now.after')|trans({duration: duration}) }}</p>
+        {% elseif filter.upcoming and not filter.active %}
+            <p class="fg-2">{{ 'schedule.upcoming.empty'|trans }}</p>
         {% else %}
             <p class="fg-2">{{ (filter.now ? 'schedule.now.empty' : 'schedule.no_match')|trans }}</p>
         {% endif %}
@@ -267,6 +272,20 @@
     {% endif %}
 
     {{ include('schedule/_fetch_info.html.twig') }}
+
+    {#- On small screens, always in reach: whose talks to show, at the time chosen in the tabs. #}
+    <nav class="whose-bar" aria-label="{{ 'schedule.whose'|trans }}">
+        {% for item in view.whoseTabs %}
+            <div class="whose-item{{ item.active ? ' is-active' }}">
+                {#- Whose marks are shown is in the filter's badge; here, the member's avatar stands for it. #}
+                <a href="{{ path('app_schedule', item.query|merge(link_query)) }}"{% if item.active %} aria-current="page"{% endif %}>
+                    {%- if item.id == 'groups' and view.groupMember %}{{ include('user/_avatar.html.twig', {user: view.groupMember, size: 'xs'}) }}
+                    {%- else %}{{ ux_icon('lucide:' ~ {all: 'calendar-days', marked: 'bookmark', groups: 'users'}[item.id], {'aria-hidden': 'true'}) }}{% endif %} {{ ('schedule.days.' ~ item.id)|trans -}}
+                </a>
+                {% if item.id == 'groups' and view.groupMembers is not empty %}{{ include('schedule/_group_menu.html.twig', {icon: 'chevron-up', placement: 'top-end'}) }}{% endif %}
+            </div>
+        {% endfor %}
+    </nav>
 
     {#- With JavaScript, talk links with data-talk-dialog open the talk in here (see app.js), and what changed in it is loaded from this page with the settings it was shown with. #}
     <dialog class="dialog dialog-lg dialog-scrollable md-down:dialog-fullscreen talk-dialog" id="talk-dialog" data-schedule-url="{{ path('app_schedule', view_query|merge(settings.toFullQuery)) }}" aria-labelledby="talk-dialog-title"></dialog>

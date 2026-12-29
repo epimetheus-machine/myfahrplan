@@ -133,6 +133,8 @@ schedule:
         search_placeholder: Title, speaker, track, abstract or description
         day: Day
         mark: Your marks
+        group: Group marks
+        group_all: Marked by your groups
         room: Room
         track: Track
         language: Language
@@ -150,10 +152,13 @@ schedule:
         mark_unmarked: Not marked
         mark_watched: Watched
         mark_unwatched: Not watched yet
-        mark_groups: Marked by you or your groups
         mark_new: New to you
         mark_favorites: With your favorite speakers
         no_room: No room
+    whose: Whose talks
+    group_menu:
+        label: Choose a group member
+        all: All members
     own_mark: You
     group_marks: '{count, plural, one {# person from your groups marked this talk} other {# people from your groups marked this talk}}'
     tools:
@@ -162,10 +167,12 @@ schedule:
     days:
         label: Conference days
         all: All
+        all_days: All days
         marked: Mine
         groups: Group
         new: New
         now: Now
+        upcoming: Upcoming
         no_room: No room
     new:
         count: '{count, plural, one {new talk} other {new talks}}'
@@ -181,6 +188,8 @@ schedule:
         duration: '{unit, select, day {{count, plural, one {# day} other {# days}}} hour {{count, plural, one {# hour} other {# hours}}} minute {{count, plural, one {# minute} other {# minutes}}} other {{count, plural, one {# second} other {# seconds}}}}'
         more: Load more…
         jump: Jump to the current time
+    upcoming:
+        empty: No more talks are coming up.
     no_room:
         intro: These talks have no room in the schedule yet, so the days leave them out unless you marked them.
     fetch:

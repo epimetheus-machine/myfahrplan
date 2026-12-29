@@ -306,11 +306,11 @@ final class ScheduleControllerTest extends WebTestCase
 
         $crawler = $client->request('GET', self::SCHEDULE.'?q=carol&view=timeline');
         $tabs = $crawler->filter('.day-tabs .nav-link');
-        self::assertSame(['All', 'Mine', 'Now', 'Fri, 14 Aug', 'Sat, 15 Aug'], $tabs->each(static fn ($node): string => $node->text()));
+        self::assertSame(['All', 'Mine', 'Now', 'Upcoming', 'Fri, 14 Aug', 'Sat, 15 Aug'], $tabs->each(static fn ($node): string => $node->text()));
         // Outside the conference, all days are shown.
         self::assertSelectorTextSame('.day-tabs .nav-link.active[aria-current="page"]', 'All');
         // The tabs keep the other filters and the view.
-        self::assertSame(self::SCHEDULE.'?day=2026-08-15&q=carol&view=timeline', $tabs->eq(4)->attr('href'));
+        self::assertSame(self::SCHEDULE.'?day=2026-08-15&q=carol&view=timeline', $tabs->eq(5)->attr('href'));
         self::assertSame(self::SCHEDULE.'?mark=marked&q=carol&view=timeline', $tabs->eq(1)->attr('href'));
         self::assertSelectorNotExists('#filter-day option[selected]');
 
@@ -320,7 +320,7 @@ final class ScheduleControllerTest extends WebTestCase
         $tabs = $crawler->filter('.day-tabs .nav-link');
         // All and the days leave the marked talks.
         self::assertSame(self::SCHEDULE.'?q=carol', $tabs->eq(0)->attr('href'));
-        self::assertSame(self::SCHEDULE.'?day=2026-08-14&q=carol', $tabs->eq(3)->attr('href'));
+        self::assertSame(self::SCHEDULE.'?day=2026-08-14&q=carol', $tabs->eq(4)->attr('href'));
 
         // The tab alone doesn't open the filter.
         $client->request('GET', self::SCHEDULE.'?day=all&mark=marked');
@@ -340,6 +340,68 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSame(self::SCHEDULE, $client->getCrawler()->filter('.day-tabs .nav-link')->first()->attr('href'));
     }
 
+    public function testUpcomingTab(): void
+    {
+        [$client] = $this->setUpConference();
+
+        // Before the conference, nothing has started.
+        self::mockTime('2026-08-01 10:00:00 UTC');
+        $crawler = $this->assertTitles($client, ['day' => 'upcoming'], ['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
+        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Upcoming');
+        self::assertSame('upcoming', $crawler->filter('#filter-day option[selected]')->attr('value'));
+
+        // A running talk has started, also right at its start (10:00 in the conference's time zone).
+        self::mockTime('2026-08-14 08:00:00 UTC');
+        $this->assertTitles($client, ['day' => 'upcoming'], ['Mapping the Rails', 'Soldering Workshop']);
+        self::assertSelectorTextContains('[role="status"]', '2 talks of 3');
+        $this->assertTitles($client, ['day' => 'upcoming', 'q' => 'rails'], ['Mapping the Rails']);
+        foreach (['timeline' => '.timeline-item', 'fahrplan' => '.fahrplan-row'] as $view => $selector) {
+            $client->request('GET', self::SCHEDULE.'?day=upcoming&view='.$view);
+            self::assertSelectorCount(2, $selector);
+        }
+
+        self::mockTime('2026-08-16 10:00:00 UTC');
+        $this->assertTitles($client, ['day' => 'upcoming'], []);
+        self::assertSelectorTextContains('main', 'No more talks are coming up.');
+        $this->assertTitles($client, ['day' => 'upcoming', 'q' => 'rails'], []);
+        self::assertSelectorTextContains('main', 'No talks match the filter.');
+    }
+
+    public function testBarForSmallScreens(): void
+    {
+        [$client, $user] = $this->setUpConference();
+        self::mockTime('2026-08-14 08:00:00 UTC');
+        $talk = self::entityManager()->getRepository(Talk::class)->findOneBy(['title' => 'Soldering Workshop']);
+        self::assertNotNull($talk);
+        self::entityManager()->persist(new TalkMark($user, $talk, MarkLevel::Maybe, new \DateTimeImmutable()));
+        self::entityManager()->flush();
+
+        // The tabs choose when, the bar whose talks.
+        $crawler = $client->request('GET', self::SCHEDULE.'?day=upcoming');
+        self::assertSame(['All days', 'Now', 'Upcoming', 'Fri, 14 Aug', 'Sat, 15 Aug'], $crawler->filter('.time-tabs .nav-link')->each(static fn ($node): string => $node->text()));
+        // Without a group, there is no choice for one.
+        self::assertSame(['All', 'Mine'], $crawler->filter('.whose-bar a')->each(static fn ($node): string => $node->text()));
+        self::assertSelectorTextSame('.whose-bar [aria-current]', 'All');
+        self::assertSelectorNotExists('.schedule-filter summary .badge');
+
+        // Each keeps the other's choice, without opening the filter.
+        $crawler = $client->click($crawler->filter('.whose-bar')->selectLink('Mine')->link());
+        self::assertSelectorTextSame('.time-tabs .active', 'Upcoming');
+        self::assertSelectorTextSame('.whose-bar [aria-current]', 'Mine');
+        self::assertSelectorNotExists('details.schedule-filter[open]');
+        self::assertSelectorTextSame('.schedule-filter summary .badge', 'Mine');
+        self::assertSame(['Soldering Workshop'], $crawler->filter('.talk-title a')->each(static fn ($node): string => $node->text()));
+        $crawler = $client->click($crawler->filter('.time-tabs')->selectLink('Fri, 14 Aug')->link());
+        self::assertSelectorTextSame('.whose-bar [aria-current]', 'Mine');
+        self::assertSelectorNotExists('.talk-row');
+        $crawler = $client->click($crawler->filter('.time-tabs')->selectLink('All days')->link());
+        self::assertSelectorTextSame('.time-tabs .active', 'All days');
+        self::assertSelectorTextSame('.day-tabs .active', 'Mine');
+        self::assertCount(1, $crawler->filter('.talk-row'));
+        $crawler = $client->click($crawler->filter('.whose-bar')->selectLink('All')->link());
+        self::assertCount(3, $crawler->filter('.talk-row'));
+    }
+
     public function testFilteringStaysOnTheTab(): void
     {
         self::mockTime('2026-08-01 10:00:00 UTC');
@@ -353,7 +415,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::getContainer()->get(ScheduleImporter::class)->import($conference, ImportTrigger::Manual);
         self::mockTime('2026-08-14 08:15:00 UTC');
 
-        foreach (['mark=new' => 'New 1 new talk', 'mark=marked' => 'Mine', 'day=now&hours=28' => 'Now', 'day=2026-08-15' => 'Sat, 15 Aug'] as $query => $tab) {
+        foreach (['mark=new' => 'New 1 new talk', 'mark=marked' => 'Mine', 'day=now&hours=28' => 'Now', 'day=upcoming' => 'Upcoming', 'day=2026-08-15' => 'Sat, 15 Aug'] as $query => $tab) {
             $crawler = $client->request('GET', self::SCHEDULE.'?'.$query);
             $count = $crawler->filter('.talk-row')->count();
             self::assertSelectorNotExists('a:contains("Reset filters")');
@@ -450,7 +512,7 @@ final class ScheduleControllerTest extends WebTestCase
         [$client, $user, $conference] = $this->setUpConference();
         $crawler = $client->request('GET', self::SCHEDULE.'?day=all');
         // Nothing is new on the first visit.
-        self::assertSame(['All', 'Mine', 'Now', 'Fri, 14 Aug', 'Sat, 15 Aug'], $crawler->filter('.day-tabs .nav-link')->each(static fn ($node): string => $node->text()));
+        self::assertSame(['All', 'Mine', 'Now', 'Upcoming', 'Fri, 14 Aug', 'Sat, 15 Aug'], $crawler->filter('.day-tabs .nav-link')->each(static fn ($node): string => $node->text()));
 
         // An import a day later replaces a talk with a new one, in a new room.
         self::mockTime('2026-08-02 10:00:00 UTC');
@@ -460,7 +522,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::getContainer()->get(ScheduleImporter::class)->import($conference, ImportTrigger::Manual);
 
         $crawler = $client->request('GET', self::SCHEDULE.'?day=all');
-        self::assertSame(['All', 'Mine', 'New 1 new talk', 'Now', 'Fri, 14 Aug', 'Sat, 15 Aug'], $crawler->filter('.day-tabs .nav-link')->each(static fn ($node): string => trim(preg_replace('/\s+/u', ' ', $node->text()) ?? '')));
+        self::assertSame(['All', 'Mine', 'New 1 new talk', 'Now', 'Upcoming', 'Fri, 14 Aug', 'Sat, 15 Aug'], $crawler->filter('.day-tabs .nav-link')->each(static fn ($node): string => trim(preg_replace('/\s+/u', ' ', $node->text()) ?? '')));
         self::assertSame(['Mapping the Rails'], $crawler->filter('.talk-row:has(.badge:contains("New")) .talk-title a')->each(static fn ($node): string => $node->text()));
 
         $crawler = $client->click($crawler->filter('.day-tabs .nav-link')->eq(2)->link());
@@ -541,7 +603,7 @@ final class ScheduleControllerTest extends WebTestCase
 
         $crawler = $client->request('GET', self::SCHEDULE.'?q=a');
         $tabs = $crawler->filter('.day-tabs .nav-link');
-        self::assertSame(['All', 'Mine', 'Now', 'Fri, 14 Aug', 'Sat, 15 Aug'], $tabs->each(static fn ($node): string => $node->text()));
+        self::assertSame(['All', 'Mine', 'Now', 'Upcoming', 'Fri, 14 Aug', 'Sat, 15 Aug'], $tabs->each(static fn ($node): string => $node->text()));
         // Like a day tab, it keeps the other filters.
         self::assertSame(self::SCHEDULE.'?day=now&q=a', $tabs->eq(2)->attr('href'));
 
@@ -628,7 +690,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::mockTime('2026-08-18 13:30:00 UTC');
         $crawler = $this->assertTitles($client, ['day' => 'now'], []);
         self::assertSelectorTextContains('main', 'The conference ended 3 days ago.');
-        self::assertSame(['All', 'Mine', 'Now', 'Fri, 14 Aug', 'Sat, 15 Aug'], $crawler->filter('.day-tabs .nav-link')->each(static fn ($node): string => $node->text()));
+        self::assertSame(['All', 'Mine', 'Now', 'Upcoming', 'Fri, 14 Aug', 'Sat, 15 Aug'], $crawler->filter('.day-tabs .nav-link')->each(static fn ($node): string => $node->text()));
     }
 
     public function testMarkTalkWithoutJavaScript(): void

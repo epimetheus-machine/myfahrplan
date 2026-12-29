@@ -87,6 +87,30 @@ class GroupMembershipRepository extends ServiceEntityRepository
     }
 
     /**
+     * The users of findFellowMemberIds(), ordered by name.
+     *
+     * @return list<User>
+     */
+    public function findFellowMembers(User $user, Conference $conference): array
+    {
+        $ids = $this->findFellowMemberIds($user, $conference);
+        if ([] === $ids) {
+            return [];
+        }
+
+        /* @var list<User> */
+        return $this->getEntityManager()->createQueryBuilder()
+            ->select('u')
+            ->from(User::class, 'u')
+            ->where('u.id IN (:ids)')
+            ->setParameter('ids', array_map(static fn (Uuid $id): string => $id->toRfc4122(), $ids))
+            ->orderBy('LOWER(u.displayName)')
+            ->addOrderBy('u.id')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Whether two users are members of the same group, for any conference.
      */
     public function shareGroup(User $user, User $other): bool

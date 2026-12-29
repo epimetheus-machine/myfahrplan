@@ -104,11 +104,13 @@ or a private network are refused.
 Logged-in users see the imported conferences on the start page: first *your
 conferences*, where you marked a talk or that one of your groups is for, then the
 others. The schedule of a
-conference can be filtered by day, room, track, your marks and tags, or searched
+conference can be filtered by day, to the talks running now or still upcoming, by room, track, your marks and tags, or searched
 by title and speaker. It can be shown as a list or as a timeline with a column per
 room; filtered to your marks, the timeline shows your plan for each day. The controls
 in its corner swap rooms and time, and make it larger, or smaller step by step, down to a colored box
-per talk. The view, its axes and size, and the main stages switch are kept on the device;
+per talk. On small screens,
+a bar at the bottom switches between all talks, yours and your groups' or a single member's, for whatever day
+or time is chosen in the tabs. The view, its axes and size, and the main stages switch are kept on the device;
 links that ask for another view (such as `?view=timeline`) don't change that. On each talk you can set a mark (*attending*, *maybe* or
 *watch later*), add tags and write notes (plain text). A talk's page shows which
 of your marked talks overlap with it. Cancelled talks only stay
@@ -126,7 +128,8 @@ conferences count: a new conference is not shared in any group until it is added
 
 Marks and notes are private by default; each one can be shared with "my groups",
 which means the members of the user's groups for that talk's conference. Users choose
-the default for new marks and notes on their account page. On a talk page, users see
+the default for new marks and notes on their account page. The schedule can be filtered to the talks
+they marked, or that a single member did. On a talk page, users see
 the marks and notes their group members shared, and the schedule shows how many group
 members marked a talk. If none of a user's groups is for a conference, sharing is not
 offered there. Tags are always private.
