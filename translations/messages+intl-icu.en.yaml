@@ -133,6 +133,8 @@ schedule:
         search_placeholder: Title, speaker, track, abstract or description
         day: Day
         mark: Your marks
+        group: Group marks
+        group_all: Marked by your groups
         room: Room
         track: Track
         language: Language
@@ -150,7 +152,6 @@ schedule:
         mark_unmarked: Not marked
         mark_watched: Watched
         mark_unwatched: Not watched yet
-        mark_groups: Marked by you or your groups
         mark_new: New to you
         mark_favorites: With your favorite speakers
         no_room: No room

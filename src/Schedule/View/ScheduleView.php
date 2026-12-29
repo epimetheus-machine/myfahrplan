@@ -3,6 +3,7 @@
 namespace App\Schedule\View;
 
 use App\Entity\Room;
+use App\Entity\User;
 
 final readonly class ScheduleView
 {
@@ -14,6 +15,7 @@ final readonly class ScheduleView
      * @param list<string>             $languages             the talks' language codes, lowercase
      * @param list<string>             $tags                  the user's tags in this conference
      * @param bool                     $inGroup               whether the user is in a group for the conference
+     * @param list<User>               $groupMembers          the other members of these groups, by name
      * @param list<string>             $favoriteSpeakerIds    the user's favorite speaker identities
      * @param bool                     $hasMainStages         whether the schedule can be narrowed to main stages
      * @param \DateTimeImmutable|null  $firstStart            when the first talk starts, null without talks
@@ -48,6 +50,7 @@ final readonly class ScheduleView
         public ?\DateTimeImmutable $seenAt = null,
         public array $newRooms = [],
         public int $noRoomCount = 0,
+        public array $groupMembers = [],
     ) {
     }
 

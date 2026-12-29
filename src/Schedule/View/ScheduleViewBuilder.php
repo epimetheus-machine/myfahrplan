@@ -14,6 +14,7 @@ use App\Repository\TalkMarkRepository;
 use App\Repository\TalkRepository;
 use App\Repository\TalkTagRepository;
 use App\Repository\TalkWatchRepository;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Builds a user's view of a conference schedule.
@@ -47,8 +48,8 @@ final class ScheduleViewBuilder
         $watches = $this->watches->findByUserAndConference($user, $conference);
         $tags = $this->tags->findLabelsByUserAndConference($user, $conference);
         $comments = $this->comments->countByUserAndConference($user, $conference);
-        $fellows = $this->memberships->findFellowMemberIds($user, $conference);
-        $groupMarks = $this->marks->findSharedByConference($fellows, $conference);
+        $fellows = $this->memberships->findFellowMembers($user, $conference);
+        $groupMarks = $this->marks->findSharedByConference(array_map(static fn (User $fellow): Uuid => $fellow->getId(), $fellows), $conference);
         $favoriteIds = $this->favorites->findIdentityIdsByUser($user);
         $newIds = null === $seenAt ? [] : array_flip($this->changes->findCreatedTalkIdsSince($conference, $seenAt));
 
@@ -169,6 +170,7 @@ final class ScheduleViewBuilder
             seenAt: $seenAt,
             noRoomCount: $hasNoRoomTab ? $noRoomCount : 0,
             newRooms: null === $seenAt ? [] : array_values(array_filter($rooms, static fn (Room $room): bool => $room->getCreatedAt() > $seenAt)),
+            groupMembers: $fellows,
         );
     }
 }
