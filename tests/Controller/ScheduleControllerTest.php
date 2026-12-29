@@ -231,7 +231,9 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorExists('link[href*="abfahrt"][rel="stylesheet"]');
         self::assertSelectorNotExists('link[href*="fahrplan.css"]');
         self::assertSelectorNotExists('.fahrplan');
-        self::assertSelectorTextSame('.abfahrt-clock', '10:15');
+        // Kept up to date by app.js, with the time from the server.
+        self::assertSelectorTextSame('.now-clock.abfahrt-clock', '10:15');
+        self::assertSelectorExists('.abfahrt-clock[data-time-zone="Europe/Berlin"][data-time-url="/healthz"]');
         // A note for reduced motion, shown by abfahrt.css.
         self::assertSelectorTextContains('.abfahrt-reduced-motion', 'missing the real experience of the German Abfahrttafel');
         self::assertSame(

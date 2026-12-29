@@ -261,13 +261,15 @@ const moveListMarker = (day, marker, seconds) => {
 };
 
 if (nowClocks.length > 0) {
-    const { timeZone, nowOffset } = nowClocks[0].dataset;
+    const { timeZone, nowOffset, timeUrl } = nowClocks[0].dataset;
     const format = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone });
     let timer = null;
+    // How far the server's clock is ahead of the device's, in milliseconds.
+    let clockOffset = 0;
 
     const updateNow = () => {
         clearTimeout(timer);
-        const now = Date.now() + Number(nowOffset ?? 0) * 1000;
+        const now = Date.now() + clockOffset + Number(nowOffset ?? 0) * 1000;
         const seconds = Math.floor(now / 1000);
         const [hours, minutes] = format.format(now).split(':');
         for (const clock of nowClocks) {
@@ -300,16 +302,49 @@ if (nowClocks.length > 0) {
         timer = setTimeout(updateNow, 60000 - (now % 60000));
     };
 
+    /*
+     * The device's clock can be wrong without showing it: with the wrong time
+     * zone and the time set by hand, it looks right, but Date.now() is hours
+     * off. So the time comes from the server, by the Date header of a small
+     * response: the page itself may be an old copy, from a restored tab.
+     * Without a connection, the last known difference stays.
+     */
+    const syncClock = async () => {
+        try {
+            const sentAt = Date.now();
+            const response = await fetch(timeUrl, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(10000) });
+            const receivedAt = Date.now();
+            const serverTime = Date.parse(response.headers.get('Date'));
+            if (Number.isNaN(serverTime)) {
+                return;
+            }
+            // The header has whole seconds: half a second later on average.
+            const offset = serverTime + 500 - (sentAt + receivedAt) / 2;
+            const change = Math.abs(offset - clockOffset);
+            clockOffset = offset;
+            updateNow();
+            // The line has jumped, so the start position was wrong, too.
+            if (change > 60000) {
+                scrollToNow();
+            }
+        } catch {
+            // Offline or too slow.
+        }
+    };
+
     updateNow();
+    syncClock();
     // Timers stand still while the device sleeps or the page is in the background.
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
             updateNow();
+            syncClock();
         }
     });
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) {
             updateNow();
+            syncClock();
         }
     });
 }
@@ -320,10 +355,13 @@ if (nowClocks.length > 0) {
  */
 const findNowLine = () => document.querySelector('.now-marker:not([hidden]), .timeline > .timeline-now:not([hidden])');
 const nowLeft = (line) => Math.max(0, line.offsetLeft - hoursWidth(timelines[0]) - 32);
-const nowLine = findNowLine();
-if (timeAcross && nowLine && !window.location.hash) {
-    timelines.forEach((scroller) => { scroller.scrollLeft = nowLeft(nowLine); });
+function scrollToNow() {
+    const line = findNowLine();
+    if (timeAcross && line && !window.location.hash) {
+        timelines.forEach((scroller) => { scroller.scrollLeft = nowLeft(line); });
+    }
 }
+scrollToNow();
 
 /*
  * The button to the current time: its line in the middle of the screen, or
