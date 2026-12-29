@@ -985,28 +985,20 @@
         }
     }
 
-    /* In the bottom corner: the button to the current time and, on the timeline, below it the size and the button that swaps the axes. */
+    /* In the bottom corner, in a row: the button to the current time and, on the timeline, the size and the button that swaps the axes. */
     .floating-controls {
         position: fixed;
         inset-inline-end: calc(1rem + env(safe-area-inset-right));
         bottom: calc(1rem + env(safe-area-inset-bottom));
         z-index: 10;
         display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 0.75rem;
+        align-items: center;
+        gap: 0.5rem;
         pointer-events: none;
 
-        &>a,
-        .timeline-controls>* {
+        &>* {
             pointer-events: auto;
         }
-    }
-
-    .timeline-controls {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
     }
 
     /* A slider with a stop per size, between buttons for one step. Floating, so on a solid background. */
@@ -1048,7 +1040,7 @@
             --bs-range-tick-height: 0.25rem;
             position: relative;
             /* Narrower on very small screens, so everything fits next to each other. */
-            width: min(8.5rem, calc(100vw - 13rem));
+            width: min(8.5rem, calc(100vw - 16rem));
         }
 
         /* As high as the buttons, to be easy to grab; sliding it must not scroll the page. */
@@ -1065,36 +1057,21 @@
         }
     }
 
-    /* Swaps the timeline's axes: a round button (a link). */
+    /* The buttons next to the size: links that look like its buttons. */
     .floating-button {
-        display: grid;
-        place-items: center;
-        width: 3.5rem;
-        height: 3.5rem;
-        padding: 0;
-        color: var(--bs-primary-contrast, #fff);
-        background-color: var(--bs-primary-bg, var(--bs-primary-base));
-        border: 0;
-        text-decoration: none;
-        border-radius: 50%;
+        width: 2.75rem;
+        height: 2.75rem;
+        background-color: var(--bs-bg-body);
         box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.25);
 
-        &:hover {
-            filter: brightness(1.1);
-        }
-
-        &:focus-visible {
-            outline: 3px solid var(--bs-primary-fg);
-            outline-offset: 2px;
+        /* Opaque, as talks scroll below it. */
+        &:is(:hover, :active) {
+            color: var(--bs-fg-body);
+            background-color: var(--bs-bg-2);
         }
 
         &[hidden] {
             display: none;
-        }
-
-        svg {
-            width: 1.75rem;
-            height: 1.75rem;
         }
     }
 

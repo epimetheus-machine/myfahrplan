@@ -132,22 +132,20 @@
     {% set axes_query = view_query|merge({axes: settings.timeAcross ? 'rooms' : 'time', remember: 'axes'}) %}
     <div class="floating-controls">
         {{ include('schedule/_now_jump.html.twig') }}
-        <div class="timeline-controls">
-            <div class="timeline-size input-group" role="group" aria-label="{{ 'schedule.timeline.size'|trans }}" hidden>
-                <button class="btn-outline btn-icon theme-secondary" type="button" data-timeline-size="-1" aria-label="{{ 'schedule.timeline.smaller'|trans }}" title="{{ 'schedule.timeline.smaller'|trans }}">{{ ux_icon('lucide:minus') }}</button>
-                <div class="input-group-text">
-                    {#- Bootstrap makes the stop marks from the list. #}
-                    <div class="form-range">
-                        <input class="form-range-input" type="range" min="1" max="6" value="5" list="timeline-sizes" autocomplete="off" aria-label="{{ 'schedule.timeline.size'|trans }}">
-                    </div>
-                    <datalist id="timeline-sizes">{% for size in 1..6 %}<option value="{{ size }}"></option>{% endfor %}</datalist>
+        <div class="timeline-size input-group" role="group" aria-label="{{ 'schedule.timeline.size'|trans }}" hidden>
+            <button class="btn-outline btn-icon theme-secondary" type="button" data-timeline-size="-1" aria-label="{{ 'schedule.timeline.smaller'|trans }}" title="{{ 'schedule.timeline.smaller'|trans }}">{{ ux_icon('lucide:minus') }}</button>
+            <div class="input-group-text">
+                {#- Bootstrap makes the stop marks from the list. #}
+                <div class="form-range">
+                    <input class="form-range-input" type="range" min="1" max="6" value="5" list="timeline-sizes" autocomplete="off" aria-label="{{ 'schedule.timeline.size'|trans }}">
                 </div>
-                <button class="btn-outline btn-icon theme-secondary" type="button" data-timeline-size="1" aria-label="{{ 'schedule.timeline.larger'|trans }}" title="{{ 'schedule.timeline.larger'|trans }}">{{ ux_icon('lucide:plus') }}</button>
+                <datalist id="timeline-sizes">{% for size in 1..6 %}<option value="{{ size }}"></option>{% endfor %}</datalist>
             </div>
-            <a class="floating-button timeline-axes-toggle" href="{{ path('app_schedule', axes_query) }}" aria-label="{{ 'schedule.timeline.swap_axes'|trans }}" title="{{ 'schedule.timeline.swap_axes'|trans }}">
-                {{ ux_icon('material:pivot-table-chart') }}
-            </a>
+            <button class="btn-outline btn-icon theme-secondary" type="button" data-timeline-size="1" aria-label="{{ 'schedule.timeline.larger'|trans }}" title="{{ 'schedule.timeline.larger'|trans }}">{{ ux_icon('lucide:plus') }}</button>
         </div>
+        <a class="btn-outline btn-icon theme-secondary floating-button timeline-axes-toggle" href="{{ path('app_schedule', axes_query) }}" aria-label="{{ 'schedule.timeline.swap_axes'|trans }}" title="{{ 'schedule.timeline.swap_axes'|trans }}">
+            {{ ux_icon('material:pivot-table-chart') }}
+        </a>
     </div>
     {#- The talk under the pointer or finger, at the small sizes. Not announced: the talks themselves keep their text. #}
     <div class="timeline-readout" id="timeline-readout" hidden>
