@@ -139,6 +139,7 @@ final class SharingTest extends WebTestCase
         $this->assertTitles(['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
         $this->client->submit($crawler->selectButton('Filter')->form(), ['group' => $linus->getId()->toRfc4122()]);
         self::assertSelectorTextSame('#filter-group option[selected]', 'Linus');
+        self::assertSelectorTextContains('.whose-switch [aria-current="page"]', 'Group: Linus');
         self::assertSelectorTextSame('.filter-chips .chip', 'Group marks: Linus');
         $this->assertTitles(['Mapping the Rails']);
 

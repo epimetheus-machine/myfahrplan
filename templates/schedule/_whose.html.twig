@@ -9,7 +9,9 @@
         {% set style = (item.active ? 'btn-subtle theme-primary' : 'btn-outline theme-secondary') %}
         <a class="{{ style }}" href="{{ path('app_schedule', item.query|merge(link_query)) }}"{% if item.active %} aria-current="page"{% endif %}>
             {%- if item.id == 'groups' and view.groupMember %}{{ include('user/_avatar.html.twig', {user: view.groupMember, size: 'xs'}) }}
-            {%- else %}{{ ux_icon('lucide:' ~ {all: 'calendar-days', marked: 'bookmark', groups: 'users'}[item.id], {'aria-hidden': 'true'}) }}{% endif %} {{ ('schedule.whose.' ~ item.id)|trans -}}
+            {%- else %}{{ ux_icon('lucide:' ~ {all: 'calendar-days', marked: 'bookmark', groups: 'users'}[item.id], {'aria-hidden': 'true'}) }}{% endif %}
+            {%- if item.id == 'groups' and view.groupMember %} <span class="visually-hidden">{{ 'schedule.whose.groups'|trans }}:</span> <span class="text-truncate">{{ view.groupMember.displayName }}</span>
+            {%- else %} {{ ('schedule.whose.' ~ item.id)|trans }}{% endif -%}
         </a>
         {% if item.id == 'groups' and view.groupMembers is not empty %}
             {% set members_query = item.query|merge(link_query) %}

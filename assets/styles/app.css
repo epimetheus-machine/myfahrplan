@@ -1031,6 +1031,11 @@
             background-color: var(--bs-bg-2);
         }
 
+        /* A group member's name can be long. */
+        .text-truncate {
+            max-width: 8rem;
+        }
+
         /* The second half of the Group button. */
         .group-menu-toggle {
             flex: none;
