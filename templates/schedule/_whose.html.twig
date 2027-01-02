@@ -1,0 +1,33 @@
+{#
+ # Always in reach, whose talks to show: all, the user's or their groups'.
+ # Floating at the start, or across the bottom of small screens (see app.css).
+ # The arrow after Group opens a menu of its members, to show the talks of one.
+ # Variables: view, conference, link_query.
+ #}
+<nav class="whose-switch btn-group" aria-label="{{ 'schedule.whose.label'|trans }}">
+    {% for item in view.whoseTabs %}
+        {% set style = (item.active ? 'btn-subtle theme-primary' : 'btn-outline theme-secondary') %}
+        {% set has_menu = item.id == 'groups' and view.groupMembers is not empty %}
+        {#- With the menu, one button for the eye, with two halves in it. #}
+        {% if has_menu %}<div class="{{ style }} whose-split">{% endif %}
+        <a{% if not has_menu %} class="{{ style }}"{% endif %} href="{{ path('app_schedule', item.query|merge(link_query)) }}"{% if item.active %} aria-current="page"{% endif %}>
+            {%- if item.id == 'groups' and view.groupMember -%}
+                {{ include('user/_avatar.html.twig', {user: view.groupMember, size: 'xs'}) }} <span class="visually-hidden">{{ 'schedule.whose.groups'|trans }}:</span> <span class="text-truncate">{{ view.groupMember.displayName }}</span>
+            {%- else -%}
+                {{ ux_icon('lucide:' ~ {all: 'calendar-days', marked: 'bookmark', groups: 'users'}[item.id], {'aria-hidden': 'true'}) }} {{ ('schedule.whose.' ~ item.id)|trans }}
+            {%- endif -%}
+        </a>
+        {% if has_menu %}
+            {% set members_query = item.query|merge(link_query) %}
+            <button class="btn-reset group-menu-toggle" type="button" data-bs-toggle="menu" data-bs-placement="top-end" aria-expanded="false" aria-label="{{ 'schedule.group_menu.label'|trans }}" title="{{ 'schedule.group_menu.label'|trans }}">{{ ux_icon('lucide:chevron-up', {'aria-hidden': 'true'}) }}</button>
+            <div class="menu menu-scrollable group-menu">
+                <a class="menu-item{{ view.filter.group == 'all' ? ' active' }}" href="{{ path('app_schedule', members_query|merge({group: 'all'})) }}"{% if view.filter.group == 'all' %} aria-current="true"{% endif %}>{{ ux_icon('lucide:users', {'aria-hidden': 'true'}) }} {{ 'schedule.group_menu.all'|trans }}</a>
+                {% for member in view.groupMembers %}
+                    {% set chosen = view.filter.group == member.id.toRfc4122 %}
+                    <a class="menu-item{{ chosen ? ' active' }}" href="{{ path('app_schedule', members_query|merge({group: member.id.toRfc4122})) }}"{% if chosen %} aria-current="true"{% endif %}>{{ include('user/_avatar.html.twig', {user: member, size: 'xs'}) }} {{ member.displayName }}</a>
+                {% endfor %}
+            </div>
+            </div>
+        {% endif %}
+    {% endfor %}
+</nav>

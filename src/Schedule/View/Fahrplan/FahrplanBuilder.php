@@ -39,7 +39,7 @@ final class FahrplanBuilder
         }
 
         // All days, or what is left of them: a bar per day; a single day or the now view: a bar per few hours.
-        $byDay = null === $view->filter->day || $view->filter->isUpcoming();
+        $byDay = null === $view->filter->day;
         $sections = [];
         foreach ($view->days as $day) {
             foreach ($day->rows as $row) {

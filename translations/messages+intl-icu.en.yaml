@@ -145,6 +145,8 @@ schedule:
         all: All
         submit: Filter
         reset: Reset filters
+        active: Active filters
+        remove: 'Remove filter {filter}'
         mark_marked: All marked talks
         mark_attending: Attending
         mark_maybe: Maybe
@@ -155,7 +157,11 @@ schedule:
         mark_new: New to you
         mark_favorites: With your favorite speakers
         no_room: No room
-    whose: Whose talks
+    whose:
+        label: Whose talks
+        all: All
+        marked: Mine
+        groups: Group
     group_menu:
         label: Choose a group member
         all: All members
@@ -164,16 +170,17 @@ schedule:
     tools:
         label: Tools
         import: Import marks
-    days:
-        label: Conference days
-        all: All
-        all_days: All days
-        marked: Mine
-        groups: Group
-        new: New
+    tabs:
+        label: Conference
+        schedule: Schedule
         now: Now
-        upcoming: Upcoming
+        new: New
         no_room: No room
+    day_nav:
+        label: Change the day
+        previous: 'Previous day, {day}'
+        next: 'Next day, {day}'
+    to_top: To the top
     new:
         count: '{count, plural, one {new talk} other {new talks}}'
         badge: New
@@ -188,10 +195,8 @@ schedule:
         duration: '{unit, select, day {{count, plural, one {# day} other {# days}}} hour {{count, plural, one {# hour} other {# hours}}} minute {{count, plural, one {# minute} other {# minutes}}} other {{count, plural, one {# second} other {# seconds}}}}'
         more: Load more…
         jump: Jump to the current time
-    upcoming:
-        empty: No more talks are coming up.
     no_room:
-        intro: These talks have no room in the schedule yet, so the days leave them out unless you marked them.
+        intro: These talks have no room in the schedule yet, so the schedule leaves them out unless you marked them.
     fetch:
         last: Schedule data fetched at
         none: Schedule data not fetched yet

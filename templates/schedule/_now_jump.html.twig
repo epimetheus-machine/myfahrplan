@@ -1,2 +1,0 @@
-{#- A floating button to the current time in the list or the timeline, hidden like the line itself while there is none. app.js scrolls there smoothly and shows or hides it as time passes. Variables: now_day, the number of the day with the line, or null. -#}
-<a class="btn-outline btn-icon theme-secondary floating-button now-jump" href="#now" aria-label="{{ 'schedule.now.jump'|trans }}" title="{{ 'schedule.now.jump'|trans }}"{% if now_day is null %} hidden{% endif %}>{{ ux_icon('lucide:clock-arrow-left') }}</a>

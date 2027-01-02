@@ -63,11 +63,17 @@ final class ScheduleController extends AbstractController
             return $response;
         }
 
+        $filter = ScheduleFilter::fromQuery($request->query);
+        // The new talks are easier to review in the list, whatever the user chose for the schedule.
+        if (ScheduleFilter::NEW === $filter->tab()) {
+            $settings = $settings->withDefaultView();
+        }
+
         $now = $clock->now();
         // Talks added after the first visit, or the last review, are new to the user.
         $seenAt = $seen->findOrCreate($user, $conference, $now)->getSeenAt();
         $entityManager->flush();
-        $view = $builder->build($conference, $user, ScheduleFilter::fromQuery($request->query), $settings->isMainStagesOnly(), $now, $seenAt);
+        $view = $builder->build($conference, $user, $filter, $settings->isMainStagesOnly(), $now, $seenAt);
 
         return $this->render('schedule/index.html.twig', [
             'conference' => $conference,
