@@ -1015,7 +1015,7 @@
         box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.25);
 
         /* As high as the other floating controls. */
-        &>:is(a, button) {
+        &>* {
             height: 2.75rem;
         }
 
@@ -1036,10 +1036,46 @@
             max-width: 8rem;
         }
 
-        /* The second half of the Group button. */
+        /* Group and the arrow for its menu, in one button. */
+        .whose-split {
+            gap: 0;
+            padding: 0;
+
+            &>a {
+                flex: 1;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: var(--bs-btn-gap);
+                min-width: 0;
+                height: 100%;
+                padding-inline-start: var(--bs-btn-padding-x);
+                color: inherit;
+                text-decoration: none;
+
+                &>:is(svg, .avatar) {
+                    flex: none;
+                }
+            }
+
+            &>:is(a, button):focus-visible {
+                outline: var(--bs-focus-ring);
+                outline-offset: -3px;
+            }
+
+            /* The button's color is not for the menu and the avatars in it. */
+            .menu,
+            .avatar {
+                --bs-theme-fg: initial;
+                --bs-theme-bg: initial;
+                --bs-theme-contrast: initial;
+            }
+        }
+
         .group-menu-toggle {
             flex: none;
             width: 2.25rem;
+            height: 100%;
         }
     }
 
@@ -1056,10 +1092,27 @@
 
         .whose-switch {
             inset-inline: 0.5rem;
+            /* All buttons as wide, whatever is in them. */
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(0, 1fr);
             bottom: calc(0.5rem + env(safe-area-inset-bottom));
 
+            .whose-split {
+                --bs-btn-gap: 0.25rem;
+
+                &>a {
+                    padding-inline-start: 0.5rem;
+                }
+
+                /* The name needs the space. */
+                &>a>.avatar {
+                    display: none;
+                }
+            }
+
             .group-menu-toggle {
-                width: 2.75rem;
+                width: 2rem;
             }
         }
     }

@@ -151,7 +151,7 @@ final class SharingTest extends WebTestCase
         self::assertSame(['Day: Aug 14, 2026', 'Group marks: Linus'], $crawler->filter('.filter-chips .chip')->each(static fn ($node): string => $node->text()));
         $this->assertTitles(['Mapping the Rails']);
         // Group itself is all of them.
-        $this->client->click($crawler->filter('.whose-switch > a[aria-current="page"]')->link());
+        $this->client->click($crawler->filter('.whose-split > a[aria-current="page"]')->link());
         self::assertSelectorTextSame('.whose-switch .group-menu .active', 'All members');
 
         // With the own marks: what both marked.
