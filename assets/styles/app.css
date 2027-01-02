@@ -1019,6 +1019,13 @@
             height: 2.75rem;
         }
 
+        /* With a border, like the others. */
+        &>.btn-subtle {
+            --bs-btn-border-color: var(--bs-theme-border);
+            --bs-btn-hover-border-color: var(--bs-theme-border);
+            z-index: 1;
+        }
+
         &>.btn-outline:is(:hover, :active) {
             color: var(--bs-fg-body);
             background-color: var(--bs-bg-2);

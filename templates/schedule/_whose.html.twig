@@ -6,7 +6,7 @@
  #}
 <nav class="whose-switch btn-group" aria-label="{{ 'schedule.whose.label'|trans }}">
     {% for item in view.whoseTabs %}
-        {% set style = (item.active ? 'btn-solid theme-primary' : 'btn-outline theme-secondary') %}
+        {% set style = (item.active ? 'btn-subtle theme-primary' : 'btn-outline theme-secondary') %}
         <a class="{{ style }}" href="{{ path('app_schedule', item.query|merge(link_query)) }}"{% if item.active %} aria-current="page"{% endif %}>
             {%- if item.id == 'groups' and view.groupMember %}{{ include('user/_avatar.html.twig', {user: view.groupMember, size: 'xs'}) }}
             {%- else %}{{ ux_icon('lucide:' ~ {all: 'calendar-days', marked: 'bookmark', groups: 'users'}[item.id], {'aria-hidden': 'true'}) }}{% endif %} {{ ('schedule.whose.' ~ item.id)|trans -}}
