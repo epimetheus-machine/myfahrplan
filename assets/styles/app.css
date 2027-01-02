@@ -1154,7 +1154,12 @@
         }
     }
 
-    .floating-jumps,
+    .floating-jumps {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
     .timeline-controls {
         display: flex;
         align-items: center;
