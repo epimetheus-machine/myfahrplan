@@ -12,11 +12,10 @@ use Symfony\Component\Uid\Uuid;
  * Which talks of a schedule are shown, read from the query string. Invalid
  * values are ignored.
  *
- * The parameters name the selected tab and narrow it down. A day, NOW or
- * UPCOMING is a tab. Without one, all days are shown: a mark of TAB_MARKS, the
- * marks of the user's groups or the room NO_ROOM is then a tab of its own, and
- * else it is the tab for all talks. Everything else is a filter within the tab,
- * which the links to the other tabs keep.
+ * All filters can be combined on the schedule's main tab. The other tabs show a
+ * fixed selection instead: NOW, and the mark NEW or the room NO_ROOM when
+ * nothing else is chosen. Whose talks are shown, all, the user's or their
+ * groups', is a filter that NOW has as well.
  *
  * How the talks are shown is up to ScheduleSettings.
  */
@@ -24,7 +23,7 @@ final readonly class ScheduleFilter
 {
     public const string MARKED = 'marked';
     public const string UNMARKED = 'unmarked';
-    /** The tab of the talks the user marked, or fellow group members marked and shared. Also a mark value in old links. */
+    /** Whose talks: those the user or fellow group members marked and shared. Also a mark value in old links. */
     public const string GROUPS = 'groups';
     /** The group value for the marks of all fellow group members. */
     public const string GROUP_ALL = 'all';
@@ -38,22 +37,20 @@ final readonly class ScheduleFilter
     public const string NEW = 'new';
     /** The day value for the talks running now and starting in the next hours. */
     public const string NOW = 'now';
-    /** The day value for the talks that haven't started yet. */
-    public const string UPCOMING = 'upcoming';
     /** The most hours ahead the now view can show: a week. */
     public const int MAX_HOURS = 168;
     /** The room value for the talks without a room, e.g. not placed yet. */
     public const string NO_ROOM = 'none';
-    /** The tabs besides the days, NOW, UPCOMING, TAB_MARKS and GROUPS: all talks, and those without a room. */
-    public const string TAB_ALL = 'all';
+    /** Whose talks: everyone's. */
+    public const string ALL = 'all';
+    /** The tabs besides NOW and NEW: the schedule, and the talks without a room. */
+    public const string TAB_SCHEDULE = 'schedule';
     public const string TAB_NO_ROOM = 'no_room';
-    /** The marks with a tab of their own, across all days. */
-    public const array TAB_MARKS = [self::MARKED, self::NEW];
     /** The filters by the user's own marks. */
     private const array OWN_MARKS = [self::MARKED, self::UNMARKED, MarkLevel::Attending->value, MarkLevel::Maybe->value, MarkLevel::WatchLater->value];
 
     public function __construct(
-        /** Conference day, Y-m-d, NOW or UPCOMING; null for all days. */
+        /** Conference day, Y-m-d, or NOW; null for all days. */
         public ?string $day = null,
         /** Room id, or NO_ROOM. */
         public ?string $room = null,
@@ -89,10 +86,10 @@ final readonly class ScheduleFilter
         $group = $value('group') ?? (self::GROUPS === $mark ? self::GROUP_ALL : null);
         $markValues = [self::MARKED, self::UNMARKED, self::WATCHED, self::UNWATCHED, self::FAVORITES, self::NEW, ...array_map(static fn (MarkLevel $level): string => $level->value, MarkLevel::cases())];
 
-        $validDay = null !== $day && (\in_array($day, [self::NOW, self::UPCOMING], true) || 1 === preg_match('/^\d{4}-\d{2}-\d{2}$/', $day));
+        $validDay = null !== $day && (self::NOW === $day || 1 === preg_match('/^\d{4}-\d{2}-\d{2}$/', $day));
         $hours = filter_var($query->get('hours'), \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => self::MAX_HOURS]]);
 
-        return new self(
+        $filter = new self(
             day: $validDay ? $day : null,
             room: null !== $room && (self::NO_ROOM === $room || Uuid::isValid($room)) ? $room : null,
             track: $value('track'),
@@ -103,144 +100,103 @@ final readonly class ScheduleFilter
             language: null !== ($language = $value('language', 20)) ? mb_strtolower($language) : null,
             group: null !== $group && (self::GROUP_ALL === $group || Uuid::isValid($group)) ? $group : null,
         );
+
+        // Now only has the choice of whose talks: a filter from the URL would apply unseen.
+        return $filter->isNow() ? $filter->withOnlyWhose() : $filter;
+    }
+
+    private function withOnlyWhose(): self
+    {
+        $whose = $this->whoseQuery();
+
+        return new self(day: $this->day, mark: $whose['mark'] ?? null, hours: $this->hours, group: $whose['group'] ?? null);
     }
 
     /**
-     * The selected tab: a day (Y-m-d), NOW, UPCOMING, one of TAB_MARKS, GROUPS, TAB_NO_ROOM or TAB_ALL.
+     * The selected tab: NOW, NEW, TAB_NO_ROOM or TAB_SCHEDULE.
      */
     public function tab(): string
     {
         return match (true) {
-            null !== $this->day => $this->day,
-            \in_array($this->mark, self::TAB_MARKS, true) => $this->mark,
-            null !== $this->group => self::GROUPS,
-            $this->isNoRoom() => self::TAB_NO_ROOM,
-            default => self::TAB_ALL,
+            $this->isNow() => self::NOW,
+            ['mark' => self::NEW] === $this->toQuery() => self::NEW,
+            ['room' => self::NO_ROOM] === $this->toQuery() => self::TAB_NO_ROOM,
+            default => self::TAB_SCHEDULE,
         };
     }
 
     /**
-     * The query parameters that select a tab.
-     *
-     * @return array<string, string>
-     */
-    private static function tabQuery(string $tab): array
-    {
-        return match (true) {
-            self::TAB_ALL === $tab => [],
-            self::TAB_NO_ROOM === $tab => ['room' => self::NO_ROOM],
-            self::GROUPS === $tab => ['group' => self::GROUP_ALL],
-            \in_array($tab, self::TAB_MARKS, true) => ['mark' => $tab],
-            default => ['day' => $tab],
-        };
-    }
-
-    /**
-     * The selected tab without the filters within it, as query parameters.
-     *
-     * @return array<string, string>
-     */
-    public function toTabQuery(): array
-    {
-        return self::tabQuery($this->tab());
-    }
-
-    /**
-     * Whether the selected tab is narrowed down.
-     */
-    public function isActive(): bool
-    {
-        return [] !== $this->withinTab();
-    }
-
-    /**
-     * The query parameters of the filters within the selected tab.
-     *
-     * @return array<string, string>
-     */
-    private function withinTab(): array
-    {
-        return array_diff_key(array_diff_assoc($this->toQuery(), $this->toTabQuery()), ['hours' => true]);
-    }
-
-    /**
-     * The query parameters for another tab, with the same filters within it.
+     * The query parameters for a tab. The schedule and NOW keep whose talks
+     * are shown, and no other filter.
      *
      * @return array<string, string>
      */
     public function toQueryForTab(string $tab): array
     {
-        $filters = $this->withinTab();
-        // Filters of a day that are tabs of their own without one: they would
-        // select that tab instead.
-        if (\in_array($tab, [self::TAB_ALL, self::TAB_NO_ROOM, self::GROUPS], true) && \in_array($this->mark, self::TAB_MARKS, true)) {
-            unset($filters['mark']);
-        }
-        if (\in_array($tab, [self::TAB_ALL, self::TAB_NO_ROOM], true) && $this->isNoRoom()) {
-            unset($filters['room']);
-        }
-        // A group member is chosen within the group's marks or a day, not for the other tabs.
-        if (\in_array($tab, [self::TAB_ALL, self::TAB_NO_ROOM, ...self::TAB_MARKS], true)) {
-            unset($filters['group']);
-        }
-
-        return self::GROUPS === $tab ? $filters + self::tabQuery($tab) : self::tabQuery($tab) + $filters;
-    }
-
-    /**
-     * Whether the filters within the tab go beyond the marks of the user, their
-     * groups or a single member, which the tabs and the bar at the bottom of
-     * small screens choose.
-     */
-    public function isDetailed(): bool
-    {
-        return !\in_array($this->withinTab(), [[], ['mark' => self::MARKED], ['group' => $this->group]], true);
-    }
-
-    /**
-     * On small screens, two choices replace the tabs: when, at the top, and
-     * whose marks, at the bottom. When: a day, NOW, UPCOMING, NEW, TAB_NO_ROOM
-     * or TAB_ALL.
-     */
-    public function time(): string
-    {
-        return $this->day ?? match (true) {
-            self::NEW === $this->mark => self::NEW,
-            $this->isNoRoom() => self::TAB_NO_ROOM,
-            default => self::TAB_ALL,
+        return match ($tab) {
+            self::NOW => ['day' => self::NOW] + $this->whoseQuery(),
+            self::NEW => ['mark' => self::NEW],
+            self::TAB_NO_ROOM => ['room' => self::NO_ROOM],
+            default => $this->whoseQuery(),
         };
     }
 
     /**
-     * The query parameters for another time, with the same marks and filters.
+     * The filters chosen on the schedule's main tab, as query parameters; none on the others.
      *
      * @return array<string, string>
      */
-    public function toQueryForTime(string $time): array
+    public function active(): array
     {
-        $marks = array_intersect_key($this->toQuery(), ['mark' => true, 'group' => true]);
-        if (self::NEW === $this->mark) {
-            unset($marks['mark']);
-        }
-
-        return $this->toQueryForTab($time) + $marks;
+        return self::TAB_SCHEDULE === $this->tab() ? $this->toQuery() : [];
     }
 
     /**
-     * Whose marks are chosen, at any time: MARKED, GROUPS or TAB_ALL.
+     * The query parameters without one of the filters.
+     *
+     * @return array<string, string>
+     */
+    public function toQueryWithout(string $name): array
+    {
+        return array_diff_key($this->toQuery(), [$name => true]);
+    }
+
+    /**
+     * Whether this is the schedule as it opens, except for whose talks are
+     * shown: then the page starts at the current time.
+     */
+    public function isPlainSchedule(): bool
+    {
+        return self::TAB_SCHEDULE === $this->tab() && $this->toQuery() === $this->whoseQuery();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function whoseQuery(): array
+    {
+        return match ($this->whose()) {
+            self::MARKED => ['mark' => self::MARKED],
+            self::GROUPS => ['group' => $this->group ?? self::GROUP_ALL],
+            default => [],
+        };
+    }
+
+    /**
+     * Whose talks are chosen: MARKED, GROUPS or ALL.
      */
     public function whose(): string
     {
         return match (true) {
             $this->isOwnMark() => self::MARKED,
             null !== $this->group => self::GROUPS,
-            default => self::TAB_ALL,
+            default => self::ALL,
         };
     }
 
     /**
-     * The query parameters for the marks of someone else, at the same time and
-     * with the same filters.
+     * The query parameters for the talks of someone else, with the same other
+     * filters.
      *
      * @return array<string, string>
      */
@@ -269,14 +225,6 @@ final readonly class ScheduleFilter
     public function isNow(): bool
     {
         return self::NOW === $this->day;
-    }
-
-    /**
-     * Whether only the talks that haven't started yet are shown.
-     */
-    public function isUpcoming(): bool
-    {
-        return self::UPCOMING === $this->day;
     }
 
     /**
@@ -309,13 +257,13 @@ final readonly class ScheduleFilter
     }
 
     /**
-     * Whether the talk is one of those chosen; with NOW or UPCOMING, whatever its time.
+     * Whether the talk is one of those chosen; with NOW, whatever its time.
      */
     public function matches(ScheduleRow $row): bool
     {
         $talk = $row->talk;
 
-        if (null !== $this->day && !$this->isNow() && !$this->isUpcoming() && $talk->getDay()->format('Y-m-d') !== $this->day) {
+        if (null !== $this->day && !$this->isNow() && $talk->getDay()->format('Y-m-d') !== $this->day) {
             return false;
         }
         if ($this->isNoRoom()) {

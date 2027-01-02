@@ -103,13 +103,12 @@ final class SharingTest extends WebTestCase
         $crawler = $this->client->request('GET', self::SCHEDULE.'?mark=groups');
         self::assertSame(['Opening Ceremony'], $crawler->filter('.talk-title a')->each(static fn ($node): string => $node->text()));
 
-        // The Group tab shows what the group marked, Grace's own private marks included.
+        // Group shows what the group marked, Grace's own private marks included.
         $crawler = $this->client->request('GET', self::RAILS);
         $this->client->submit($crawler->filter('.mark-form button[value="maybe"]')->form());
         $crawler = $this->client->request('GET', self::SCHEDULE.'?day=all');
-        $this->client->click($crawler->filter('.day-tabs')->selectLink('Group')->link());
-        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Group');
-        self::assertSelectorNotExists('details.schedule-filter[open]');
+        $this->client->click($crawler->filter('.whose-switch')->selectLink('Group')->link());
+        self::assertSelectorTextSame('.whose-switch [aria-current="page"]', 'Group');
         self::assertSame(['Opening Ceremony', 'Mapping the Rails'], $this->client->getCrawler()->filter('.talk-title a')->each(static fn ($node): string => $node->text()));
 
         // Bob is in a group, but not with Ada.
@@ -133,38 +132,30 @@ final class SharingTest extends WebTestCase
         }
 
         $this->actAs($this->grace);
-        // On the Group tab, all or a single member.
+        // In the filter panel, all or a single member.
         $crawler = $this->client->request('GET', self::SCHEDULE.'?group=all');
-        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Group');
-        self::assertSame(['All', 'Ada', 'Linus'], $crawler->filter('#filter-group option')->each(static fn ($node): string => $node->text()));
+        self::assertSelectorTextSame('.whose-switch [aria-current="page"]', 'Group');
+        self::assertSame(['All', 'Marked by your groups', 'Ada', 'Linus'], $crawler->filter('#filter-group option')->each(static fn ($node): string => $node->text()));
         $this->assertTitles(['Opening Ceremony', 'Mapping the Rails', 'Soldering Workshop']);
         $this->client->submit($crawler->selectButton('Filter')->form(), ['group' => $linus->getId()->toRfc4122()]);
-        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Group');
         self::assertSelectorTextSame('#filter-group option[selected]', 'Linus');
-        // The badge says whose marks these are, without opening the filter.
-        self::assertSelectorNotExists('details.schedule-filter[open]');
-        self::assertSelectorTextSame('.schedule-filter summary .badge', 'Linus');
+        self::assertSelectorTextSame('.filter-chips .chip', 'Group marks: Linus');
         $this->assertTitles(['Mapping the Rails']);
 
-        // Also from the menu next to Group: in the tabs, and in the bar for small screens at the time chosen.
+        // Also from the menu next to Group, with the other filters.
         $crawler = $this->client->request('GET', self::SCHEDULE.'?day=2026-08-14&mark=marked');
-        self::assertSame(['All members', 'A Ada', 'L Linus'], $crawler->filter('.whose-bar .group-menu a')->each(static fn ($node): string => $node->text()));
-        $this->client->click($crawler->filter('.day-tabs .group-menu a')->eq(1)->link());
-        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Group');
-        $this->assertTitles(['Opening Ceremony']);
-        $crawler = $this->client->click($crawler->filter('.whose-bar .group-menu a')->eq(2)->link());
-        self::assertSelectorTextSame('.time-tabs .active', 'Fri, 14 Aug');
-        self::assertSelectorTextContains('.whose-bar .group-menu .active', 'Linus');
+        self::assertSame(['All members', 'A Ada', 'L Linus'], $crawler->filter('.whose-switch .group-menu a')->each(static fn ($node): string => $node->text()));
+        $crawler = $this->client->click($crawler->filter('.whose-switch .group-menu a')->eq(2)->link());
+        self::assertSelectorTextContains('.whose-switch .group-menu .active', 'Linus');
+        self::assertSame(['Day: Aug 14, 2026', 'Group marks: Linus'], $crawler->filter('.filter-chips .chip')->each(static fn ($node): string => $node->text()));
         $this->assertTitles(['Mapping the Rails']);
         // Group itself is all of them.
-        $this->client->click($crawler->filter('.whose-bar .is-active > a')->link());
-        self::assertSelectorTextSame('.whose-bar .group-menu .active', 'All members');
+        $this->client->click($crawler->filter('.whose-switch > a[aria-current="page"]')->link());
+        self::assertSelectorTextSame('.whose-switch .group-menu .active', 'All members');
 
-        // On other tabs also not at all, and with the own marks: what both marked.
+        // With the own marks: what both marked.
         $crawler = $this->client->request('GET', self::SCHEDULE.'?mark=marked');
-        self::assertSame(['All', 'Marked by your groups', 'Ada', 'Linus'], $crawler->filter('#filter-group option')->each(static fn ($node): string => $node->text()));
         $this->client->submit($crawler->selectButton('Filter')->form(), ['group' => 'all']);
-        self::assertSelectorTextSame('.day-tabs .nav-link.active', 'Mine');
         $this->assertTitles(['Opening Ceremony']);
         $this->client->request('GET', self::SCHEDULE.'?mark=unmarked&group=all');
         $this->assertTitles(['Mapping the Rails']);

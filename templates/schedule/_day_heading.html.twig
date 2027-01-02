@@ -1,0 +1,22 @@
+{#
+ # The heading of a day, which stays at the top, with links to the days around it.
+ # Variables: day, days, index (from 1), filter, now, conference.
+ #}
+{% set previous = index > 1 ? days[index - 2] : null %}
+{% set next = days[index] ?? null %}
+<div class="day-row">
+    <h2 class="day-heading" id="day-{{ index }}" data-short="{{ day.date|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') }}">{{ day.date|format_date('full', timezone: 'UTC') }}{% if filter.now and index == 1 %}{{ include('schedule/_now_time.html.twig') }}{% endif %}</h2>
+    {% if previous or next %}
+        <nav class="day-nav" aria-label="{{ 'schedule.day_nav.label'|trans }}">
+            {% for id, other in {previous: previous, next: next} %}
+                {% if other %}
+                    {% set label = ('schedule.day_nav.' ~ id)|trans({day: other.date|format_date('full', timezone: 'UTC')}) %}
+                    <a class="btn-text btn-sm btn-icon theme-secondary" href="#date-{{ other.date|date('Y-m-d', 'UTC') }}" aria-label="{{ label }}" title="{{ label }}">{{ ux_icon('lucide:chevron-' ~ {previous: 'left', next: 'right'}[id], {'aria-hidden': 'true'}) }}</a>
+                {% else %}
+                    {#- Keeps the other one in its place. #}
+                    <span class="btn-text btn-sm btn-icon theme-secondary disabled" aria-hidden="true">{{ ux_icon('lucide:chevron-' ~ {previous: 'left', next: 'right'}[id]) }}</span>
+                {% endif %}
+            {% endfor %}
+        </nav>
+    {% endif %}
+</div>

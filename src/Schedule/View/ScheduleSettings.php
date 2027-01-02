@@ -59,6 +59,14 @@ final readonly class ScheduleSettings
         return new self($chosen, $linked);
     }
 
+    /**
+     * The same, but with the default view unless the query asks for another.
+     */
+    public function withDefaultView(): self
+    {
+        return new self(array_diff_key($this->chosen, [self::VIEW => true]), $this->linked);
+    }
+
     public function view(): string
     {
         return $this->get(self::VIEW);

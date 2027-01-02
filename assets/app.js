@@ -326,23 +326,51 @@ if (timeAcross && nowLine && !window.location.hash) {
 }
 
 /*
- * The button to the current time: its line in the middle of the screen, or
- * with time across the start of its day, scrolled sideways to the line.
+ * To the current time: its line in the middle of the screen, or with time
+ * across the start of its day, scrolled sideways to the line.
  */
-nowJump?.addEventListener('click', (event) => {
-    const line = findNowLine();
-    if (!line) {
-        return;
-    }
-    event.preventDefault();
-    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+const scrollToNow = (line, behavior) => {
     if (timeAcross) {
         line.closest('.timeline-scroll').scrollTo({ left: nowLeft(line), behavior });
         window.scrollTo({ top: window.scrollY + line.closest('.timeline-day').getBoundingClientRect().top, behavior });
     } else {
         window.scrollTo({ top: window.scrollY + line.getBoundingClientRect().top - window.innerHeight / 2, behavior });
     }
+};
+
+nowJump?.addEventListener('click', (event) => {
+    const line = findNowLine();
+    if (line) {
+        event.preventDefault();
+        scrollToNow(line, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+    }
 });
+
+/*
+ * The schedule without filters starts at the current time. Between the days,
+ * which have no line then, it starts at the next one. Not when going back or
+ * reloading, where the browser returns to where the page was.
+ */
+if (document.querySelector('[data-start-at-now]') && !window.location.hash && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+    if (nowLine) {
+        scrollToNow(nowLine, 'instant');
+    } else {
+        const seconds = Date.now() / 1000 + Number(nowClocks[0]?.dataset.nowOffset ?? 0);
+        const next = nowDays.findIndex((day) => Number(day.dataset.nowFrom) > seconds);
+        // Before the first day, the page starts at the top.
+        if (next > 0) {
+            nowDays[next].scrollIntoView({ behavior: 'instant' });
+        }
+    }
+}
+
+// The button to the top, hidden while the page is there.
+const toTop = document.querySelector('.to-top');
+if (toTop) {
+    const updateToTop = () => { toTop.hidden = window.scrollY < window.innerHeight / 2; };
+    window.addEventListener('scroll', updateToTop, { passive: true });
+    updateToTop();
+}
 
 /*
  * Timeline size: a slider, with a button for one step at each end, makes the
@@ -394,7 +422,7 @@ if (timelineDays && sizeControl) {
             const atBottom = touchY < readout.offsetHeight + 48;
             readout.style.left = '';
             readout.style.top = atBottom ? 'auto' : '0.75rem';
-            readout.style.bottom = atBottom ? 'calc(4.5rem + var(--whose-bar-height, 0px))' : 'auto';
+            readout.style.bottom = atBottom ? 'calc(4.5rem + var(--whose-height, 0px))' : 'auto';
 
             return;
         }

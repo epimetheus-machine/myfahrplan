@@ -1,0 +1,23 @@
+{#
+ # The active filters, each a link to the schedule without it.
+ # Variables: filter, view, conference, link_query.
+ #}
+<ul class="filter-chips list-unstyled" aria-label="{{ 'schedule.filter.active'|trans }}">
+    {% for name, value in filter.active %}
+        {% set label = ('schedule.filter.' ~ (name == 'q' ? 'search' : name))|trans %}
+        {% set text = value %}
+        {% if name == 'day' %}
+            {% set text = value|format_date('medium', timezone: 'UTC') %}
+        {% elseif name == 'mark' %}
+            {% set text = ('schedule.filter.mark_' ~ value)|trans %}
+        {% elseif name == 'group' %}
+            {% set text = view.groupMember ? view.groupMember.displayName : 'schedule.filter.group_all'|trans %}
+        {% elseif name == 'room' %}
+            {% set text = filter.noRoom ? 'schedule.filter.no_room'|trans : ((view.rooms|filter(room => room.id.toRfc4122 == value)|first).name ?? '–') %}
+        {% elseif name == 'language' %}
+            {% set text = value|upper %}
+        {% endif %}
+        <li><a class="chip theme-primary" href="{{ path('app_schedule', filter.toQueryWithout(name)|merge(link_query)) }}" aria-label="{{ 'schedule.filter.remove'|trans({filter: label ~ ': ' ~ text}) }}"><span class="text-truncate">{{ label }}: {{ text }}</span> {{ ux_icon('lucide:x', {'aria-hidden': 'true'}) }}</a></li>
+    {% endfor %}
+    <li><a class="text-sm" href="{{ path('app_schedule', link_query) }}">{{ 'schedule.filter.reset'|trans }}</a></li>
+</ul>

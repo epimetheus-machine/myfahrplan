@@ -47,8 +47,8 @@ final class ImportControllerTest extends WebTestCase
     public function testImportHalfnarpLink(): void
     {
         $crawler = $this->client->request('GET', self::SCHEDULE);
-        self::assertSelectorTextContains('.day-tabs [data-bs-toggle="menu"]', 'Tools');
-        $this->client->click($crawler->filter('.day-tabs .menu')->selectLink('Import marks')->link());
+        self::assertSelectorTextContains('.schedule-tabs [data-bs-toggle="menu"]', 'Tools');
+        $this->client->click($crawler->filter('.schedule-tabs .menu')->selectLink('Import marks')->link());
         self::assertSelectorTextContains('h1', 'Import marks');
 
         // Rails is marked already, as maybe.

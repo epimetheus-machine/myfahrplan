@@ -501,6 +501,16 @@
     .day-heading {
         /* One step below the page heading (.text-xl). */
         font-size: clamp(1.125rem, 1rem + 0.625vw, 1.25rem);
+        margin: 0;
+    }
+
+    /* The day's heading, with links to the days around it. */
+    .day-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
         position: sticky;
         top: 0;
         /* Above talk rows and timeline items scrolling below it. */
@@ -601,7 +611,12 @@
         background-color: var(--bs-bg-body);
     }
 
-    .timeline-head .day-heading {
+    .day-nav {
+        display: flex;
+        flex: none;
+    }
+
+    .timeline-head .day-row {
         position: static;
         margin: 0;
         padding: 0;
@@ -986,115 +1001,80 @@
     }
 
     /*
-     * On small screens, the tabs above the schedule choose only the time, and
-     * a bar at the bottom whose talks: all, the user's or their groups'.
+     * Whose talks are shown, as one floating group of buttons: in the bottom
+     * corner at the start, or across the bottom of small screens.
      */
-    .time-tabs,
-    .whose-bar {
-        display: none;
+    .whose-switch {
+        position: fixed;
+        inset-inline-start: calc(1rem + env(safe-area-inset-left));
+        bottom: calc(1rem + env(safe-area-inset-bottom));
+        z-index: 10;
+        background-color: var(--bs-bg-body);
+        box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.25);
+
+        /* As high as the other floating controls. */
+        &>:is(a, button) {
+            height: 2.75rem;
+        }
+
+        &>.btn-outline:is(:hover, :active) {
+            color: var(--bs-fg-body);
+            background-color: var(--bs-bg-2);
+        }
+
+        /* The second half of the Group button. */
+        .group-menu-toggle {
+            flex: none;
+            width: 2.25rem;
+        }
+    }
+
+    /* The page ends above the floating controls. */
+    .app-shell:has(.whose-switch) {
+        padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
     }
 
     @media (width < 48rem) {
-        :root:has(.whose-bar) {
-            --whose-bar-height: calc(3.25rem + env(safe-area-inset-bottom));
+        /* With the space around it, for the controls above it. */
+        :root:has(.whose-switch) {
+            --whose-height: calc(3.25rem + env(safe-area-inset-bottom));
         }
 
-        /* The page ends above the bar. */
-        .app-shell:has(.whose-bar) {
-            padding-bottom: var(--whose-bar-height);
-        }
+        .whose-switch {
+            inset-inline: 0.5rem;
+            bottom: calc(0.5rem + env(safe-area-inset-bottom));
 
-        .day-tabs {
-            display: none;
-        }
-
-        .time-tabs {
-            display: block;
-        }
-
-        .whose-bar {
-            position: fixed;
-            inset-inline: 0;
-            bottom: 0;
-            z-index: 11;
-            display: flex;
-            height: var(--whose-bar-height);
-            padding-bottom: env(safe-area-inset-bottom);
-            background-color: var(--bs-bg-body);
-            border-top: 1px solid var(--bs-border-color);
-
-            .whose-item {
-                flex: 1;
-                display: flex;
-                color: var(--bs-fg-2);
-                /* Like the active tab above the schedule, on the side of the talks. */
-                border-top: 2px solid transparent;
-
-                &.is-active {
-                    color: var(--bs-primary-fg);
-                    font-weight: 600;
-                    border-top-color: currentcolor;
-                }
-
-                &>a {
-                    flex: 1;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 0.5rem;
-                    color: inherit;
-                    text-decoration: none;
-
-                    &>svg {
-                        width: 1.25rem;
-                        height: 1.25rem;
-                    }
-                }
-
-                /* Room for the arrow. */
-                &:has(.group-menu-toggle) {
-                    flex-grow: 1.5;
-                }
-
-                &>:is(a, button):focus-visible {
-                    outline: var(--bs-focus-ring);
-                    outline-offset: -3px;
-                }
-            }
-
-            /* Large enough for a finger, set apart from the button itself. */
             .group-menu-toggle {
                 width: 2.75rem;
-                border-inline-start: 1px solid var(--bs-border-color);
             }
         }
     }
 
-    /* Not like the active tab while its menu is open. */
-    .day-tabs .nav-item.show>.nav-link:not(.active) {
-        font-weight: inherit;
-        border-bottom-color: transparent;
-    }
+    /* The filters chosen, next to the closed panel. */
+    .filter-chips {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0.5rem 0 0;
 
-    /* The arrow after Group, with a menu of the members (schedule/_group_menu.html.twig). */
-    .group-menu-toggle {
-        display: grid;
-        place-items: center;
-        min-width: 1.5rem;
-        min-height: 1.5rem;
+        &>li {
+            min-width: 0;
+            max-width: 100%;
+        }
 
-        svg {
-            width: 1rem;
-            height: 1rem;
+        .chip {
+            max-width: 100%;
+            text-decoration: none;
         }
     }
 
-    /* In the bottom corner: the button to the current time and, on the timeline, below it the size and the button that swaps the axes. */
+    /* In the bottom corner: the buttons to the top and the current time and, on the timeline, below it the size and the button that swaps the axes. */
     .floating-controls {
         position: fixed;
         inset-inline-end: calc(1rem + env(safe-area-inset-right));
-        /* Above the bar of small screens. */
-        bottom: calc(1rem + var(--whose-bar-height, env(safe-area-inset-bottom)));
+        /* Above the switch of small screens. */
+        bottom: calc(1rem + var(--whose-height, env(safe-area-inset-bottom)));
         z-index: 10;
         display: flex;
         flex-direction: column;
@@ -1102,12 +1082,12 @@
         gap: 0.5rem;
         pointer-events: none;
 
-        &>a,
-        .timeline-controls>* {
+        :is(.floating-jumps, .timeline-controls)>* {
             pointer-events: auto;
         }
     }
 
+    .floating-jumps,
     .timeline-controls {
         display: flex;
         align-items: center;

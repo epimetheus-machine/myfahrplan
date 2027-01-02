@@ -69,9 +69,9 @@
 </script>
 {% for day in timeline %}
     {% set d = loop.index %}
-    <section class="timeline-day mb-5" aria-labelledby="day-{{ d }}" data-now-from="{{ (day.hours|first).timestamp }}" data-now-to="{{ (day.hours|first).timestamp + day.slotCount * 300 }}">
+    <section class="timeline-day mb-5" id="date-{{ day.date|date('Y-m-d', 'UTC') }}" aria-labelledby="day-{{ d }}" data-now-from="{{ (day.hours|first).timestamp }}" data-now-to="{{ (day.hours|first).timestamp + day.slotCount * 300 }}">
         <div class="timeline-head">
-            <h2 class="day-heading" id="day-{{ d }}" data-short="{{ day.date|format_date(pattern: 'EEE, d MMM', timezone: 'UTC') }}">{{ day.date|format_date('full', timezone: 'UTC') }}{% if filter.now and loop.first %}{{ include('schedule/_now_time.html.twig') }}{% endif %}</h2>
+            {{ include('schedule/_day_heading.html.twig', {days: timeline, index: d}) }}
             <div class="timeline-rooms-viewport" aria-hidden="true" hidden>
                 <div class="timeline-rooms" id="timeline-rooms-{{ d }}">
                     {% for room in day.rooms %}
@@ -131,7 +131,7 @@
 {% if timeline is not empty %}
     {% set axes_query = view_query|merge({axes: settings.timeAcross ? 'rooms' : 'time', remember: 'axes'}) %}
     <div class="floating-controls">
-        {{ include('schedule/_now_jump.html.twig') }}
+        {{ include('schedule/_jumps.html.twig') }}
         <div class="timeline-controls">
             <div class="timeline-size input-group" role="group" aria-label="{{ 'schedule.timeline.size'|trans }}" hidden>
                 <button class="btn-outline btn-icon theme-secondary" type="button" data-timeline-size="-1" aria-label="{{ 'schedule.timeline.smaller'|trans }}" title="{{ 'schedule.timeline.smaller'|trans }}">{{ ux_icon('lucide:minus') }}</button>

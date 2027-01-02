@@ -1,0 +1,11 @@
+{#-
+ # Floating buttons to the top of the page and to the current time in the list
+ # or the timeline. That one is hidden like the line itself while there is none.
+ # app.js scrolls there smoothly, shows or hides it as time passes, and hides
+ # the one to the top while the page is there.
+ # Variables: now_day, the number of the day with the line, or null.
+ -#}
+<div class="floating-jumps">
+    <a class="btn-outline btn-icon theme-secondary floating-button to-top" href="#top" aria-label="{{ 'schedule.to_top'|trans }}" title="{{ 'schedule.to_top'|trans }}">{{ ux_icon('lucide:arrow-up') }}</a>
+    <a class="btn-outline btn-icon theme-secondary floating-button now-jump" href="#now" aria-label="{{ 'schedule.now.jump'|trans }}" title="{{ 'schedule.now.jump'|trans }}"{% if now_day is null %} hidden{% endif %}>{{ ux_icon('lucide:clock-arrow-left') }}</a>
+</div>

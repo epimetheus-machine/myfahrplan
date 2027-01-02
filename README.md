@@ -104,13 +104,15 @@ or a private network are refused.
 Logged-in users see the imported conferences on the start page: first *your
 conferences*, where you marked a talk or that one of your groups is for, then the
 others. The schedule of a
-conference can be filtered by day, to the talks running now or still upcoming, by room, track, your marks and tags, or searched
-by title and speaker. It can be shown as a list or as a timeline with a column per
+conference opens at the current time while the conference is on, and arrows next to each
+day lead to the day before and after. It can be filtered by day, room, track, language,
+marks and tags, or searched by title and speaker. A switch that is always in reach chooses
+between all talks, yours, and your groups' or a single member's. Besides the schedule,
+*Now* shows the talks running and starting soon, and *New* those added since you last
+reviewed them, always as a list at first. The schedule can be shown as a list or as a timeline with a column per
 room; filtered to your marks, the timeline shows your plan for each day. The controls
 in its corner swap rooms and time, and make it larger, or smaller step by step, down to a colored box
-per talk. On small screens,
-a bar at the bottom switches between all talks, yours and your groups' or a single member's, for whatever day
-or time is chosen in the tabs. The view, its axes and size, and the main stages switch are kept on the device;
+per talk. The view, its axes and size, and the main stages switch are kept on the device;
 links that ask for another view (such as `?view=timeline`) don't change that. On each talk you can set a mark (*attending*, *maybe* or
 *watch later*), add tags and write notes (plain text). A talk's page shows which
 of your marked talks overlap with it. Cancelled talks only stay
